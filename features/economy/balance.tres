@@ -6,5 +6,10 @@
 script = ExtResource("1_balance")
 lamp_cost = 12
 lamp_per_second = 1
+spoon_cost = 36
+spoon_per_second = 2
+bulb_cost = 60
+bulb_per_second = 2
+workshop_cost = 120
 impulse_interval_ms = 500
 letter_delay_ms = 900000

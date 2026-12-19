@@ -141,3 +141,54 @@ msgstr "Назад"
 
 msgid "knock.stamp"
 msgstr "Связь есть  ·  I"
+
+msgid "shift.start"
+msgstr "Дежурство"
+
+msgid "shift.none"
+msgstr "Никто не дежурит"
+
+msgid "shift.assign"
+msgstr "Назначить эхо  ·  %s"
+
+msgid "shift.free"
+msgstr "Снять эхо"
+
+msgid "shift.ready"
+msgstr "Письмо готово"
+
+msgid "shift.spoon"
+msgstr "Ложка"
+
+msgid "shift.bulb"
+msgstr "Лампочка"
+
+msgid "shift.wait"
+msgstr "%d с"
+
+msgid "shift.nina"
+msgstr "Записка Нины"
+
+msgid "shift.preview"
+msgstr "%s  ·  через 15 мин"
+
+msgid "shift.now"
+msgstr "Доступно"
+
+msgid "shift.active"
+msgstr "Включено"
+
+msgid "shift.goal"
+msgstr "II этаж  ·  %d  ·  %s"
+
+msgid "shift.minute"
+msgid_plural "shift.minutes"
+msgstr[0] "Осталась %d минута"
+msgstr[1] "Осталось %d минуты"
+msgstr[2] "Осталось %d минут"
+
+msgid "shift.paused"
+msgstr "Без эха время не идёт"
+
+msgid "shift.waiting"
+msgstr "Ждёт эхо"

@@ -5,10 +5,8 @@ extends RefCounted
 const UNITS_PER_POINT := 2000
 
 
-static func income_units_per_ms(balance: EconomyBalance, automated: bool, echo: bool) -> int:
-	if not automated:
-		return 0
-	return balance.lamp_per_second * (3 if echo else 2)
+static func income_units_per_ms(base_per_second: int, echo: bool) -> int:
+	return base_per_second * (3 if echo else 2)
 
 
 static func impulse_units(rate_units_per_ms: int) -> int:

@@ -141,3 +141,53 @@ msgstr "Back"
 
 msgid "knock.stamp"
 msgstr "Connected  ·  I"
+
+msgid "shift.start"
+msgstr "Night shift"
+
+msgid "shift.none"
+msgstr "Nobody on duty"
+
+msgid "shift.assign"
+msgstr "Post echo here  ·  %s"
+
+msgid "shift.free"
+msgstr "Recall echo"
+
+msgid "shift.ready"
+msgstr "Letter ready"
+
+msgid "shift.spoon"
+msgstr "Spoon"
+
+msgid "shift.bulb"
+msgstr "Bulb"
+
+msgid "shift.wait"
+msgstr "%ds"
+
+msgid "shift.nina"
+msgstr "Nina’s note"
+
+msgid "shift.preview"
+msgstr "%s  ·  in 15 min"
+
+msgid "shift.now"
+msgstr "Ready"
+
+msgid "shift.active"
+msgstr "Active"
+
+msgid "shift.goal"
+msgstr "Floor II  ·  %d  ·  %s"
+
+msgid "shift.minute"
+msgid_plural "shift.minutes"
+msgstr[0] "%d minute left"
+msgstr[1] "%d minutes left"
+
+msgid "shift.paused"
+msgstr "Paused until echo returns"
+
+msgid "shift.waiting"
+msgstr "Waiting for echo"

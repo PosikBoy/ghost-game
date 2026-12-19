@@ -15,6 +15,8 @@ const AUTOMATED := 3
 @export_enum("kitchen", "workshop") var room: String = "kitchen"
 @export var solved: bool = false
 @export var echo: String = ""
+@export var spoon: bool = false
+@export var bulb: bool = false
 @export var workshop_unlocked: bool = false
 @export var letter: bool = false
 @export var elapsed_ms: int = 0
@@ -65,11 +67,52 @@ func submit() -> bool:
 	return true
 
 
-func buy_lamp() -> bool:
-	var price := lamp_cost() * Economy.UNITS_PER_POINT
-	if stage == AUTOMATED or _units < price or room != "kitchen":
+func assign_echo(id: String) -> bool:
+	if id == echo or (id != "" and not (id == "kitchen" and solved)):
 		return false
-	_units -= price
+	echo = id
+	return true
+
+
+func kitchen_base() -> int:
+	if stage != AUTOMATED:
+		return 0
+	var base := balance.lamp_per_second
+	if spoon:
+		base += balance.spoon_per_second
+	if bulb:
+		base += balance.bulb_per_second
+	return base
+
+
+func wait_seconds(cost: int) -> int:
+	var missing := cost * Economy.UNITS_PER_POINT - _units
+	if missing <= 0:
+		return 0
+	var rate := _rate()
+	return ceili(float(missing) / (rate * 1000)) if rate > 0 else -1
+
+
+func buy(id: String) -> bool:
+	if not solved or room != "kitchen":
+		return false
+	match id:
+		"spoon":
+			if spoon or not _spend(balance.spoon_cost):
+				return false
+			spoon = true
+		"bulb":
+			if bulb or not _spend(balance.bulb_cost):
+				return false
+			bulb = true
+		_:
+			return false
+	return true
+
+
+func buy_lamp() -> bool:
+	if stage == AUTOMATED or room != "kitchen" or not _spend(lamp_cost()):
+		return false
 	stage = AUTOMATED
 	return true
 
@@ -103,6 +146,8 @@ func snapshot() -> Dictionary:
 		"room": room,
 		"solved": solved,
 		"echo": echo,
+		"spoon": spoon,
+		"bulb": bulb,
 		"workshop_unlocked": workshop_unlocked,
 		"letter": letter,
 		"elapsed_ms": elapsed_ms,
@@ -120,6 +165,8 @@ func restore(data: Dictionary) -> bool:
 	room = data["room"]
 	solved = data["solved"]
 	echo = data.get("echo", "kitchen" if solved else "")
+	spoon = data.get("spoon", false)
+	bulb = data.get("bulb", false)
 	workshop_unlocked = data["workshop_unlocked"]
 	letter = data["letter"]
 	elapsed_ms = int(data["elapsed_ms"])
@@ -140,6 +187,12 @@ func _valid_snapshot(data: Dictionary) -> bool:
 	for key in ["solved", "letter", "workshop_unlocked"]:
 		if typeof(data.get(key)) != TYPE_BOOL:
 			return false
+	for key in ["spoon", "bulb"]:
+		if (
+			typeof(data.get(key, false)) != TYPE_BOOL
+			or (data.get(key, false) and not data["solved"])
+		):
+			return false
 	return (
 		data["version"] == SAVE_VERSION
 		and data["stage"] <= AUTOMATED
@@ -153,8 +206,16 @@ func _valid_snapshot(data: Dictionary) -> bool:
 	)
 
 
+func _spend(cost: int) -> bool:
+	var price := cost * Economy.UNITS_PER_POINT
+	if price <= 0 or _units < price:
+		return false
+	_units -= price
+	return true
+
+
 func _rate() -> int:
-	return Economy.income_units_per_ms(balance, stage == AUTOMATED, echo == "kitchen")
+	return Economy.income_units_per_ms(kitchen_base(), echo == "kitchen")
 
 
 func _credit_impulses(count: int) -> void:

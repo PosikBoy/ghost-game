@@ -12,6 +12,8 @@ var _buy: ActionButton
 var _reply: ActionButton
 var _inspect: ActionButton
 var _rail := ActionButton.new()
+var _shift := ShiftPanel.new()
+var _shift_button: ActionButton
 var _knock := KnockPanel.new()
 var _inspecting := false
 var _sequence := PackedStringArray()
@@ -57,8 +59,16 @@ func _ready() -> void:
 	_knock.submitted.connect(send_answer)
 	_knock.closed.connect(answer.bind(false))
 	_knock.changed.connect(refresh)
-	var flash := Palette.action(panel, "Flash", "game.flash", Callable(), Palette.GOLD)
+	_shift.visible = false
+	game.add_child(_shift)
+	_shift.changed.connect(refresh)
+	_shift.closed.connect(shift.bind(false))
+	var actions := HBoxContainer.new()
+	panel.add_child(actions)
+	var flash := Palette.action(actions, "Flash", "game.flash", Callable(), Palette.GOLD)
 	_bind_hold(flash)
+	_shift_button = Palette.action(actions, "Shift", "shift.start", shift.bind(true), Palette.MINT)
+	_shift_button.size_flags_stretch_ratio = 1.3
 	_buy = Palette.action(panel, "BuyLamp", "", _purchase, Palette.MINT)
 	var row := HBoxContainer.new()
 	row.name = "Conversation"
@@ -100,6 +110,13 @@ func answer(open: bool) -> void:
 	_cancel()
 	_inspecting = false
 	_knock.visible = open
+	panel.visible = not open
+	refresh()
+
+
+func shift(open: bool) -> void:
+	_cancel()
+	_shift.visible = open
 	panel.visible = not open
 	refresh()
 
@@ -200,7 +217,7 @@ func advance(ms: int) -> void:
 	if state.fear - previous > state.income() * ms / 1000.0 + 0.5:
 		_light_until = state.elapsed_ms + 260
 	_render()
-	if floori(previous) != floori(state.fear):
+	if floori(previous) != floori(state.fear) or (_shift.visible and state.elapsed_ms % 1000 < ms):
 		refresh()
 
 
@@ -209,7 +226,11 @@ func _render() -> void:
 	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 2000 < 550)
 	var index := floori((state.elapsed_ms - _signal_start) / 460.0)
 	var sign_id := _sequence[index] if index >= 0 and index < _sequence.size() else ""
-	kitchen.knock = sign_id == "knock"
+	kitchen.knock = (
+		sign_id == "knock"
+		or (state.spoon and not options.reduced and state.elapsed_ms % 2000 > 1500)
+	)
+	kitchen.upgrades(state.bulb, state.spoon, state.echo == "kitchen")
 	if not sign_id.is_empty():
 		lit = sign_id == "light"
 	kitchen.present(
@@ -225,7 +246,7 @@ func refresh() -> void:
 	theme.default_font_size = 19 if options.large else 16
 	line.custom_minimum_size.y = 75 if options.large else 64
 	$Game/Header/Balance.text = "%s  %d" % [tr("game.fear"), floori(state.fear)]
-	$Game/Header/Rate.text = tr("game.per_second") % str(state.income()).trim_suffix(".0")
+	$Game/Header/Rate.text = GameText.rate(state.income())
 	$Game/Location/Title.text = tr("game.kitchen")
 	$Game/Speech/Text/Name.text = tr("game.nina")
 	line.text = tr(
@@ -239,7 +260,8 @@ func refresh() -> void:
 	_reply.text = tr("knock.repeat" if state.solved else "knock.reply")
 	_inspect.visible = state.solved
 	_inspect.text = tr("knock.leave" if _inspecting else "knock.inspect")
-	$Game/Location.visible = not _knock.visible
+	_shift_button.visible = state.solved
+	$Game/Location.visible = not _knock.visible and not _shift.visible
 	if _knock.visible:
 		var rules := _knock.rules
 		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
@@ -247,6 +269,8 @@ func refresh() -> void:
 	elif state.solved:
 		line.text = tr(state.nina.request.clue if _inspecting else "game.solved_line")
 		hint.text = tr("knock.stamp")
+	if _shift.visible:
+		_present_shift()
 	if _warning != "":
 		hint.text = tr(_warning)
 	_buy.disabled = automatic or state.fear < state.lamp_cost()
@@ -263,3 +287,16 @@ func refresh() -> void:
 		)
 	)
 	_render()
+
+
+func _present_shift() -> void:
+	line.custom_minimum_size.y = 0
+	_shift.present(state)
+	$Game/Speech/Text/Name.text = tr("shift.none" if state.echo == "" else "shift.start")
+	var minutes := ceili((state.balance.letter_delay_ms - state.echo_ms) / 60000.0)
+	var status := GameText.minutes(minutes) if minutes > 0 else tr("shift.ready")
+	if state.echo == "" and minutes > 0:
+		status = tr("shift.paused")
+	line.text = tr("shift.nina") + "\n" + status
+	var price := state.balance.workshop_cost
+	hint.text = tr("shift.goal") % [price, GameText.eta(state, price)]

@@ -38,6 +38,13 @@ func test_episode(tree: SceneTree) -> bool:
 			game.send_answer()
 			game.advance(1200)
 			ok = await _frame(view, game, "sixth") and ok
+			game.shift(true)
+			ok = await _frame(view, game, "offer") and ok
+			game.state.assign_echo("kitchen")
+			game.advance(24000)
+			game.state.buy("spoon")
+			game.refresh()
+			ok = await _frame(view, game, "shift") and ok
 			view.free()
 	TranslationServer.set_locale(original)
 	return ok

@@ -32,6 +32,9 @@ var knock: bool = false:
 			queue_redraw()
 
 var _knock_tick := 0
+var _bulb := false
+var _spoon := false
+var _echo := false
 var _stage := 0
 var _lit := false
 var _solved := false
@@ -53,6 +56,14 @@ func present(stage: int, lit: bool, solved: bool, letter: bool, reduced: bool) -
 		_tick = 0
 		_elapsed = 0.0
 	queue_redraw()
+
+
+func upgrades(bulb: bool, spoon: bool, echo: bool) -> void:
+	if bulb != _bulb or spoon != _spoon or echo != _echo:
+		_bulb = bulb
+		_spoon = spoon
+		_echo = echo
+		queue_redraw()
 
 
 func lamp_center() -> Vector2:
@@ -95,6 +106,21 @@ func _draw() -> void:
 	_table()
 	_tea()
 	_cat()
+	if _bulb:
+		_block(95, 42, 2, 4, INK)
+		_rounded(91, 45, 10, 10, WINE)
+		_rounded(92, 46, 8, 8, BUTTER)
+		_spark(96, 50, LIGHT)
+	if _spoon:
+		_block(138, 64, 2, 18, INK)
+		_rounded(135, 59, 8, 10, WINE)
+		_rounded(136, 60, 6, 8, LIGHT)
+		_block(137, 62, 3, 5, ICE)
+	if _echo:
+		_rounded(8, 71, 16, 11, INK)
+		_rounded(9, 72, 14, 9, MINT)
+		for i in 3:
+			_block(12 + i * 3, 75 - i, 2, 3 + i * 2, TEAL)
 
 
 func _block(x: int, y: int, width: int, height: int, paint: Color) -> void:
