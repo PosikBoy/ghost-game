@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GameState" format=3]
+
+[ext_resource type="Script" path="res://main/game_state.gd" id="1_state"]
+
+[resource]
+script = ExtResource("1_state")
+stage = 3
+solved = true
+workshop_unlocked = true
+room = "workshop"
+elapsed_ms = 86000
+echo_ms = 80000

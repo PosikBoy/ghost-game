@@ -1,0 +1,101 @@
+msgid ""
+msgstr "Language: en\nContent-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "game.kitchen"
+msgstr "Kitchen No. 1"
+
+msgid "game.workshop"
+msgstr "Workshop"
+
+msgid "game.address"
+msgstr "6 QUIET ST."
+
+msgid "game.nina"
+msgstr "Nina Petrovna"
+
+msgid "game.semyon"
+msgstr "Semyon"
+
+msgid "game.first_line"
+msgstr "Wiring again. Or Vera. Vera, blink again if it’s you."
+
+msgid "game.second_line"
+msgstr "I knew it! Sit down. I poured you a cup too."
+
+msgid "game.idle_line"
+msgstr "Tea’s getting cold. I’m still waiting for a sign."
+
+msgid "game.auto_line"
+msgstr "Hear that knock upstairs? Give them a light, then knock."
+
+msgid "game.solved_line"
+msgstr "Connected! But we only have five floors…"
+
+msgid "game.letter_line"
+msgstr "Sugar’s on the right. Key under the mat. As if you need it."
+
+msgid "game.radio_line"
+msgstr "I removed the volume knob. It still whispers."
+
+msgid "game.hold_hint"
+msgstr "Tap or hold the lamp"
+
+msgid "game.auto_hint"
+msgstr "The lamp blinks on its own"
+
+msgid "game.workshop_hint"
+msgstr "Workshop preview"
+
+msgid "game.flash"
+msgstr "Blink"
+
+msgid "game.fear"
+msgstr "Fear"
+
+msgid "game.per_second"
+msgstr "+%s/s"
+
+msgid "game.buy_lamp"
+msgstr "Auto blink"
+
+msgid "game.purchased"
+msgstr "Active"
+
+msgid "game.options"
+msgstr "Settings"
+
+msgid "game.large_text"
+msgstr "Large text"
+
+msgid "game.reduced"
+msgstr "Reduce motion"
+
+msgid "game.close"
+msgstr "Back"
+
+msgid "game.save_problem"
+msgstr "Check save file"
+
+msgid "game.debug_mode"
+msgstr "Test mode"
+
+msgid "game.system"
+msgstr "System"
+
+msgid "game.language"
+msgstr "Language"
+
+msgid "game.debug"
+msgstr "Debug"
+
+msgid "game.restored"
+msgstr "Backup restored"
+
+msgid "game.hint_next"
+msgstr "One more time…"
+
+msgid "game.active"
+msgstr "Automatic"
+
+msgid "game.option_close"
+msgstr "Done"

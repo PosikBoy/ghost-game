@@ -1,0 +1,177 @@
+class_name Main
+extends MarginContainer
+
+var state := GameState.new()
+var profile := "user://episode"
+var options: Preferences
+var _clock := GameClock.new()
+var _light_until := 0
+var _owner: ActionButton
+var _lamp := ActionButton.new()
+var _buy: ActionButton
+var _warning := ""
+
+@onready var game: VBoxContainer = $Game
+@onready var kitchen: Kitchen = $Game/Scene/Kitchen
+@onready var panel: VBoxContainer = $Game/Panel
+@onready var line: Label = $Game/Speech/Text/Line
+@onready var hint: Label = $Game/Hint
+
+
+func _ready() -> void:
+	options = Preferences.new(profile + ".cfg" if profile != "" else "")
+	theme = preload("res://ui/theme/game_theme.tres").duplicate()
+	_safe_area()
+	resized.connect(_safe_area)
+	var settings := SettingsPanel.new()
+	$SettingsView.add_child(settings)
+	settings.setup(options)
+	settings.changed.connect(_change_options)
+	settings.closed.connect(_settings.bind(false))
+	var gear := Palette.action($Game/Header, "Settings", "⚙", _settings.bind(true))
+	gear.size_flags_horizontal = SIZE_SHRINK_END
+	gear.tooltip_text = "game.options"
+	gear.add_theme_font_size_override("font_size", 23)
+	$Game/Speech.add_theme_stylebox_override("panel", Palette.box(Palette.PAPER, 14, 12))
+	_lamp.self_modulate.a = 0.0
+	_lamp.size = Vector2(94, 70)
+	_lamp.focus_mode = FOCUS_NONE
+	kitchen.add_child(_lamp)
+	kitchen.resized.connect(_position_items)
+	_bind_hold(_lamp)
+	var flash := Palette.action(panel, "Flash", "game.flash", Callable(), Palette.GOLD)
+	_bind_hold(flash)
+	_buy = Palette.action(panel, "BuyLamp", "", _purchase, Palette.MINT)
+	refresh()
+
+
+func _position_items() -> void:
+	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
+
+
+func _bind_hold(button: ActionButton) -> void:
+	button.started.connect(_press.bind(button))
+	button.ended.connect(_release.bind(button))
+
+
+func _release(button: ActionButton) -> void:
+	if _owner == button:
+		state.release()
+		_owner = null
+
+
+func _press(button: ActionButton) -> void:
+	if _owner != null:
+		return
+	_owner = button
+	if state.press():
+		_light_until = state.elapsed_ms + 300
+	refresh()
+
+
+func _purchase() -> void:
+	if state.buy_lamp():
+		_light_until = state.elapsed_ms + 400
+	refresh()
+
+
+func _safe_area() -> void:
+	var insets := Vector4i(0, 0, 0, 0)
+	if OS.has_feature("mobile") and is_inside_tree():
+		var safe := DisplayServer.get_display_safe_area()
+		var screen := DisplayServer.screen_get_size()
+		var scale_factor := size / Vector2(screen)
+		insets = Vector4i(
+			ceili(safe.position.x * scale_factor.x),
+			ceili(safe.position.y * scale_factor.y),
+			ceili((screen.x - safe.end.x) * scale_factor.x),
+			ceili((screen.y - safe.end.y) * scale_factor.y)
+		)
+	for i in 4:
+		add_theme_constant_override(
+			"margin_" + ["left", "top", "right", "bottom"][i], insets[i] + (16 if i == 3 else 10)
+		)
+
+
+func _settings(open: bool) -> void:
+	_cancel()
+	game.visible = not open
+	$SettingsView.visible = open
+	refresh()
+
+
+func _change_options() -> void:
+	_warning = "" if options.store() else "game.save_problem"
+	refresh()
+
+
+func _cancel() -> void:
+	state.release()
+	_owner = null
+	for button: Node in find_children("*", "", true, false):
+		if button is ActionButton:
+			button.cancel()
+
+
+func _notification(what: int) -> void:
+	if (
+		what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]
+		and is_node_ready()
+	):
+		_cancel()
+
+
+func _process(delta: float) -> void:
+	advance(_clock.tick(delta))
+
+
+func advance(ms: int) -> void:
+	var previous := state.fear
+	state.advance(ms)
+	if state.fear - previous > state.income() * ms / 1000.0 + 0.5:
+		_light_until = state.elapsed_ms + 260
+	_render()
+	if floori(previous) != floori(state.fear):
+		refresh()
+
+
+func _render() -> void:
+	var automatic := state.stage == GameState.AUTOMATED
+	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 2000 < 550)
+	kitchen.present(
+		state.stage,
+		automatic if options.reduced else lit,
+		state.solved,
+		state.letter,
+		options.reduced
+	)
+
+
+func refresh() -> void:
+	theme.default_font_size = 19 if options.large else 16
+	line.custom_minimum_size.y = 75 if options.large else 64
+	$Game/Header/Balance.text = "%s  %d" % [tr("game.fear"), floori(state.fear)]
+	$Game/Header/Rate.text = tr("game.per_second") % str(state.income()).trim_suffix(".0")
+	$Game/Location/Title.text = tr("game.kitchen")
+	$Game/Speech/Text/Name.text = tr("game.nina")
+	line.text = tr(
+		["game.idle_line", "game.hint_next", "game.first_line", "game.auto_line"][state.stage]
+	)
+	var automatic := state.stage == GameState.AUTOMATED
+	hint.text = tr("game.auto_hint" if automatic else "game.hold_hint")
+	if _warning != "":
+		hint.text = tr(_warning)
+	_buy.disabled = automatic or state.fear < state.lamp_cost()
+	_buy.text = (
+		tr("game.purchased")
+		if automatic
+		else (
+			"%s  ·  %d   (+%s)"
+			% [
+				tr("game.buy_lamp"),
+				state.lamp_cost(),
+				(tr("game.per_second") % state.balance.lamp_per_second).trim_prefix("+")
+			]
+		)
+	)
+	_render()

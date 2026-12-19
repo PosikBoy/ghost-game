@@ -1,0 +1,101 @@
+msgid ""
+msgstr "Language: ru\nContent-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "game.kitchen"
+msgstr "Кухня № 1"
+
+msgid "game.workshop"
+msgstr "Мастерская"
+
+msgid "game.address"
+msgstr "ТИХАЯ, 6"
+
+msgid "game.nina"
+msgstr "Нина Петровна"
+
+msgid "game.semyon"
+msgstr "Семён"
+
+msgid "game.first_line"
+msgstr "Опять проводка. Или Вера. Вера, если это ты, моргни ещё раз."
+
+msgid "game.second_line"
+msgstr "Так и знала! Садись. Я тебе тоже налила."
+
+msgid "game.idle_line"
+msgstr "Чай остывает. А я всё жду, когда ты подашь знак."
+
+msgid "game.auto_line"
+msgstr "Слышишь? Сверху стучат. Сначала дай свет, потом стукни."
+
+msgid "game.solved_line"
+msgstr "Связь есть! А дом-то у нас пятиэтажный…"
+
+msgid "game.letter_line"
+msgstr "Сахар в правом шкафчике. Ключ под ковриком. Хотя тебе-то зачем."
+
+msgid "game.radio_line"
+msgstr "Снял ручку громкости. А оно всё шепчет."
+
+msgid "game.hold_hint"
+msgstr "Жми на лампу или держи"
+
+msgid "game.auto_hint"
+msgstr "Лампа мигает сама"
+
+msgid "game.workshop_hint"
+msgstr "Предпросмотр мастерской"
+
+msgid "game.flash"
+msgstr "Мигнуть"
+
+msgid "game.fear"
+msgstr "Страх"
+
+msgid "game.per_second"
+msgstr "+%s/с"
+
+msgid "game.buy_lamp"
+msgstr "Мигать самой"
+
+msgid "game.purchased"
+msgstr "Работает"
+
+msgid "game.options"
+msgstr "Настройки"
+
+msgid "game.large_text"
+msgstr "Крупный текст"
+
+msgid "game.reduced"
+msgstr "Меньше движения"
+
+msgid "game.close"
+msgstr "Вернуться"
+
+msgid "game.save_problem"
+msgstr "Проверь сохранение"
+
+msgid "game.debug_mode"
+msgstr "Тестовый режим"
+
+msgid "game.system"
+msgstr "Как на устройстве"
+
+msgid "game.language"
+msgstr "Язык"
+
+msgid "game.debug"
+msgstr "Отладка"
+
+msgid "game.restored"
+msgstr "Загружена резервная копия"
+
+msgid "game.hint_next"
+msgstr "Ещё один раз…"
+
+msgid "game.active"
+msgstr "Автоматика"
+
+msgid "game.option_close"
+msgstr "Готово"

@@ -1,0 +1,44 @@
+extends RefCounted
+
+const Snapshot := preload("res://tests/screenshots/snapshot.gd")
+const MAIN := preload("res://main/main.tscn")
+
+
+func test_episode(tree: SceneTree) -> bool:
+	var original := TranslationServer.get_locale()
+	var ok := true
+	for size in Snapshot.SIZES:
+		for language: String in ["ru", "en"]:
+			var view := SubViewport.new()
+			view.size = size
+			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			tree.root.add_child(view)
+			var game := MAIN.instantiate() as Main
+			game.profile = ""
+			view.add_child(game)
+			game.set_process(false)
+			game.options.language = language
+			game.options.apply()
+			game.options.large = size.x == 320
+			game.options.reduced = true
+			game.refresh()
+			ok = await _frame(view, game, "arrival") and ok
+			game.state.press()
+			game.advance(6000)
+			game.state.release()
+			ok = await _frame(view, game, "vera") and ok
+			game.state.buy_lamp()
+			game.refresh()
+			ok = await _frame(view, game, "auto") and ok
+			view.free()
+	TranslationServer.set_locale(original)
+	return ok
+
+
+func _frame(view: SubViewport, game: Main, id: String) -> bool:
+	await game.get_tree().process_frame
+	await game.get_tree().process_frame
+	var fits := game.size == Vector2(view.size)
+	if not fits:
+		printerr("Overflow: ", id, game.size, view.size)
+	return await Snapshot.check(view, id + "_" + game.options.language) and fits
