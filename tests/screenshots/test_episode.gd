@@ -30,6 +30,14 @@ func test_episode(tree: SceneTree) -> bool:
 			game.state.buy_lamp()
 			game.refresh()
 			ok = await _frame(view, game, "auto") and ok
+			game.answer(true)
+			game.state.nina.choose("light")
+			game.refresh()
+			ok = await _frame(view, game, "pair") and ok
+			game.state.nina.choose("knock")
+			game.send_answer()
+			game.advance(1200)
+			ok = await _frame(view, game, "sixth") and ok
 			view.free()
 	TranslationServer.set_locale(original)
 	return ok

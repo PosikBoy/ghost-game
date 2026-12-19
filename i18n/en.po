@@ -99,3 +99,45 @@ msgstr "Automatic"
 
 msgid "game.option_close"
 msgstr "Done"
+
+msgid "knock.reverse"
+msgstr "Knock first, then check who’s there? Bold choice."
+
+msgid "knock.double"
+msgstr "I can see you. What did you want to ask?"
+
+msgid "knock.wrong"
+msgstr "Try again. The order matters."
+
+msgid "knock.clue"
+msgstr "Connected. Semyon answered! Six lights in the window. Only five floors…"
+
+msgid "knock.reply"
+msgstr "Reply"
+
+msgid "knock.repeat"
+msgstr "Replay"
+
+msgid "knock.inspect"
+msgstr "Inspect"
+
+msgid "knock.light"
+msgstr "Light"
+
+msgid "knock.knock"
+msgstr "Knock"
+
+msgid "knock.undo"
+msgstr "Undo"
+
+msgid "knock.send"
+msgstr "Send"
+
+msgid "knock.reveal"
+msgstr "Show answer"
+
+msgid "knock.leave"
+msgstr "Back"
+
+msgid "knock.stamp"
+msgstr "Connected  ·  I"

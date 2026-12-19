@@ -6,4 +6,5 @@
 script = ExtResource("1_state")
 stage = 3
 solved = true
+echo = "kitchen"
 elapsed_ms = 6000

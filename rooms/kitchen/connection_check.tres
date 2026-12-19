@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KnockRequest" format=3]
+
+[ext_resource type="Script" path="res://features/knock/knock_request.gd" id="1_request"]
+
+[resource]
+script = ExtResource("1_request")
+answer = PackedStringArray("light", "knock")
+prompt = "game.auto_line"
+reverse_error = "knock.reverse"
+double_error = "knock.double"
+clue = "knock.clue"

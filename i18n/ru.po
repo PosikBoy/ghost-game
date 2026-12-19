@@ -99,3 +99,45 @@ msgstr "Автоматика"
 
 msgid "game.option_close"
 msgstr "Готово"
+
+msgid "knock.reverse"
+msgstr "Сначала в дверь, потом в глазок? Прогрессивно."
+
+msgid "knock.double"
+msgstr "Да вижу я тебя. Спросить-то ты чего хотела?"
+
+msgid "knock.wrong"
+msgstr "Попробуй ещё раз. Порядок важен."
+
+msgid "knock.clue"
+msgstr "Связь есть. Семён ответил! В окне шесть огней. Этажей-то пять…"
+
+msgid "knock.reply"
+msgstr "Ответить"
+
+msgid "knock.repeat"
+msgstr "Повторить"
+
+msgid "knock.inspect"
+msgstr "Рассмотреть"
+
+msgid "knock.light"
+msgstr "Свет"
+
+msgid "knock.knock"
+msgstr "Стук"
+
+msgid "knock.undo"
+msgstr "Стереть"
+
+msgid "knock.send"
+msgstr "Передать"
+
+msgid "knock.reveal"
+msgstr "Показать ответ"
+
+msgid "knock.leave"
+msgstr "Назад"
+
+msgid "knock.stamp"
+msgstr "Связь есть  ·  I"

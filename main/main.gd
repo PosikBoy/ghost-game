@@ -9,6 +9,13 @@ var _light_until := 0
 var _owner: ActionButton
 var _lamp := ActionButton.new()
 var _buy: ActionButton
+var _reply: ActionButton
+var _inspect: ActionButton
+var _rail := ActionButton.new()
+var _knock := KnockPanel.new()
+var _inspecting := false
+var _sequence := PackedStringArray()
+var _signal_start := 0
 var _warning := ""
 
 @onready var game: VBoxContainer = $Game
@@ -39,13 +46,30 @@ func _ready() -> void:
 	kitchen.add_child(_lamp)
 	kitchen.resized.connect(_position_items)
 	_bind_hold(_lamp)
+	_rail.self_modulate.a = 0.0
+	_rail.size = Vector2(56, 60)
+	kitchen.add_child(_rail)
+	_rail.confirmed.connect(_choose.bind("knock"))
+	_knock.visible = false
+	_knock.rules = state.nina
+	game.add_child(_knock)
+	_knock.selected.connect(_choose)
+	_knock.submitted.connect(send_answer)
+	_knock.closed.connect(answer.bind(false))
+	_knock.changed.connect(refresh)
 	var flash := Palette.action(panel, "Flash", "game.flash", Callable(), Palette.GOLD)
 	_bind_hold(flash)
 	_buy = Palette.action(panel, "BuyLamp", "", _purchase, Palette.MINT)
+	var row := HBoxContainer.new()
+	row.name = "Conversation"
+	panel.add_child(row)
+	_reply = Palette.action(row, "Reply", "knock.reply", answer.bind(true), Palette.MINT)
+	_inspect = Palette.action(row, "Inspect", "knock.inspect", _inspect_clue)
 	refresh()
 
 
 func _position_items() -> void:
+	_rail.position = kitchen.radiator_center() - _rail.size / 2
 	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
 
 
@@ -61,11 +85,56 @@ func _release(button: ActionButton) -> void:
 
 
 func _press(button: ActionButton) -> void:
+	if _knock.visible:
+		_choose("light")
+		return
 	if _owner != null:
 		return
 	_owner = button
 	if state.press():
 		_light_until = state.elapsed_ms + 300
+	refresh()
+
+
+func answer(open: bool) -> void:
+	_cancel()
+	_inspecting = false
+	_knock.visible = open
+	panel.visible = not open
+	refresh()
+
+
+func _choose(id: String) -> void:
+	if _knock.visible:
+		if _knock.rules.choose(id):
+			_play(PackedStringArray([id]))
+		refresh()
+	else:
+		_play(PackedStringArray([id]))
+		if _owner == null:
+			state.press()
+			state.release()
+			refresh()
+
+
+func _play(signs: PackedStringArray) -> void:
+	_sequence = signs.duplicate()
+	_signal_start = state.elapsed_ms
+	_render()
+
+
+func send_answer() -> void:
+	if _knock.rules.draft.size() != 2:
+		return
+	_play(_knock.rules.draft)
+	if state.submit():
+		answer(false)
+	else:
+		refresh()
+
+
+func _inspect_clue() -> void:
+	_inspecting = not _inspecting
 	refresh()
 
 
@@ -138,9 +207,14 @@ func advance(ms: int) -> void:
 func _render() -> void:
 	var automatic := state.stage == GameState.AUTOMATED
 	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 2000 < 550)
+	var index := floori((state.elapsed_ms - _signal_start) / 460.0)
+	var sign_id := _sequence[index] if index >= 0 and index < _sequence.size() else ""
+	kitchen.knock = sign_id == "knock"
+	if not sign_id.is_empty():
+		lit = sign_id == "light"
 	kitchen.present(
 		state.stage,
-		automatic if options.reduced else lit,
+		automatic if options.reduced and sign_id == "" else lit,
 		state.solved,
 		state.letter,
 		options.reduced
@@ -159,6 +233,20 @@ func refresh() -> void:
 	)
 	var automatic := state.stage == GameState.AUTOMATED
 	hint.text = tr("game.auto_hint" if automatic else "game.hold_hint")
+	_rail.visible = automatic
+	_buy.visible = not automatic
+	$Game/Panel/Conversation.visible = automatic
+	_reply.text = tr("knock.repeat" if state.solved else "knock.reply")
+	_inspect.visible = state.solved
+	_inspect.text = tr("knock.leave" if _inspecting else "knock.inspect")
+	$Game/Location.visible = not _knock.visible
+	if _knock.visible:
+		var rules := _knock.rules
+		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
+		hint.text = _knock.describe()
+	elif state.solved:
+		line.text = tr(state.nina.request.clue if _inspecting else "game.solved_line")
+		hint.text = tr("knock.stamp")
 	if _warning != "":
 		hint.text = tr(_warning)
 	_buy.disabled = automatic or state.fear < state.lamp_cost()

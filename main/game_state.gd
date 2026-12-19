@@ -14,11 +14,13 @@ const AUTOMATED := 3
 @export_range(0, 3) var stage: int = 0
 @export_enum("kitchen", "workshop") var room: String = "kitchen"
 @export var solved: bool = false
+@export var echo: String = ""
 @export var workshop_unlocked: bool = false
 @export var letter: bool = false
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var nina := KnockRules.new(preload("res://rooms/kitchen/connection_check.tres"))
 var _units: int = 0
 var _held: bool = false
 var _cooldown_ms: int = 0
@@ -44,7 +46,7 @@ func advance(ms: int) -> void:
 		return
 	elapsed_ms += ms
 	_units += _rate() * ms
-	if solved and not letter:
+	if echo == "kitchen" and not letter:
 		echo_ms = mini(echo_ms + ms, balance.letter_delay_ms)
 		letter = echo_ms == balance.letter_delay_ms
 	# Pay for [start, end). At exactly six seconds release still leaves 12 impulses.
@@ -54,6 +56,13 @@ func advance(ms: int) -> void:
 		_credit_impulses(count)
 		_cooldown_ms += count * balance.impulse_interval_ms
 	_cooldown_ms = maxi(0, _cooldown_ms)
+
+
+func submit() -> bool:
+	if stage != AUTOMATED or not nina.submit():
+		return false
+	solved = true
+	return true
 
 
 func buy_lamp() -> bool:
@@ -93,6 +102,7 @@ func snapshot() -> Dictionary:
 		"stage": stage,
 		"room": room,
 		"solved": solved,
+		"echo": echo,
 		"workshop_unlocked": workshop_unlocked,
 		"letter": letter,
 		"elapsed_ms": elapsed_ms,
@@ -109,6 +119,7 @@ func restore(data: Dictionary) -> bool:
 	stage = int(data["stage"])
 	room = data["room"]
 	solved = data["solved"]
+	echo = data.get("echo", "kitchen" if solved else "")
 	workshop_unlocked = data["workshop_unlocked"]
 	letter = data["letter"]
 	elapsed_ms = int(data["elapsed_ms"])
@@ -132,6 +143,8 @@ func _valid_snapshot(data: Dictionary) -> bool:
 	return (
 		data["version"] == SAVE_VERSION
 		and data["stage"] <= AUTOMATED
+		and data.get("echo", "") in ["", "kitchen"]
+		and (data.get("echo", "") == "" or data["solved"])
 		and data.get("room") in ["kitchen", "workshop"]
 		and (data["room"] == "kitchen" or data["workshop_unlocked"])
 		and (not data["workshop_unlocked"] or data["solved"])
@@ -141,7 +154,7 @@ func _valid_snapshot(data: Dictionary) -> bool:
 
 
 func _rate() -> int:
-	return Economy.income_units_per_ms(balance, stage == AUTOMATED, solved)
+	return Economy.income_units_per_ms(balance, stage == AUTOMATED, echo == "kitchen")
 
 
 func _credit_impulses(count: int) -> void:
