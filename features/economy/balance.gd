@@ -8,5 +8,7 @@ extends Resource
 @export_range(1, 100000) var bulb_cost: int
 @export_range(1, 10000) var bulb_per_second: int
 @export_range(1, 100000) var workshop_cost: int
+@export_range(1, 100000) var radio_cost: int
+@export_range(1, 10000) var radio_per_second: int
 @export_range(1, 10000) var impulse_interval_ms: int
 @export_range(1, 86400000) var letter_delay_ms: int

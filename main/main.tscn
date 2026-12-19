@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" path="res://rooms/kitchen/kitchen.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/dialogue_bubble.tscn" id="3"]
 
+[ext_resource type="PackedScene" path="res://house/house.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://rooms/workshop/workshop.tscn" id="5"]
+
 [node name="Main" type="MarginContainer"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -35,11 +38,16 @@ text = "game.address"
 theme_override_colors/font_color = Color(0.74,0.6,1,1)
 theme_override_font_sizes/font_size = 13
 
+[node name="Overview" parent="Game" instance=ExtResource("4")]
+
 [node name="Scene" type="Control" parent="Game"]
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 170)
 
 [node name="Kitchen" parent="Game/Scene" instance=ExtResource("2")]
+
+[node name="Workshop" parent="Game/Scene" instance=ExtResource("5")]
+visible = false
 
 [node name="Speech" parent="Game" instance=ExtResource("3")]
 

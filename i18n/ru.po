@@ -192,3 +192,54 @@ msgstr "Без эха время не идёт"
 
 msgid "shift.waiting"
 msgstr "Ждёт эхо"
+
+msgid "house.end"
+msgstr "III  ·  Конец демо"
+
+msgid "house.unlock"
+msgstr "Открыть II  ·  %d"
+
+msgid "house.on"
+msgstr "Эхо  ·  %s"
+
+msgid "house.title"
+msgstr "5 этажей"
+
+msgid "house.back"
+msgstr "Дом"
+
+msgid "knock.radio"
+msgstr "Эфир"
+
+msgid "radio.request"
+msgstr "Снял ручку, а оно шепчет. Постучи по трубе, потом слушай эфир."
+
+msgid "radio.reverse"
+msgstr "В трубе прогноз погоды. За позавчера! Смотри на стрелку."
+
+msgid "radio.clue"
+msgstr "03:17. Этаж 6. Вера, это же твой голос! Ты кого там ищешь?"
+
+msgid "radio.stamp"
+msgstr "03:17  ·  Этаж 6"
+
+msgid "radio.diagram"
+msgstr "Батарея → Радио"
+
+msgid "radio.buy"
+msgstr "Радио"
+
+msgid "radio.tap"
+msgstr "Настроить"
+
+msgid "shift.semyon"
+msgstr "Записка Семёна"
+
+msgid "shift.move"
+msgstr "Перенести  ·  %s"
+
+msgid "shift.total"
+msgstr "Дом с эхом здесь  ·  %s"
+
+msgid "radio.found"
+msgstr "Вера, узнал твой голос! На ленте отметка «03:17. Этаж 6»."

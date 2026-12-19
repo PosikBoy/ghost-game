@@ -1,0 +1,73 @@
+class_name House
+extends VBoxContainer
+
+signal entered(room: String)
+signal unlocked
+
+var _buy: ActionButton
+var _rooms: Dictionary[String, ActionButton] = {}
+var _end := Label.new()
+var _notice := Label.new()
+var _strip := preload("res://house/facade.gd").new()
+
+
+func _ready() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	_strip.size_flags_horizontal = SIZE_EXPAND_FILL
+	_strip.size_flags_vertical = SIZE_EXPAND_FILL
+	_strip.custom_minimum_size.y = 390
+	_strip.mouse_filter = MOUSE_FILTER_PASS
+	scroll.add_child(_strip)
+	_end.name = "End"
+	_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end.add_theme_color_override("font_color", Palette.PAPER)
+	_strip.add_child(_end)
+	for room: String in ["workshop", "kitchen"]:
+		var item := ActionButton.new()
+		item.name = room.capitalize() + "Door"
+		item.confirmed.connect(entered.emit.bind(room))
+		item.mouse_filter = MOUSE_FILTER_PASS
+		_strip.add_child(item)
+		_rooms[room] = item
+	_strip.resized.connect(_layout)
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_notice)
+	_buy = Palette.action(self, "Unlock", "", unlocked.emit, Palette.GOLD)
+
+
+func _layout() -> void:
+	var stride := _strip.size.y / 6
+	_end.position = Vector2(40, 3.5 * stride - 14)
+	_end.size = Vector2(_strip.size.x - 64, 28)
+	for room in _rooms:
+		var y := 4.5 if room == "workshop" else 5.5
+		_rooms[room].position = Vector2(92, roundf(y * stride) - 24)
+		_rooms[room].size = Vector2(_strip.size.x - 120, 48)
+
+
+func present(state: GameState) -> void:
+	_strip.open = state.workshop_unlocked
+	_strip.queue_redraw()
+	_end.text = tr("house.end")
+	for room in _rooms:
+		var item := _rooms[room]
+		item.disabled = room == "workshop" and not state.workshop_unlocked
+		var active := state.echo == room
+		item.text = tr("game." + room)
+		if active:
+			item.text = "◆ " + item.text
+		Palette.button(item, Palette.MINT if active else Palette.PAPER, Palette.PLUM)
+	_buy.visible = not state.workshop_unlocked
+	var price := state.balance.workshop_cost
+	_buy.disabled = state.fear < price
+	_buy.text = tr("house.unlock") % price
+	if _buy.disabled:
+		_buy.text += "  ·  " + GameText.eta(state, price)
+	_notice.text = (
+		tr("shift.none") if state.echo.is_empty() else tr("house.on") % tr("game." + state.echo)
+	)
+	_layout()

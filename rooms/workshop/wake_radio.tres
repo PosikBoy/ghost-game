@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="KnockRequest" format=3]
+
+[ext_resource type="Script" path="res://features/knock/knock_request.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+answer = PackedStringArray("knock", "radio")
+prompt = "radio.request"
+reverse_error = "radio.reverse"
+clue = "radio.clue"

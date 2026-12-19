@@ -191,3 +191,54 @@ msgstr "Paused until echo returns"
 
 msgid "shift.waiting"
 msgstr "Waiting for echo"
+
+msgid "house.end"
+msgstr "III  ·  End of demo"
+
+msgid "house.unlock"
+msgstr "Open floor II  ·  %d"
+
+msgid "house.on"
+msgstr "Echo  ·  %s"
+
+msgid "house.title"
+msgstr "5 floors"
+
+msgid "house.back"
+msgstr "House"
+
+msgid "knock.radio"
+msgstr "Radio"
+
+msgid "radio.request"
+msgstr "Took the knob off. Still whispers. Knock on the pipe, then listen to the radio."
+
+msgid "radio.reverse"
+msgstr "A weather report in the pipe. Two days late! Follow the arrow."
+
+msgid "radio.clue"
+msgstr "03:17. Floor 6. Vera, that’s your voice! Who are you looking for?"
+
+msgid "radio.stamp"
+msgstr "03:17  ·  Floor 6"
+
+msgid "radio.diagram"
+msgstr "Radiator → Radio"
+
+msgid "radio.buy"
+msgstr "Radio"
+
+msgid "radio.tap"
+msgstr "Tune"
+
+msgid "shift.semyon"
+msgstr "Semyon’s note"
+
+msgid "shift.move"
+msgstr "Move echo  ·  %s"
+
+msgid "shift.total"
+msgstr "With echo here  ·  %s"
+
+msgid "radio.found"
+msgstr "Vera, I know that voice! The strip says “03:17. Floor 6.”"

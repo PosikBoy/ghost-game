@@ -15,7 +15,7 @@ var _undo: ActionButton
 func _ready() -> void:
 	var signs := HBoxContainer.new()
 	add_child(signs)
-	for id: String in ["light", "knock"]:
+	for id: String in ["light", "knock", "radio"]:
 		_keys[id] = Palette.action(signs, id.capitalize(), "", selected.emit.bind(id))
 	var edit := HBoxContainer.new()
 	add_child(edit)
@@ -32,7 +32,8 @@ func describe() -> String:
 	_undo.disabled = rules.draft.is_empty()
 	var suggested := rules.hint()
 	for id in _keys:
-		var icon := "☀ " if id == "light" else "◎ "
+		_keys[id].visible = id != "radio" or id in rules.request.answer
+		var icon: String = {"light": "☀ ", "knock": "◎ ", "radio": "ϟ "}[id]
 		_keys[id].text = ("→ " if suggested == id else icon) + tr("knock." + id)
 		_keys[id].disabled = rules.draft.size() == 2
 	var slots := PackedStringArray(["—", "—"])

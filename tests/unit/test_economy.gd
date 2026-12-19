@@ -86,8 +86,10 @@ func test_room_access_and_background_income(_tree: SceneTree) -> bool:
 		return false
 	state = _load_state("workshop_unlocked")
 	state.advance(1000)
-	if state.room != "workshop" or state.press() or state.fear != 1.5:
+	if state.room != "workshop" or state.fear != 1.5 or not state.press() or state.fear != 2.5:
 		return false
+	state.release()
+	state.advance(500)
 	return state.open_room("kitchen") and state.press() and state.open_room("workshop")
 
 

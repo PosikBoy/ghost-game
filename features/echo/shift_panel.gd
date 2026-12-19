@@ -19,11 +19,17 @@ func _ready() -> void:
 
 func present(state: GameState) -> void:
 	_state = state
+	var workshop := state.room == "workshop"
+	_spoon.visible = not workshop
+	_bulb.visible = not workshop
+	var bonus := state.kitchen_base() * 0.5
+	if workshop:
+		bonus = state.balance.radio_per_second * 0.5 if state.radio else 0.0
 	var active := state.echo == state.room
 	_echo.text = (
 		tr("shift.free")
 		if active
-		else tr("shift.assign") % GameText.rate(state.kitchen_base() * 0.5)
+		else tr("shift.assign" if state.echo == "" else "shift.move") % GameText.rate(bonus)
 	)
 	var factor := 1.5 if active else 1.0
 	_offer(
