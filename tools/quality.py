@@ -3,8 +3,10 @@ import argparse
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".agents/skills/ghost-run/scripts"))
@@ -44,10 +46,40 @@ def run_suite(name: str, update: bool = False) -> None:
         print(f"Frames: {len(frames)}")
 
 
+def require_start(log: str) -> None:
+    if "Ghost Game ready: kitchen" not in log:
+        raise ValueError("Main did not reach the kitchen")
+
+
+def build(target: str) -> None:
+    engine = godot.find_engine()
+    standard = target == "build"
+    out = ROOT / ".artifacts/build" / ("ghost-game.pck" if standard else "ghost-game.x86_64")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    export = "--export-pack" if standard else "--export-debug"
+    godot.checked([engine, "--headless", "--path", str(ROOT), export, "Linux", str(out)])
+    if not out.is_file() or not out.stat().st_size:
+        raise ValueError(f"No export: {out}")
+    with tempfile.TemporaryDirectory() as isolated:
+        copy = shutil.copy2(out, isolated)
+        command = [engine, "--main-pack", copy] if standard else [copy]
+        for locale, title in (("en", "Kitchen No. 1"), ("ru", "Кухня № 1")):
+            result = subprocess.run(
+                [*command, "--headless", "--fixed-fps", "60", "--quit-after", "120", "--", locale],
+                cwd=isolated, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
+            )
+            print(result.stdout, end="")
+            if result.returncode or godot.ERROR.search(result.stdout):
+                raise SystemExit(result.returncode or 1)
+            require_start(result.stdout)
+            if f"kitchen / {title}" not in result.stdout:
+                raise ValueError(f"Missing packaged translation for {locale}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["lint", "format", "test", "unit", "functional",
-                                           "screenshots", "update-screenshots", "smoke"])
+                                           "screenshots", "update-screenshots", "smoke", "build", "linux"])
     parser.add_argument("--imported", action="store_true")
     args = parser.parse_args()
     target = args.target
@@ -64,10 +96,11 @@ def main() -> None:
     if not args.imported:
         godot.checked([*launcher, "check" if target == "test" else "import"], timeout=180)
     if target in ("smoke", "test"):
-        main_scene = re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"', Path("project.godot").read_text())
-        scene = [] if main_scene else ["tests/fixtures/lamp.tscn"]
-        print("Smoke:", scene[0] if scene else "project main scene", flush=True)
-        godot.checked([*launcher, "smoke", *scene])
+        print("Smoke: project main scene", flush=True)
+        require_start(godot.checked([*launcher, "smoke"]))
+    if target in ("build", "linux"):
+        build(target)
+        return
     if target == "test":
         run_suite("unit")
         run_suite("functional")

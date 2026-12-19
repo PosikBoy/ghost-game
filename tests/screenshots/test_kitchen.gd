@@ -1,0 +1,59 @@
+extends RefCounted
+
+const Snapshot := preload("res://tests/screenshots/snapshot.gd")
+const MAIN := preload("res://main/main.tscn")
+
+
+func test_bilingual_kitchen(tree: SceneTree) -> bool:
+	var original := TranslationServer.get_locale()
+	var passed := true
+	for size in Snapshot.SIZES:
+		for locale in ["ru", "en"]:
+			if not await _frames(tree, size, locale):
+				passed = false
+	TranslationServer.set_locale(original)
+	return passed
+
+
+func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
+	var viewport := SubViewport.new()
+	viewport.size = size
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child(viewport)
+	var game := MAIN.instantiate() as GameMain
+	game.manual = true
+	viewport.add_child(game)
+	game.prefs.reduced = true
+	game.set_language(locale)
+	var passed := await _frame(game, viewport, "kitchen_" + locale)
+	game.prefs.large = true
+	game.state.press()
+	game.state.release()
+	game.render_state()
+	if not await _frame(game, viewport, "nina_large_" + locale):
+		passed = false
+	game.prefs.large = false
+	game.state = load("res://tests/fixtures/states/lamp_automated.tres").duplicate(true)
+	game.render_state()
+	if not await _frame(game, viewport, "automated_" + locale):
+		passed = false
+	viewport.free()
+	return passed
+
+
+func _frame(game: GameMain, viewport: SubViewport, label: String) -> bool:
+	for i in range(3):
+		await viewport.get_tree().process_frame
+	var kitchen: Control = game.get_node("%Kitchen")
+	var center: Vector2 = kitchen.global_position + kitchen.call("lamp_center")
+	var target: Control = game.get_node("%Lamp")
+	if not target.get_global_rect().get_center().is_equal_approx(center):
+		printerr("Lamp hit area is misaligned: ", label)
+		return false
+	var bounds := Rect2(Vector2.ZERO, Vector2(viewport.size))
+	for path in ["%Lamp", "%Controls/Flash", "%Controls/Buy", "%Settings"]:
+		var rect := (game.get_node(path) as Control).get_global_rect()
+		if not bounds.encloses(rect) or rect.size.x < 48 or rect.size.y < 48:
+			printerr("Incorrect button bounds ", path, rect, " on ", viewport.size)
+			return false
+	return await Snapshot.check(viewport, label)

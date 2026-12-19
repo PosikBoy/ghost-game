@@ -1,0 +1,46 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://ui/theme/golos_text.ttf" id="1_font"]
+
+[sub_resource type="FontVariation" id="bold"]
+base_font = ExtResource("1_font")
+variation_opentype = {2003265652: 680.0}
+
+[sub_resource type="StyleBoxFlat" id="base"]
+bg_color = Color(0.30, 0.22, 0.46, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.81, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 16
+Button/fonts/font = SubResource("bold")
+Button/styles/normal = SubResource("base")
+Button/styles/focus = SubResource("focus")
+Button/styles/hover = SubResource("base")
+Button/styles/pressed = SubResource("base")
+Button/styles/disabled = SubResource("base")
+Title/base_type = &"Label"
+Title/fonts/font = SubResource("bold")
+Title/font_sizes/font_size = 21
+Label/colors/font_color = Color(1, 0.94, 0.82, 1)
+VBoxContainer/constants/separation = 10
+HBoxContainer/constants/separation = 10
