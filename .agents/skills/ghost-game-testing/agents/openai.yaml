@@ -1,0 +1,4 @@
+interface:
+  display_name: "Проверки «Дома, которого нет»"
+  short_description: "Линтер, юнит-тесты, ввод и сверка PNG в Godot"
+  default_prompt: "Используй $ghost-game-testing, чтобы проверить изменения в игре и разобрать падения тестов."

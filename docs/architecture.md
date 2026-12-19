@@ -1,0 +1,151 @@
+# «Дом, которого нет» · Структура файлов Godot
+
+Предложение для [первого эпизода](product-decisions/06-first-episode.md). Исходим из [текущего проекта](../project.godot) на Godot 4.8 и предполагаем, что скрипты пишем на типизированном GDScript.
+
+**Одна комната — одна папка. Одна общая механика — одна папка.** Если меняется реакция Нины на неверный ответ, открываем `rooms/kitchen/`. Если меняется правило подсказок для всех жильцов, открываем `features/knock/`. Сцену, её скрипт, графику и звуки удобно видеть рядом в панели FileSystem. Такую группировку рекомендуют [Godot](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html) и [GDQuest](https://gdquest.gitbook.io/gdquests-guidelines/godot-gdscript-guidelines#file-naming-and-folder-conventions).
+
+## С чего начать
+
+Для первой работающей лампы достаточно нескольких файлов. Корнем `res://` остаётся каталог с `project.godot`.
+
+```text
+res://
+├── project.godot
+├── main/
+│   ├── main.tscn
+│   ├── main.gd
+│   └── game_state.gd
+├── rooms/
+│   └── kitchen/
+│       ├── kitchen.tscn
+│       ├── kitchen.gd
+│       ├── kitchen_background.png
+│       └── lamp.png
+├── features/
+│   └── economy/
+│       ├── economy.gd
+│       ├── balance.gd
+│       ├── balance.tres
+│       └── purchase_panel.tscn
+└── docs/
+    ├── architecture.md
+    └── product-decisions/
+```
+
+`Main` показывает кухню и панель покупки. Кухня сообщает о касании лампы и проигрывает реакцию Нины. Правила начисления страха и покупки автоматики лежат в `economy.gd`. Скрипт `balance.gd` описывает поля ресурса, а в `balance.tres` храним сами цены и ставки. Так их удобно сверять с [таблицей прогрессии](product-decisions/03-progression.md) без поиска по комнатам.
+
+## Как вырастет дерево к концу демо
+
+Папки появляются вместе с первой задачей для них. В дереве показаны основные файлы. У сцен с отдельным скриптом подразумевается соседний `.gd` с тем же именем.
+
+```text
+res://
+├── project.godot
+├── main/                             запуск и переходы между экранами
+│   ├── main.tscn
+│   ├── main.gd
+│   ├── game_state.gd                 прогресс игрока
+│   └── save_game.gd                  чтение и запись сохранения
+├── house/                            общий вид дома
+│   ├── house.tscn
+│   └── floor_strip.tscn              повторяемая полоса этажа
+├── rooms/
+│   ├── room_definition.gd            тип описания комнаты
+│   ├── kitchen/
+│   │   ├── kitchen.tscn
+│   │   ├── kitchen.gd
+│   │   ├── kitchen.tres              описание кухни и ссылки на её ресурсы
+│   │   ├── kitchen_background.png
+│   │   ├── kitchen_strip.png         миниатюра для общего вида
+│   │   ├── lamp.png
+│   │   ├── nina.tscn
+│   │   ├── spoon.wav
+│   │   ├── connection_check.tres     просьба Нины и реакции на ответы
+│   │   └── nina_letter.tres
+│   └── workshop/
+│       ├── workshop.tscn
+│       ├── workshop.gd
+│       ├── workshop.tres
+│       ├── workshop_background.png
+│       ├── workshop_strip.png
+│       ├── semyon.tscn
+│       ├── wake_radio.tres
+│       └── semyon_letter.tres
+├── actors/
+│   └── vera/                         Вера появляется в разных комнатах
+│       ├── vera.tscn
+│       └── vera.png
+├── features/
+│   ├── economy/
+│   │   ├── economy.gd
+│   │   ├── balance.gd
+│   │   ├── balance.tres
+│   │   └── purchase_panel.tscn
+│   ├── knock/                        перестук
+│   │   ├── knock_request.gd          тип просьбы
+│   │   ├── knock_rules.gd
+│   │   └── knock_panel.tscn
+│   ├── echo/                         назначение эха и доставка писем
+│   │   ├── echo_rules.gd
+│   │   ├── letter.gd                 тип письма
+│   │   └── echo_panel.tscn
+│   └── journal/
+│       ├── journal.tscn
+│       └── letter_view.tscn
+├── ui/                               оформление и общие элементы
+│   ├── theme/
+│   │   └── game_theme.tres
+│   └── dialogue_bubble.tscn
+├── Makefile                          команды разработки и тестов
+├── tools/                            запуск проверок и их зависимости
+├── tests/
+│   ├── test_runner.gd
+│   ├── unit/                         правила, экономика, расчёты
+│   ├── functional/                   действия в сценах, сохранения
+│   ├── fixtures/                     изолированные тестовые сцены
+│   └── screenshots/
+│       └── baselines/                эталонные PNG
+└── docs/
+    ├── architecture.md
+    ├── testing.md
+    ├── codex-skills.md
+    └── product-decisions/
+```
+
+Для разработки фичи используй [ghost-game-feature](../.agents/skills/ghost-game-feature/SKILL.md). [Руководство по тестированию](testing.md) описывает команды, добавление тестов и разделение работы между субагентами. Игровые сцены не должны зависеть от `tests/` или `tools/`.
+
+## Как выбрать место для файла
+
+| Задача | Куда идти |
+| --- | --- |
+| Изменить шестой огонёк в отражении | `rooms/kitchen/kitchen.tscn`. Если у окна появятся собственные состояния и анимации, выделить `rooms/kitchen/window.tscn` |
+| Изменить, как выглядят все этажи при прокрутке | `house/floor_strip.tscn`. Рисунок конкретной квартиры остаётся рядом с её крупным планом |
+| Заменить пару «батарея → радио» | `rooms/workshop/wake_radio.tres`. Формат всех просьб описывает `features/knock/knock_request.gd` |
+| Изменить клавиши перестука | `features/knock/knock_panel.tscn`. Панель нужна только этой механике, даже когда открывается в разных комнатах |
+| Изменить письмо Нины, время его доставки или вид бумаги | Текст в `rooms/kitchen/nina_letter.tres`, доставка в `features/echo/echo_rules.gd`, отображение в `features/journal/letter_view.tscn` |
+| Поменять шрифт и отступы во всех панелях | `ui/theme/game_theme.tres` и файлы шрифтов рядом |
+| Исправить потерю черновика после перезапуска | `main/game_state.gd`, `main/save_game.gd` и проверка в `tests/functional/test_save_game.gd` |
+
+**Граница между папками.** Кухня и мастерская запускаются отдельно через «Запустить текущую сцену». Каждая обращается только к своим узлам. Связи с соседними сценами, панелями и состоянием игры устанавливает `Main`. Так можно проверить анимацию ложки без загрузки журнала и прохождения обучения. См. [рекомендации Godot по организации сцен](https://docs.godotengine.org/en/stable/tutorials/best_practices/scene_organization.html).
+
+**Когда выносить общее.** Пока Нина появляется только на кухне, держим её там. Если Нина появится в самостоятельной сцене собрания, переносим её вместе со спрайтами в `actors/nina/`. Если в комнате накопятся десятки кадров одного персонажа, сначала собираем их в локальную папку `rooms/kitchen/nina/`. По тому же принципу группируем звуки и эффекты.
+
+## Как добавить следующий этаж
+
+После проверки демо первой кандидаткой станет Лида с [двумя вариантами ответа](product-decisions/02-mechanics.md).
+
+1. Создать `rooms/piano_room/`. Положить туда `piano_room.tscn`, фон, миниатюру этажа, Лиду и ресурс просьбы.
+2. Собрать ссылки на сцену, миниатюру и просьбу в `piano_room.tres` типа `RoomDefinition`. Добавить ресурс в список комнат на `Main` через инспектор. Имя папки остаётся стабильным при изменении порядка этажей.
+3. Добавить цену доступа в `features/economy/balance.tres`. Для первого ветвления расширить `features/knock/` и `tests/unit/test_knock.gd`. Оба конкретных исхода Лиды описать в её папке.
+
+Так новая квартира подключается без правок в кухне и мастерской. При повторном визите в ту же комнату используем прежнюю сцену. Если у неё накопятся просьбы разных дежурств, соберём их в локальной папке `requests/`.
+
+Для демо достаточно [одной валюты](product-decisions/03a-currencies.md). Если дойдём до [магазина и оформления](product-decisions/03b-monetization.md), витрина получит свою папку `features/shop/`, а сменные обои кухни останутся в `rooms/kitchen/`. Постоянные покупки профиля тогда стоит хранить в `main/profile.gd` отдельно от прогресса текущего дежурства, чтобы перемотка не отменяла покупки.
+
+## Договорённости для редактора и Git
+
+- **Имена.** Для игровых файлов и папок используем английский `snake_case`, для узлов и классов — `PascalCase`. Например, `knock_panel.tscn`, `knock_panel.gd` и корневой узел `KnockPanel`. По имени сцены легко найти её скрипт. [Соглашения Godot](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html#style-guide).
+- **Перемещения.** Переносим и переименовываем игровые ресурсы через панель FileSystem в Godot. Затем проверяем строковые пути в коде и открываем зависимые сцены. Сохранения пишем в `user://`, комнаты в них обозначаем стабильными идентификаторами вроде `kitchen`. [Файловая система Godot](https://docs.godotengine.org/en/stable/tutorials/scripting/filesystem.html).
+- **Версионирование.** Храним вместе с исходниками [настройки импорта `*.import`](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html#files-generated) и [файлы `*.uid`](https://godotengine.org/article/uid-changes-coming-to-godot-4-4/). Кеш `.godot/` и сгенерированные из CSV `*.translation` [исключаем из Git](https://docs.godotengine.org/en/stable/tutorials/best_practices/version_control_systems.html#files-to-exclude-from-vcs).
+- **Рабочие материалы.** Для документации добавлен пустой `docs/.gdignore`. Когда появятся исходники рисунков, можно хранить их в `art_source/` с собственным `.gdignore`, повторяя пути комнат. Готовые PNG экспортируем рядом со сценой. Godot [пропускает такие каталоги](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html#ignoring-specific-folders), поэтому в них нельзя класть ресурсы, которые загружает игра.
+- **Расширения.** Сторонние плагины, в том числе тестовый плагин, если он понадобится, устанавливаем в корневой `addons/`. Собственные тесты остаются в `tests/`.
