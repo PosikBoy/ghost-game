@@ -79,3 +79,34 @@ func _radiator() -> bool:
 	await _game.get_tree().process_frame
 	var label := _game.find_child("Manual", true, false) as Label
 	return _game.state.fear == 2 and label.is_visible_in_tree() and label.text == "+1"
+
+
+func test_tab_cancels_keyboard_hold(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _keyboard_hold)
+
+
+func _keyboard_hold() -> bool:
+	var flash := _button("Flash") as ActionButton
+	flash.grab_focus()
+	_key(KEY_SPACE, true)
+	if not flash.is_held() or _game.state.fear != 1:
+		return false
+	_key(KEY_TAB, true)
+	_key(KEY_TAB, false)
+	var next := _viewport.gui_get_focus_owner()
+	_key(KEY_SPACE, false)
+	_game.advance(1500)
+	if not next is Button or next == flash or flash.is_held() or _game.state.fear != 1:
+		return false
+	flash.grab_focus()
+	_key(KEY_SPACE, true)
+	_key(KEY_SPACE, false)
+	_game.advance(1000)
+	return _game.state.fear == 2 and not flash.is_held()
+
+
+func _key(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = down
+	_viewport.push_input(event, true)

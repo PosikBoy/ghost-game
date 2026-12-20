@@ -88,3 +88,25 @@ func _optional_bulb() -> bool:
 		and _game.state.fear == 0
 		and _label("Rate").contains("+4.5/s")
 	)
+
+
+func test_shift_accepts_only_first_simultaneous_purchase(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _two_fingers)
+
+
+func _two_fingers() -> bool:
+	await _start_shift("English")
+	await _tap("GoodsTab")
+	_game.advance(64000)
+	var spoon := _button("Spoon").get_global_rect().get_center()
+	var bulb := _button("Bulb").get_global_rect().get_center()
+	_touch(spoon, true)
+	_touch(bulb, true, false, 1)
+	_touch(spoon, false)
+	_touch(bulb, false, false, 1)
+	var state := _game.state
+	if not state.spoon or state.bulb or state.fear != 60:
+		printerr("Simultaneous shift purchases: ", state.snapshot())
+		return false
+	await _tap("Bulb")
+	return state.bulb and state.fear == 0

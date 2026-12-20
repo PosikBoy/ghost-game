@@ -137,6 +137,7 @@ func _ready() -> void:
 	_shift_button.size_flags_stretch_ratio = 1.3
 	_buy.name = "BuyLamp"
 	panel.add_child(_buy)
+	_buy.started.connect(_begin_lamp_purchase)
 	_buy.confirmed.connect(_purchase)
 	_radio_buy = Palette.action(panel, "BuyRadio", "", _buy_radio, Palette.MINT)
 	var row := HBoxContainer.new()
@@ -273,7 +274,7 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner != null or _upgrades.busy() or not _shift.preview.is_empty():
+	if _owner != null or _buy.is_held() or _upgrades.busy() or not _shift.preview.is_empty():
 		return
 	_upgrades.blocked = true
 	_shift.blocked = true
@@ -352,6 +353,11 @@ func _buy_upgrade(id: String) -> void:
 	_earnings.clear()
 	session.save(state, _now())
 	refresh()
+
+
+func _begin_lamp_purchase() -> void:
+	if _owner != null:
+		_buy.cancel()
 
 
 func _purchase() -> void:
@@ -510,7 +516,7 @@ func advance(ms: int, active := true) -> void:
 	var playing := active and _focused and game.visible
 	if playing and house.visible:
 		house.advance(ms)
-	elif playing and state.room == "kitchen":
+	elif playing and state.room == "kitchen" and not _shift.visible and not _journal.visible:
 		if state.stage != GameState.AUTOMATED and _reading_ms > 0:
 			_reading_ms = maxi(0, _reading_ms - ms)
 			if _reading_ms == 0:
