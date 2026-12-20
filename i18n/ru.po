@@ -639,3 +639,138 @@ msgstr "Лампочки"
 
 msgid "reel.workshop.5"
 msgstr "Дирижёр"
+
+msgid "tea.call"
+msgstr "Позвать Нину"
+
+msgid "tea.quiet"
+msgstr "Тише, кот"
+
+msgid "tea.invite"
+msgstr "Выбрать дверь"
+
+msgid "tea.visit.kitchen"
+msgstr "К Нине"
+
+msgid "tea.visit.workshop"
+msgstr "К Семёну"
+
+msgid "tea.title"
+msgstr "Чай вдвоём"
+
+msgid "tea.semyon"
+msgstr "1/3 · Семён"
+
+msgid "tea.nina"
+msgstr "2/3 · Нина"
+
+msgid "tea.where"
+msgstr "3/3 · Где чай?"
+
+msgid "tea.affordable"
+msgstr "Можно купить"
+
+msgid "tea.ask"
+msgstr "Это я завтра. Опять без завтрака. Нина, чайку бы!"
+
+msgid "tea.cat"
+msgstr "Третья чашка на столе. Тише, за батареей спит кот."
+
+msgid "tea.door"
+msgstr "Где звякнет, там и ждут. В какую дверь постучим?"
+
+msgid "tea.slippers"
+msgstr "Сейчас. Только тапки найду."
+
+msgid "tea.photo"
+msgstr "Фотоэлемент"
+
+msgid "tea.relay"
+msgstr "Реле"
+
+msgid "tea.spoon"
+msgstr "Ложка"
+
+msgid "tea.mic"
+msgstr "Микрофон"
+
+msgid "tea.need.knock"
+msgstr "Нужен стук"
+
+msgid "tea.need.radio"
+msgstr "Нужен эфир"
+
+msgid "tea.call_hint"
+msgstr "Преврати свет в стук на кухне."
+
+msgid "tea.quiet_hint"
+msgstr "Отправь свет в мастерскую эфиром, без стука."
+
+msgid "tea.invite_hint"
+msgstr "Реле у Семёна. Ложка у Нины."
+
+msgid "tea.radio"
+msgstr "Радиоточка гудит. Что зазвенит от басов?"
+
+msgid "tea.wrong"
+msgstr "%s ждёт сигнал «%s»."
+
+msgid "tea.loud"
+msgstr "Реле разбудит кота! Сбрось путь."
+
+msgid "tea.loud_input"
+msgstr "Нужен свет. Стук разбудит кота!"
+
+msgid "tea.ready"
+msgstr "Ложка звенит у Нины. Можно передавать."
+
+msgid "tea.sleep"
+msgstr "Кот даже ухом не повёл."
+
+msgid "tea.preview.kitchen"
+msgstr "Семён спустится к Нине."
+
+msgid "tea.preview.workshop"
+msgstr "Нина понесёт чай к Семёну."
+
+msgid "tea.place.kitchen"
+msgstr "Кухня Нины"
+
+msgid "tea.place.workshop"
+msgstr "У Семёна"
+
+msgid "tea.trail.kitchen"
+msgstr "Мокрые следы ведут вниз, к Нине на кухню."
+
+msgid "tea.trail.workshop"
+msgstr "Мокрые следы ведут наверх, в мастерскую Семёна."
+
+msgid "tea.meeting.kitchen"
+msgstr "У стакана новая ручка. «В помехах тот же ритм!»"
+
+msgid "tea.meeting.workshop"
+msgstr "Под паяльником кружево. «Знакомый ритм помех!»"
+
+msgid "tea.undo"
+msgstr "Назад"
+
+msgid "tea.clear"
+msgstr "Сброс"
+
+msgid "tea.reveal"
+msgstr "Решение"
+
+msgid "tea.close"
+msgstr "Свернуть"
+
+msgid "tea.send"
+msgstr "Позвать"
+
+msgid "tea.send_nina"
+msgstr "Передать Нине"
+
+msgid "tea.send_semyon"
+msgstr "Передать Семёну"
+
+msgid "tea.replay"
+msgstr "Как ещё позвать на чай?"

@@ -638,3 +638,138 @@ msgstr "Bulbs"
 
 msgid "reel.workshop.5"
 msgstr "Conductor"
+
+msgid "tea.call"
+msgstr "Call Nina"
+
+msgid "tea.quiet"
+msgstr "Quiet call"
+
+msgid "tea.invite"
+msgstr "Pick a door"
+
+msgid "tea.visit.kitchen"
+msgstr "To Nina"
+
+msgid "tea.visit.workshop"
+msgstr "To Semyon"
+
+msgid "tea.title"
+msgstr "Tea for two"
+
+msgid "tea.semyon"
+msgstr "1/3 · Semyon"
+
+msgid "tea.nina"
+msgstr "2/3 · Nina"
+
+msgid "tea.where"
+msgstr "3/3 · Tea?"
+
+msgid "tea.affordable"
+msgstr "Ready to buy"
+
+msgid "tea.ask"
+msgstr "That’s me tomorrow. Skipped breakfast again. Nina, how about tea?"
+
+msgid "tea.cat"
+msgstr "Third cup’s out. Shh, the cat’s asleep by the radiator."
+
+msgid "tea.door"
+msgstr "Tea’s wherever it rings. Which door shall we knock on?"
+
+msgid "tea.slippers"
+msgstr "I’m coming. Just need to find my slippers."
+
+msgid "tea.photo"
+msgstr "Photocell"
+
+msgid "tea.relay"
+msgstr "Relay"
+
+msgid "tea.spoon"
+msgstr "Spoon"
+
+msgid "tea.mic"
+msgstr "Microphone"
+
+msgid "tea.need.knock"
+msgstr "Need a knock"
+
+msgid "tea.need.radio"
+msgstr "Need radio"
+
+msgid "tea.call_hint"
+msgstr "Turn Semyon’s light into a knock for Nina."
+
+msgid "tea.quiet_hint"
+msgstr "Send light to the workshop by radio. No knocking."
+
+msgid "tea.invite_hint"
+msgstr "Semyon has the relay. Nina has the spoon."
+
+msgid "tea.radio"
+msgstr "The radio hums. What can the bass rattle?"
+
+msgid "tea.wrong"
+msgstr "%s needs the “%s” signal."
+
+msgid "tea.loud"
+msgstr "That’ll wake the cat! Clear the route."
+
+msgid "tea.loud_input"
+msgstr "Needs light. Knocks wake the cat."
+
+msgid "tea.ready"
+msgstr "The spoon rings in Nina’s kitchen. Ready to send."
+
+msgid "tea.sleep"
+msgstr "The cat didn’t twitch an ear."
+
+msgid "tea.preview.kitchen"
+msgstr "Semyon will go down to Nina’s."
+
+msgid "tea.preview.workshop"
+msgstr "Nina will take tea to Semyon."
+
+msgid "tea.place.kitchen"
+msgstr "Nina’s kitchen"
+
+msgid "tea.place.workshop"
+msgstr "At Semyon’s"
+
+msgid "tea.trail.kitchen"
+msgstr "Wet footprints lead downstairs to Nina’s kitchen."
+
+msgid "tea.trail.workshop"
+msgstr "Wet footprints lead upstairs to Semyon’s workshop."
+
+msgid "tea.meeting.kitchen"
+msgstr "A new handle! “That beat’s in the static too!”"
+
+msgid "tea.meeting.workshop"
+msgstr "Lace under the iron! “That beat’s in the static too!”"
+
+msgid "tea.undo"
+msgstr "Undo"
+
+msgid "tea.clear"
+msgstr "Clear"
+
+msgid "tea.reveal"
+msgstr "Solution"
+
+msgid "tea.close"
+msgstr "Minimize"
+
+msgid "tea.send"
+msgstr "Invite"
+
+msgid "tea.send_nina"
+msgstr "Send to Nina"
+
+msgid "tea.send_semyon"
+msgstr "Send to Semyon"
+
+msgid "tea.replay"
+msgstr "Another way to tea?"

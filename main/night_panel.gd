@@ -3,33 +3,51 @@ extends VBoxContainer
 
 signal changed(save: bool)
 
+enum Page { CLOSED, DECK, TEA }
+
 var entry := HBoxContainer.new()
 var _deck := ReelDeck.new()
 var _open: ActionButton
 var _shield := Control.new()
-var _active := false
+var _page := Page.CLOSED
+var _tea := TeaPanel.new()
+var _glass: ActionButton
+var _trace := TeaTrace.new()
+var _state: GameState
 
 
 func setup(game: VBoxContainer, panel: VBoxContainer, scene: Control) -> void:
 	panel.add_child(entry)
-	_open = Palette.action(entry, "Reels", "", _show_deck)
+	entry.add_theme_constant_override("separation", 8)
+	_open = Palette.action(entry, "Reels", "", _show_page.bind(Page.DECK))
+	_glass = Palette.action(entry, "Tea", "", _show_page.bind(Page.TEA))
+	_glass.exclude_simultaneous_presses_with(_open)
+	_glass.draw.connect(TeaTrace.glass.bind(_glass))
+	_glass.size_flags_stretch_ratio = 1.16
 	game.add_child(self)
 	add_child(_deck)
+	add_child(_tea)
 	_deck.closed.connect(_back)
 	_deck.changed.connect(changed.emit.bind(true))
-	scene.add_child(_deck.art)
-	_deck.art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scene.add_child(_shield)
-	_shield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tea.closed.connect(_back)
+	_tea.changed.connect(changed.emit.bind(true))
+	_tea.visit.connect(_visit)
+	for overlay: Control in [_deck.art, _trace, _shield]:
+		scene.add_child(overlay)
+		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	close()
 
 
 func active() -> bool:
-	return _active
+	return _page != Page.CLOSED
+
+
+func on_line() -> bool:
+	return _page == Page.TEA
 
 
 func close() -> void:
-	_active = false
+	_page = Page.CLOSED
 	hide()
 	_shield.hide()
 
@@ -39,25 +57,48 @@ func _back() -> void:
 	changed.emit(false)
 
 
-func _show_deck() -> void:
-	_active = true
+func _visit(room: String) -> void:
+	if _state.tea.destination == room and _state.open_room(room):
+		close()
+		changed.emit(true)
+
+
+func _show_page(page: Page) -> void:
+	_page = page
 	changed.emit(false)
 
 
 func render(state: GameState, reduced: bool) -> void:
 	_deck.render(state, reduced)
+	_trace.present(state.room, state.tea.destination)
 
 
 func present(state: GameState, inspecting: bool) -> bool:
+	_state = state
 	entry.visible = state.radio_solved and not inspecting
 	visible = active()
 	_shield.visible = visible
-	if visible:
+	_deck.visible = _page == Page.DECK
+	_tea.visible = on_line()
+	size_flags_vertical = SIZE_EXPAND_FILL if on_line() else SIZE_FILL
+	if on_line():
+		_tea.route = state.tea
+		_tea.present(ReelDeck.affordable(state))
+	elif visible:
 		_deck.present(state)
 	elif entry.visible:
-		var price := state.reels.price(state.room)
-		if state.room == "workshop" and not state.radio:
-			price = state.reels.price("kitchen")
-		_open.text = tr("reel.title") + (" · %d" % price if price > 0 else "")
-		ShopTheme.button(_open, ShopTheme.SEA if ReelDeck.affordable(state) else ShopTheme.STEEL)
+		_present_entry(state)
 	return visible
+
+
+func _present_entry(state: GameState) -> void:
+	var price := state.reels.price(state.room)
+	if state.room == "workshop" and not state.radio:
+		price = state.reels.price("kitchen")
+	_open.text = tr("reel.title") + (" · %d" % price if price > 0 else "")
+	_glass.text = tr(state.tea.status_key())
+	var pt := 17 if get_theme_default_font_size() >= 19 else 16
+	ShopTheme.button(_open, ShopTheme.SEA if ReelDeck.affordable(state) else ShopTheme.STEEL, pt)
+	ShopTheme.button(_glass, ShopTheme.SEA, pt)
+	for style in ["normal", "pressed", "hover", "disabled"]:
+		_glass.get_theme_stylebox(style).content_margin_left = 32

@@ -37,6 +37,7 @@ const AUTOMATED := 3
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var tea := TeaRoute.new()
 var reels := Reels.new(balance)
 var flour := FlourTrail.new()
 var nina := KnockRules.new(preload("res://rooms/kitchen/connection_check.tres"))
@@ -232,6 +233,7 @@ func _known_fields() -> Dictionary:
 		"radio_letter_read": radio_letter_read,
 		"sugar_used": sugar_used,
 		"answering": answering,
+		"tea": tea.snapshot(),
 		"reels": reels.snapshot(),
 		"flour": flour.snapshot(),
 		"nina_reply": nina.snapshot(),
@@ -268,6 +270,7 @@ func restore(data: Dictionary) -> bool:
 	radio_letter_read = data.get("radio_letter_read", false)
 	sugar_used = data.get("sugar_used", false)
 	answering = data.get("answering", false)
+	tea.apply_snapshot(data.get("tea", {}))
 	reels.apply_snapshot(data.get("reels", {}))
 	flour.apply_snapshot(data.get("flour", {}))
 	nina.apply_snapshot(data.get("nina_reply", {}))
@@ -347,6 +350,7 @@ func _valid_return(data: Dictionary) -> bool:
 	var automated: bool = data["stage"] == AUTOMATED
 	return (
 		(automated or not data.get("answering", false))
+		and tea.valid_snapshot(data.get("tea", {}), data.get("radio_solved", false))
 		and (not data.has("flour") or flour.valid_snapshot(data["flour"], automated))
 		and nina.valid_snapshot(data.get("nina_reply", {}), automated)
 		and semyon.valid_snapshot(data.get("semyon_reply", {}), data["workshop_unlocked"])

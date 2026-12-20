@@ -737,6 +737,7 @@ func refresh() -> void:
 	hint.visible = not house.visible
 	panel.visible = not house.visible and not _shift.visible and not _knock.visible
 	if _night.present(state, _inspecting):
+		$Game/Scene.visible = not _night.on_line()
 		$Game/Location.hide()
 		panel.hide()
 		speech.hide()
@@ -852,6 +853,9 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		_shift.present(state)
 	elif not preview.is_empty():
 		line.text = preview
+	elif not _inspecting and state.tea.destination == state.room:
+		speech.get_node("Text/Name").text = tr("game.nina")
+		line.text = tr("tea.meeting." + state.room)
 	elif solved:
 		line.text = tr(
 			(

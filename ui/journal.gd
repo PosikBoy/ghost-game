@@ -23,11 +23,14 @@ var _nina: ActionButton
 var _semyon: ActionButton
 var _contents: ActionButton
 var _back: ActionButton
+var _replay: ActionButton
+var _trial: TeaPanel
+var _heading := HBoxContainer.new()
 
 
 func _ready() -> void:
 	size_flags_vertical = SIZE_EXPAND_FILL
-	var heading := HBoxContainer.new()
+	var heading := _heading
 	add_child(heading)
 	var title := Label.new()
 	title.text = "journal.title"
@@ -47,6 +50,7 @@ func _ready() -> void:
 	pages.add_child(_index)
 	_nina = _post("NinaLetter", "kitchen")
 	_semyon = _post("SemyonLetter", "workshop")
+	_replay = Palette.action(_index, "TeaReplay", "tea.replay", _try_route, Palette.MINT)
 	var logbook := PanelContainer.new()
 	_index.add_child(logbook)
 	_paper(logbook, _clues)
@@ -111,6 +115,11 @@ func _envelope(item: Button) -> void:
 
 func present(state: GameState) -> void:
 	_state = state
+	_replay.visible = not state.tea.destination.is_empty()
+	if _replay.visible:
+		_replay.text = tr("tea.place." + state.tea.destination) + "\n" + tr("tea.replay")
+	if _trial:
+		_trial.present(false)
 	_present_post(_nina, "journal.nina", state.letter, state.letter_read, state.letter_at_ms)
 	_present_post(
 		_semyon,
@@ -165,6 +174,7 @@ func _present_post(
 
 
 func open_letter(room: String) -> void:
+	_end_trial()
 	if not _state:
 		return
 	var nina := room == "kitchen"
@@ -181,8 +191,33 @@ func open_letter(room: String) -> void:
 
 
 func index_page() -> void:
+	_end_trial()
 	_room = ""
 	_page.hide()
 	_contents.hide()
 	_index.show()
 	_scroll.scroll_vertical = 0
+
+
+func _try_route() -> void:
+	if _trial or _state.tea.destination.is_empty():
+		return
+	_trial = TeaPanel.new()
+	_trial.route = _state.tea.replay()
+	_trial.closed.connect(_end_trial)
+	_trial.changed.connect(_trial.present.bind(false))
+	_heading.hide()
+	_scroll.hide()
+	_back.hide()
+	add_child(_trial)
+	_trial.present(false)
+
+
+func _end_trial() -> void:
+	if _trial:
+		_trial.hide()
+		_trial.queue_free()
+		_trial = null
+		_heading.show()
+		_scroll.show()
+		_back.show()
