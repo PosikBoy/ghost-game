@@ -924,3 +924,114 @@ msgstr "От басов дрожит ложка.\nСтук включает но
 
 msgid "alarm.close"
 msgstr "В журнал"
+
+msgid "journal.switch"
+msgstr "Три звонка на линии"
+
+msgid "switch.title.0"
+msgstr "1 · К ужину"
+
+msgid "switch.title.1"
+msgstr "2 · Тапки"
+
+msgid "switch.title.2"
+msgstr "3 · Усы"
+
+msgid "switch.title.3"
+msgstr "Своя смена"
+
+msgid "switch.title.4"
+msgstr "Собери свою смену"
+
+msgid "switch.next"
+msgstr "Ещё смена"
+
+msgid "switch.create"
+msgstr "Создать"
+
+msgid "switch.hint"
+msgstr "Решение"
+
+msgid "switch.close"
+msgstr "Журнал"
+
+msgid "switch.send"
+msgstr "Соединить"
+
+msgid "switch.cancel"
+msgstr "Отмена"
+
+msgid "switch.replace"
+msgstr "Заменить"
+
+msgid "switch.retry"
+msgstr "Повторить"
+
+msgid "switch.save"
+msgstr "Сохранить"
+
+msgid "switch.night"
+msgstr "Ночник"
+
+msgid "switch.record"
+msgstr "Рекорд %d"
+
+msgid "switch.call.0"
+msgstr "Нина"
+
+msgid "switch.call.1"
+msgstr "Семён"
+
+msgid "switch.call.2"
+msgstr "Кот"
+
+msgid "switch.quiet"
+msgstr "Кот · тихо"
+
+msgid "switch.cycle"
+msgstr "Сменить вход. Сейчас %s"
+
+msgid "switch.remove"
+msgstr "Снять со звонка %d"
+
+msgid "switch.cat"
+msgstr "Коту нужен фотоэлемент. Реле стучит!"
+
+msgid "switch.conflict"
+msgstr "Всем троим вещей не хватит. Сними лишнее."
+
+msgid "switch.input"
+msgstr "Вход не подходит. Сверь знаки у стрелки."
+
+msgid "switch.full"
+msgstr "Уже две вещи. Сними одну касанием."
+
+msgid "switch.edit"
+msgstr "Слева меняй входы. Выходы зададут вещи."
+
+msgid "switch.move"
+msgstr "Выбери звонок, затем вещь. Ещё раз — снять."
+
+msgid "switch.ready"
+msgstr "Все три звонка готовы!"
+
+msgid "switch.custom"
+msgstr "Собери те же пары меньшим числом вещей."
+
+msgid "switch.confirm"
+msgstr "Заменить свою смену и её раскладку?"
+
+msgid "switch.minimum"
+msgstr "Это минимум! Попробуй другую смену."
+
+msgid "switch.end.0"
+msgstr "Кот услышал ужин по радио. Миску уже несут!"
+
+msgid "switch.end.1"
+msgstr "Нине и Семёну принесли по тапку. Оба левые."
+
+msgid "switch.end.2"
+msgstr "У ночника выросли усы. Теперь он мурлычет."
+
+msgid "switch.end.3"
+msgstr "Три голоса в эфире. Твоя смена удалась!"

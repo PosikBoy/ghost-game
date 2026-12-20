@@ -27,6 +27,7 @@ var _back: ActionButton
 var _replay: ActionButton
 var _bells: ActionButton
 var _alarm: ActionButton
+var _board: ActionButton
 var _activity: VBoxContainer
 var _update_activity: Callable
 var _heading := HBoxContainer.new()
@@ -57,7 +58,10 @@ func _ready() -> void:
 	_replay = Palette.action(_index, "TeaReplay", "tea.replay", _try_route, Palette.MINT)
 	_bells = Palette.action(_index, "Bells", "bells.title", _open_bells, Palette.GOLD)
 	_alarm = Palette.action(_index, "Alarm", "alarm.title", _open_alarm, Palette.GOLD)
+	_board = Palette.action(_index, "Switchboard", "journal.switch", _open_board, Palette.MINT)
 	_bells.exclude_simultaneous_presses_with(_alarm)
+	_board.exclude_simultaneous_presses_with(_alarm)
+	_board.exclude_simultaneous_presses_with(_bells)
 	var logbook := PanelContainer.new()
 	_index.add_child(logbook)
 	_paper(logbook, _clues)
@@ -127,6 +131,7 @@ func present(state: GameState) -> void:
 		_replay.text = tr("tea.place." + state.tea.destination) + "\n" + tr("tea.replay")
 	_bells.visible = _replay.visible
 	_alarm.visible = _replay.visible
+	_board.visible = _replay.visible
 	_bells.text = tr("bells.title" if state.doors.first.is_empty() else "bells.switch")
 	_alarm.text = ("✓  " if state.alarm.solved else "") + tr("alarm.title")
 	if _activity:
@@ -218,6 +223,16 @@ func _try_route() -> void:
 	trial.closed.connect(_end_activity)
 	trial.changed.connect(trial.present.bind(false))
 	_show_activity(trial, trial.present.bind(false))
+
+
+func _open_board() -> void:
+	if not _available():
+		return
+	var panel := SwitchboardPanel.new()
+	panel.board = _state.board
+	panel.closed.connect(_end_activity)
+	panel.changed.connect(case_changed.emit)
+	_show_activity(panel, panel.present)
 
 
 func _open_bells() -> void:

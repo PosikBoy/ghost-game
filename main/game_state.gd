@@ -37,6 +37,7 @@ const AUTOMATED := 3
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var board := Switchboard.new()
 var doors := DoorPair.new()
 var alarm := AlarmCase.new()
 var tea := TeaRoute.new()
@@ -255,6 +256,7 @@ func _known_fields() -> Dictionary:
 		"radio_letter_read": radio_letter_read,
 		"sugar_used": sugar_used,
 		"answering": answering,
+		"board": board.snapshot(),
 		"doors": doors.snapshot(),
 		"alarm": alarm.snapshot(),
 		"tea": tea.snapshot(),
@@ -295,6 +297,7 @@ func restore(data: Dictionary) -> bool:
 	radio_letter_read = data.get("radio_letter_read", false)
 	sugar_used = data.get("sugar_used", false)
 	answering = data.get("answering", false)
+	board.apply_snapshot(data.get("board", {}))
 	doors.apply_snapshot(data.get("doors", {}))
 	alarm.apply_snapshot(data.get("alarm", {}))
 	tea.apply_snapshot(data.get("tea", {}))
@@ -396,6 +399,7 @@ func _valid_cases(data: Dictionary) -> bool:
 	return (
 		doors.valid_snapshot(data.get("doors", {}), available)
 		and alarm.valid_snapshot(data.get("alarm", {}), available)
+		and board.valid_snapshot(data.get("board", {}), available)
 	)
 
 

@@ -922,3 +922,114 @@ msgstr "The bass rattles the spoon.\nA tap turns on the nightlight."
 
 msgid "alarm.close"
 msgstr "Journal"
+
+msgid "journal.switch"
+msgstr "Three calls on one line"
+
+msgid "switch.title.0"
+msgstr "1 · Dinner"
+
+msgid "switch.title.1"
+msgstr "2 · Slippers"
+
+msgid "switch.title.2"
+msgstr "3 · Whiskers"
+
+msgid "switch.title.3"
+msgstr "My shift"
+
+msgid "switch.title.4"
+msgstr "Make your own shift"
+
+msgid "switch.next"
+msgstr "Next shift"
+
+msgid "switch.create"
+msgstr "Create"
+
+msgid "switch.hint"
+msgstr "Solution"
+
+msgid "switch.close"
+msgstr "Logbook"
+
+msgid "switch.send"
+msgstr "Connect"
+
+msgid "switch.cancel"
+msgstr "Cancel"
+
+msgid "switch.replace"
+msgstr "Replace"
+
+msgid "switch.retry"
+msgstr "Try again"
+
+msgid "switch.save"
+msgstr "Save"
+
+msgid "switch.night"
+msgstr "Night light"
+
+msgid "switch.record"
+msgstr "Best %d"
+
+msgid "switch.call.0"
+msgstr "Nina"
+
+msgid "switch.call.1"
+msgstr "Semyon"
+
+msgid "switch.call.2"
+msgstr "Cat"
+
+msgid "switch.quiet"
+msgstr "Cat · quiet"
+
+msgid "switch.cycle"
+msgstr "Change input. Now %s"
+
+msgid "switch.remove"
+msgstr "Remove from call %d"
+
+msgid "switch.cat"
+msgstr "The cat needs the photocell. The relay knocks!"
+
+msgid "switch.conflict"
+msgstr "No route for all three. Tap to free an item."
+
+msgid "switch.input"
+msgstr "Wrong input. Match the signs by the arrow."
+
+msgid "switch.full"
+msgstr "Two items already. Tap one to remove it."
+
+msgid "switch.edit"
+msgstr "Change inputs on the left. Items set the outputs."
+
+msgid "switch.move"
+msgstr "Tap a call, then an item. Tap again to remove."
+
+msgid "switch.ready"
+msgstr "All three calls are ready!"
+
+msgid "switch.custom"
+msgstr "Match the pairs with fewer items."
+
+msgid "switch.confirm"
+msgstr "Replace your shift and its layout?"
+
+msgid "switch.minimum"
+msgstr "That’s the minimum! Try another shift."
+
+msgid "switch.end.0"
+msgstr "Dinner’s on the radio. Here comes the cat’s bowl!"
+
+msgid "switch.end.1"
+msgstr "A slipper each for Nina and Semyon. Both left feet."
+
+msgid "switch.end.2"
+msgstr "The night light grew whiskers. Now it purrs."
+
+msgid "switch.end.3"
+msgstr "Three voices on the air. Your shift is complete!"
