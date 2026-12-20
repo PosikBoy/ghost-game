@@ -220,8 +220,7 @@ func _setup_house() -> void:
 	_house_button = Palette.action($Game/Location, "House", "house.back", overview)
 	_house_button.size_flags_horizontal = SIZE_SHRINK_END
 	ShopTheme.button(_house_button, ShopTheme.STEEL, 17)
-	house.entered.connect(enter)
-	house.unlocked.connect(_unlock)
+	house.setup(enter, _unlock, $Game/Header)
 	_receiver.name = "Receiver"
 	_pipe.name = "WorkshopPipe"
 	for item: ActionButton in [_receiver, _pipe]:

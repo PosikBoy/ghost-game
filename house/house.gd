@@ -11,7 +11,7 @@ var keep_reply_on_door := false
 var _retained := false
 var _reply_ms := 0
 var _echo := ""
-var _buy: ActionButton
+var _buy := preload("res://house/workshop_offer.gd").new()
 var _rooms: Dictionary[String, ActionButton] = {}
 var _end := Label.new()
 var _notice := Label.new()
@@ -31,6 +31,10 @@ func _ready() -> void:
 	_end.name = "End"
 	_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end.add_theme_color_override("font_color", Palette.PAPER)
+	_end.theme_type_variation = "Title"
+	_end.add_theme_font_size_override("font_size", 16)
+	_end.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_end.add_theme_stylebox_override("normal", Palette.box(Palette.NIGHT, 6))
 	_strip.add_child(_end)
 	for room: String in ["workshop", "kitchen"]:
 		var item := ActionButton.new()
@@ -44,21 +48,34 @@ func _ready() -> void:
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_notice)
-	_buy = Palette.action(self, "Unlock", "", unlocked.emit, Palette.GOLD)
+	_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_notice.custom_minimum_size.y = 32
+	_notice.add_theme_stylebox_override("normal", Palette.box(Color("#27395b"), 6))
+	_notice.add_theme_font_size_override("font_size", 17)
+	add_child(_buy)
+	_buy.confirmed.connect(unlocked.emit)
 	for door: ActionButton in _rooms.values():
 		_buy.exclude_simultaneous_presses_with(door)
+
+
+func setup(visit: Callable, purchase: Callable, header: Container) -> void:
+	entered.connect(visit)
+	unlocked.connect(purchase)
+	for item in header.get_children():
+		if item is ActionButton:
+			_buy.exclude_simultaneous_presses_with(item)
 
 
 func _layout() -> void:
 	if _retained:
 		_set_door_text()
-	var stride := _strip.size.y / 6
-	_end.position = Vector2(40, 3.5 * stride - 14)
-	_end.size = Vector2(_strip.size.x - 64, 28)
+	var stride := _strip.size.y / 6.0
+	_end.position = Vector2(54, floorf(3.5 * stride) - 15)
+	_end.size = Vector2(_strip.size.x - 94, 30)
 	for room in _rooms:
 		var y := 4.5 if room == "workshop" else 5.5
-		_rooms[room].position = Vector2(92, roundf(y * stride) - 24)
-		_rooms[room].size = Vector2(_strip.size.x - DOOR_MARGINS, 48)
+		_rooms[room].position = Vector2(92, roundf(y * stride) - 25)
+		_rooms[room].size = Vector2(_strip.size.x - DOOR_MARGINS, 50)
 
 
 func _visit(room: String) -> void:
@@ -93,6 +110,9 @@ func _show_reply() -> void:
 	_strip.queue_redraw()
 	if not _strip.open:
 		_set_door_text()
+	_notice.add_theme_color_override(
+		"font_color", ShopTheme.GREEN if _strip.replying else Palette.PAPER
+	)
 	if _strip.replying:
 		_notice.text = tr("house.reply")
 	else:
@@ -114,8 +134,8 @@ func _set_door_text() -> void:
 		)
 		if font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > width:
 			action = action.replace(". ", ".\n")
-			pt = 16
-			door.add_theme_constant_override("line_spacing", -6)
+			pt = 15
+			door.add_theme_constant_override("line_spacing", -4)
 	door.add_theme_font_size_override("font_size", pt)
 	door.text = tr("game.workshop") + "\n" + action
 
@@ -130,7 +150,7 @@ func present(state: GameState) -> void:
 	for room in _rooms:
 		var item := _rooms[room]
 		if room == "workshop" and not _strip.open:
-			Palette.button(item, Palette.LILAC, Palette.NIGHT)
+			ShopTheme.button(item, Color("#087f96"))
 			for key in ["normal", "hover", "pressed"]:
 				var style := item.get_theme_stylebox(key) as StyleBoxFlat
 				style.content_margin_top = 0
@@ -148,15 +168,9 @@ func present(state: GameState) -> void:
 		)
 		if unread:
 			item.text += "  •"
-		item.add_theme_font_size_override(
-			"font_size", 16 if size.x <= 300 else get_theme_default_font_size()
+		ShopTheme.button(
+			item, ShopTheme.SEA if active else ShopTheme.STEEL, 16 if size.x <= 300 else 18
 		)
-		Palette.button(item, Palette.MINT if active else Palette.PAPER, Palette.PLUM)
-	_buy.visible = not state.workshop_unlocked
-	var price := state.balance.workshop_cost
-	_buy.disabled = state.fear < price
-	_buy.text = tr("house.unlock") % price
-	if _buy.disabled:
-		_buy.text += "  ·  " + GameText.eta(state, price)
+	_buy.present(state)
 	_show_reply()
 	_layout()

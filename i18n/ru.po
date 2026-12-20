@@ -272,7 +272,13 @@ msgid "shift.waiting"
 msgstr "Ждёт эхо"
 
 msgid "house.knock"
-msgstr "Постучать"
+msgstr "Стук · бесплатно"
+
+msgid "house.open_workshop"
+msgstr "Открыть мастерскую"
+
+msgid "house.wait"
+msgstr "Через %s"
 
 msgid "house.reply"
 msgstr "Я не дома. Я на работе!"

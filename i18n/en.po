@@ -270,7 +270,13 @@ msgid "shift.waiting"
 msgstr "Waiting for echo"
 
 msgid "house.knock"
-msgstr "Knock"
+msgstr "Knock for free"
+
+msgid "house.open_workshop"
+msgstr "Open workshop"
+
+msgid "house.wait"
+msgstr "In %s"
 
 msgid "house.reply"
 msgstr "I’m not home. I’m at work!"

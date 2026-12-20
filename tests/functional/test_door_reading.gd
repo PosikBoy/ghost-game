@@ -57,7 +57,8 @@ func _map_shows(action: String, balance: int) -> bool:
 		or not notice.is_visible_in_tree()
 		or notice.text != _game.tr(status)
 		or door.text.replace("\n", " ") != _game.tr("game.workshop") + " " + _game.tr(action)
-		or buy.text != _game.tr("house.unlock") % 120
+		or buy.text != _game.tr("house.open_workshop")
+		or _label("DoorPrice") != "120"
 		or door.get_global_rect().grow(8).intersects(buy.get_global_rect())
 	):
 		printerr(
