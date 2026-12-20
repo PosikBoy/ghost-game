@@ -22,6 +22,7 @@ var _upgrades := UpgradeShelf.new()
 var _buy := Shelf.new()
 var _reply: ActionButton
 var _inspect: ActionButton
+var _marks := ActionButton.new()
 var _rail := ActionButton.new()
 var _receiver := ActionButton.new()
 var _pipe := ActionButton.new()
@@ -82,6 +83,11 @@ func _ready() -> void:
 	_rail.size = Vector2(56, 60)
 	kitchen.add_child(_rail)
 	_bind_hold(_rail)
+	_marks.name = "PipeMarks"
+	_marks.self_modulate.a = 0
+	_marks.size = Vector2(48, 48)
+	kitchen.add_child(_marks)
+	_marks.confirmed.connect(answer.bind(true))
 	_setup_house()
 	add_child(_earnings)
 	_knock.visible = false
@@ -167,6 +173,9 @@ func _position_items() -> void:
 	_receiver.position = workshop.lamp_center() - _receiver.size / 2
 	_pipe.position = workshop.radiator_center() - _pipe.size / 2
 	_rail.position = kitchen.radiator_center() - _rail.size / 2
+	_marks.position = kitchen.mark_center() - _marks.size / 2
+	_marks.position.x = minf(_marks.position.x, kitchen.size.x - 48)
+	_marks.position.y = minf(_marks.position.y, _rail.position.y - 56)
 	_lamp.size = kitchen.lamp_size()
 	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
 
@@ -400,6 +409,7 @@ func _render() -> void:
 	)
 	kitchen.knock = sign_id == "knock"
 	kitchen.animate_at(state.elapsed_ms)
+	_marks.visible = state.spoon and not _knock.visible and not _shift.visible
 	kitchen.upgrades(state.bulb, state.spoon, state.echo == "kitchen")
 	if not sign_id.is_empty():
 		lit = sign_id == "light"
