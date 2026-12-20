@@ -5,7 +5,10 @@ signal entered(room: String)
 signal unlocked
 
 const REPLY_MS := 3000
+const DOOR_MARGINS := 120
 
+var keep_reply_on_door := false
+var _retained := false
 var _reply_ms := 0
 var _echo := ""
 var _buy: ActionButton
@@ -47,17 +50,20 @@ func _ready() -> void:
 
 
 func _layout() -> void:
+	if _retained:
+		_set_door_text()
 	var stride := _strip.size.y / 6
 	_end.position = Vector2(40, 3.5 * stride - 14)
 	_end.size = Vector2(_strip.size.x - 64, 28)
 	for room in _rooms:
 		var y := 4.5 if room == "workshop" else 5.5
 		_rooms[room].position = Vector2(92, roundf(y * stride) - 24)
-		_rooms[room].size = Vector2(_strip.size.x - 120, 48)
+		_rooms[room].size = Vector2(_strip.size.x - DOOR_MARGINS, 48)
 
 
 func _visit(room: String) -> void:
 	if room == "workshop" and not _strip.open:
+		_retained = false
 		_reply_ms = REPLY_MS
 		_show_reply()
 	else:
@@ -68,13 +74,16 @@ func advance(ms: int) -> void:
 	if _reply_ms <= 0 or ms <= 0:
 		return
 	if ms >= _reply_ms:
-		clear_reply()
+		_reply_ms = 0
+		_retained = keep_reply_on_door
+		_show_reply()
 	else:
 		_reply_ms -= ms
 
 
 func clear_reply() -> void:
-	if _reply_ms > 0:
+	if _reply_ms > 0 or _retained:
+		_retained = false
 		_reply_ms = 0
 		_show_reply()
 
@@ -83,8 +92,7 @@ func _show_reply() -> void:
 	_strip.replying = _reply_ms > 0
 	_strip.queue_redraw()
 	if not _strip.open:
-		var action := tr("game.semyon") if _strip.replying else tr("house.knock")
-		_rooms["workshop"].text = tr("game.workshop") + "\n" + action
+		_set_door_text()
 	if _strip.replying:
 		_notice.text = tr("house.reply")
 	else:
@@ -93,17 +101,36 @@ func _show_reply() -> void:
 		)
 
 
+func _set_door_text() -> void:
+	var door := _rooms["workshop"]
+	var action := tr("game.semyon") if _strip.replying else tr("house.knock")
+	var pt := mini(18, get_theme_default_font_size())
+	door.remove_theme_constant_override("line_spacing")
+	if _retained:
+		action = tr("house.reply")
+		var font := door.get_theme_font("font")
+		var width := (
+			_strip.size.x - DOOR_MARGINS - door.get_theme_stylebox("normal").get_minimum_size().x
+		)
+		if font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > width:
+			action = action.replace(". ", ".\n")
+			pt = 16
+			door.add_theme_constant_override("line_spacing", -6)
+	door.add_theme_font_size_override("font_size", pt)
+	door.text = tr("game.workshop") + "\n" + action
+
+
 func present(state: GameState) -> void:
 	_echo = state.echo
 	_strip.open = state.workshop_unlocked
 	if _strip.open:
+		_retained = false
 		_reply_ms = 0
 	_end.text = tr("house.end")
 	for room in _rooms:
 		var item := _rooms[room]
 		if room == "workshop" and not _strip.open:
 			Palette.button(item, Palette.LILAC, Palette.NIGHT)
-			item.add_theme_font_size_override("font_size", mini(18, get_theme_default_font_size()))
 			for key in ["normal", "hover", "pressed"]:
 				var style := item.get_theme_stylebox(key) as StyleBoxFlat
 				style.content_margin_top = 0
