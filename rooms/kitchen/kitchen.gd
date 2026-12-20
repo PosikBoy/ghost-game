@@ -118,6 +118,10 @@ func lamp_size() -> Vector2:
 	return (Vector2(54, 52) * _zoom()).max(Vector2(48, 48))
 
 
+func mark_center() -> Vector2:
+	return _origin() + Vector2(150, 43) * _zoom()
+
+
 func radiator_center() -> Vector2:
 	return _origin() + RADIATOR * _zoom()
 
@@ -617,7 +621,7 @@ func _cup_shadows() -> void:
 func _tea() -> void:
 	var answered := _spoon and _reply_ms() >= REPLY_END_MS
 	if _solved or answered:
-		_cup(30, true)
+		_cup(30, true, _solved)
 	if _solved and answered:
 		_rounded(34, 91, 13, 10, INK)
 		_rounded(35, 92, 11, 8, MINT)
@@ -654,11 +658,12 @@ func _tea() -> void:
 		_block(95, 97, 3, 2, CORAL)
 
 
-func _cup(x: int, empty: bool) -> void:
+func _cup(x: int, empty: bool, turned := false) -> void:
 	_rounded(x - 3, 88, 18, 5, WOOD)
 	_block(x - 2, 89, 16, 2, PAPER)
-	_rounded(x + 10, 81, 7, 7, INK)
-	_block(x + 11, 83, 4, 3, GOLD)
+	var handle := x - 4 if turned else x + 10
+	_rounded(handle, 81, 7, 7, INK)
+	_block(handle + 1, 83, 4, 3, GOLD)
 	_rounded(x, 79, 13, 11, INK)
 	_rounded(x + 1, 80, 11, 9, ICE if empty else LIGHT)
 	_block(x + 2, 80, 9, 2, PAPER if empty else WOOD)
