@@ -42,6 +42,15 @@ func _ready() -> void:
 	_help.size_flags_horizontal = SIZE_SHRINK_CENTER
 	_send = Palette.action(nav, "Send", "knock.send", submitted.emit)
 	_send.size_flags_stretch_ratio = 1.6
+	# Selecting a slot takes priority over an unconfirmed sign.
+	for slot in _slots:
+		slot.started.connect(_cancel_held_signs)
+	ActionButton.limit_panel_to_one_press(self)
+
+
+func _cancel_held_signs() -> void:
+	for key: ActionButton in _keys.values():
+		key.cancel()
 
 
 func _draw_wire(wire: Control) -> void:

@@ -301,3 +301,88 @@ func _switch_while_held() -> bool:
 	_touch(second, false, false, 1)
 	_touch(key, false)
 	return rules.editing == 1 and rules.draft == PackedStringArray(["light", "knock"])
+
+
+func test_leave_blocks_second_finger_send(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _leave_first.bind("Send"))
+
+
+func test_leave_blocks_second_finger_reveal(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _leave_first.bind("Reveal"))
+
+
+func _leave_first(action: String) -> bool:
+	_game.options.large = true
+	_game.options.reduced = true
+	for room in ["kitchen", "workshop"]:
+		for locale in ["ru", "en"]:
+			var state := GameState.new()
+			state.stage = GameState.AUTOMATED
+			state.solved = room == "workshop"
+			state.workshop_unlocked = state.solved
+			_game.state = state
+			_game.enter(room)
+			_game.set_language(locale)
+			await _viewport.get_tree().process_frame
+			await _tap("Reply")
+			if not await _leave_and_retry(action):
+				printerr("Leave + ", action, " ", room, " ", locale, " ", state.snapshot())
+				return false
+	return true
+
+
+func _leave_and_retry(action: String) -> bool:
+	var state := _game.state
+	var upstairs := state.room == "workshop"
+	var rules := state.semyon if upstairs else state.nina
+	var first := "knock" if upstairs else "light"
+	var second := "radio" if upstairs else "knock"
+	if action == "Send":
+		await _tap(first.capitalize())
+		await _tap(second.capitalize())
+		if not _pair(rules, first, second):
+			return false
+	else:
+		await _tap(second.capitalize())
+		await _tap("Help")
+		if rules.draft != PackedStringArray([second]) or not _button("Send").disabled:
+			return false
+	var expected := state.snapshot()
+	expected["answering"] = false
+	if (
+		not await _hold_and_tap("Leave", action)
+		or state.snapshot() != expected
+		or not _button("Reply").is_visible_in_tree()
+	):
+		return false
+	await _tap("Reply")
+	if action == "Reveal":
+		await _tap("Help")
+	if not await _hold_and_tap(action, "Leave"):
+		return false
+	var solved := state.radio_solved if upstairs else state.solved
+	if action == "Send":
+		return solved and not state.answering and rules.draft.is_empty()
+	var revealed := not solved and _pair(rules, first, second)
+	await _tap("Leave")
+	return revealed
+
+
+func _hold_and_tap(first: String, second: String) -> bool:
+	var held := _button(first)
+	var other := _button(second)
+	for button in [held, other]:
+		if not button.is_visible_in_tree() or button.disabled:
+			return false
+	var before := _game.state.snapshot()
+	var start := held.get_global_rect().get_center()
+	var point := other.get_global_rect().get_center()
+	_touch(start, true)
+	_touch(point, true, false, 1)
+	_touch(point, false, false, 1)
+	if _game.state.snapshot() != before or not held.is_visible_in_tree():
+		printerr(first, " interrupted by ", second)
+		return false
+	_touch(start, false)
+	await _viewport.get_tree().process_frame
+	return true
