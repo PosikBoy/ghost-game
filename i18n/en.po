@@ -196,14 +196,40 @@ msgstr "Your echo needs a job. It even sighs twice. Reply to Nina to get help in
 msgid "shop.start"
 msgstr "Automate the lamp, then reply to Nina. Your echo can take a shift after that."
 
+msgid "echo.invite"
+msgstr "Echo %s"
+
+msgid "echo.here"
+msgstr "Echo here"
+
+msgid "echo.pitch"
+msgstr "Meow. Meow. Hired?"
+
+msgid "echo.active"
+msgstr "Purring for two!"
+
+msgid "echo.change"
+msgstr "%s → %s"
+
+msgid "echo.minute"
+msgid_plural "echo.minutes"
+msgstr[0] "%d minute with Echo"
+msgstr[1] "%d minutes with Echo"
+
+msgid "echo.paused"
+msgstr "Nina’s note · paused"
+
+msgid "echo.writing"
+msgstr "Nina is writing"
+
+msgid "echo.call"
+msgstr "Call echo · free"
+
 msgid "shift.start"
 msgstr "Night shift"
 
 msgid "shift.none"
 msgstr "Nobody on duty"
-
-msgid "shift.assign"
-msgstr "Post echo here  ·  %s"
 
 msgid "shift.free"
 msgstr "Recall echo"
@@ -239,9 +265,6 @@ msgid "shift.minute"
 msgid_plural "shift.minutes"
 msgstr[0] "%d minute left"
 msgstr[1] "%d minutes left"
-
-msgid "shift.paused"
-msgstr "Paused until echo returns"
 
 msgid "shift.waiting"
 msgstr "Waiting for echo"
@@ -293,9 +316,6 @@ msgstr "Tune"
 
 msgid "shift.semyon"
 msgstr "Semyon’s note"
-
-msgid "shift.move"
-msgstr "Move echo  ·  %s"
 
 msgid "shift.total"
 msgstr "With echo here  ·  %s"

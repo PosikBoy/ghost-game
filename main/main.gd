@@ -47,7 +47,7 @@ var _flash: ActionButton
 var _shop: ActionButton
 var _night := NightPanel.new()
 var _shift := ShiftPanel.new()
-var _shift_button: ActionButton
+var _shift_button := EchoShortcut.new()
 var _knock := KnockPanel.new()
 var _inspecting := false
 var _sequence := PackedStringArray()
@@ -145,8 +145,8 @@ func _ready() -> void:
 	_read = Palette.action(actions, "Read", "…", _toggle_speech)
 	_read.tooltip_text = "game.read"
 	_read.size_flags_horizontal = SIZE_SHRINK_END
-	_shift_button = Palette.action(actions, "Shift", "shift.start", shift.bind(true), Palette.MINT)
-	_shift_button.size_flags_stretch_ratio = 1.3
+	actions.add_child(_shift_button)
+	_shift_button.confirmed.connect(shift.bind(true))
 	_buy.name = "BuyLamp"
 	panel.add_child(_buy)
 	for item: ActionButton in [_buy, _link]:
@@ -160,7 +160,6 @@ func _ready() -> void:
 	_inspect = Palette.action(row, "Inspect", "knock.inspect", _inspect_clue)
 	ShopTheme.button(_flash, ShopTheme.SUN, 20)
 	ShopTheme.button(_read)
-	ShopTheme.button(_shift_button, ShopTheme.SEA)
 	ShopTheme.button(_reply, ShopTheme.SEA)
 	ShopTheme.button(_inspect)
 	_night.setup(game, panel, $Game/Scene)
@@ -776,6 +775,8 @@ func refresh() -> void:
 	_inspect.visible = solved
 	_inspect.text = tr("knock.leave" if _inspecting else "knock.inspect")
 	_shift_button.visible = solved
+	if solved:
+		_shift_button.present(state, options.large)
 	_present_dialogue(upstairs, solved)
 	if _shift.visible:
 		speech.hide()

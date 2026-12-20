@@ -196,14 +196,41 @@ msgstr "Эхо без работы. Даже вздыхает дважды. От
 msgid "shop.start"
 msgstr "Включи автоматику и ответь Нине. Потом сможешь назначить эхо."
 
+msgid "echo.invite"
+msgstr "Эхо %s"
+
+msgid "echo.here"
+msgstr "Эхо здесь"
+
+msgid "echo.pitch"
+msgstr "Мяу. Мяу. Берёте?"
+
+msgid "echo.active"
+msgstr "Мурчу за двоих!"
+
+msgid "echo.change"
+msgstr "%s → %s"
+
+msgid "echo.minute"
+msgid_plural "echo.minutes"
+msgstr[0] "%d минута с эхом"
+msgstr[1] "%d минуты с эхом"
+msgstr[2] "%d минут с эхом"
+
+msgid "echo.paused"
+msgstr "Записка Нины · пауза"
+
+msgid "echo.writing"
+msgstr "Нина пишет записку"
+
+msgid "echo.call"
+msgstr "Позвать эхо · бесплатно"
+
 msgid "shift.start"
 msgstr "Дежурство"
 
 msgid "shift.none"
 msgstr "Никто не дежурит"
-
-msgid "shift.assign"
-msgstr "Назначить эхо  ·  %s"
 
 msgid "shift.free"
 msgstr "Снять эхо"
@@ -240,9 +267,6 @@ msgid_plural "shift.minutes"
 msgstr[0] "Осталась %d минута"
 msgstr[1] "Осталось %d минуты"
 msgstr[2] "Осталось %d минут"
-
-msgid "shift.paused"
-msgstr "Без эха время не идёт"
 
 msgid "shift.waiting"
 msgstr "Ждёт эхо"
@@ -294,9 +318,6 @@ msgstr "Настроить"
 
 msgid "shift.semyon"
 msgstr "Записка Семёна"
-
-msgid "shift.move"
-msgstr "Перенести  ·  %s"
 
 msgid "shift.total"
 msgstr "Дом с эхом здесь  ·  %s"
