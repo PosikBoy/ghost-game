@@ -11,6 +11,10 @@ var _pointer := NONE
 var _start := Vector2.ZERO
 
 
+func is_held() -> bool:
+	return _pointer != NONE
+
+
 func contact() -> Vector2:
 	return global_position + _start
 

@@ -55,6 +55,17 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 			passed = false
 		if not await _frame(game, viewport, "offer%d_%s" % [points, locale]):
 			passed = false
+	game.state.add_fear(5)
+	game.render_state()
+	var touch := InputEventScreenTouch.new()
+	touch.position = (game.get_node("%Controls/Buy") as Control).get_global_rect().get_center()
+	touch.pressed = true
+	viewport.push_input(touch, true)
+	if not await _frame(game, viewport, "preview_" + locale):
+		passed = false
+	touch.pressed = false
+	touch.canceled = true
+	viewport.push_input(touch, true)
 	game.prefs.large = false
 	game.cancel_input()
 	game.state = load("res://tests/fixtures/states/lamp_automated.tres").duplicate(true)
@@ -69,8 +80,60 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	_tap_lamp(viewport, game)
 	if not await _frame(game, viewport, "extra_" + locale):
 		passed = false
+	if not await _upgrades(game, viewport, locale):
+		passed = false
+	game.prefs.device_language = "en"
+	(game.get_node("%Settings") as Button).pressed.emit()
+	for i in range(4):
+		await tree.process_frame
+	if not await Snapshot.check(viewport, "settings_" + locale, true):
+		passed = false
 	viewport.free()
 	return passed
+
+
+func _upgrades(game: GameMain, viewport: SubViewport, locale: String) -> bool:
+	game.advance(500)
+	game.state.fear = 96
+	game.render_state()
+	var passed := await _frame(game, viewport, "upgrade_" + locale)
+	_tap_lamp(viewport, game, "%Controls/Upgrades/Spoon")
+	for i in range(5):
+		if viewport.size.x == 360 and not await _frame(game, viewport, "beat%d_%s" % [i, locale]):
+			passed = false
+		game.advance(500)
+	if not await _frame(game, viewport, "spoon_" + locale):
+		passed = false
+	_tap_lamp(viewport, game, "%Controls/Upgrades/Bulb")
+	if not await _frame(game, viewport, "complete_" + locale):
+		passed = false
+	return passed and game.state.income() == 5.0 and await _upgrade_motion(game, viewport)
+
+
+func _upgrade_motion(game: GameMain, viewport: SubViewport) -> bool:
+	var lamp := game.get_node("%Lamp") as Control
+	var zoom := lamp.size.x / 48.0
+	var origin := lamp.get_global_rect().get_center() - Vector2(80, 39) * zoom
+	var spoon := Rect2i(origin + Vector2(129, 66) * zoom, Vector2(16, 13) * zoom)
+	var shadow := Rect2i(origin + Vector2(62, 92) * zoom, Vector2(10, 4) * zoom)
+	var light := Rect2i(origin + Vector2(131, 21) * zoom, Vector2(14, 8) * zoom)
+	game.prefs.reduced = false
+	game.render_state()
+	await RenderingServer.frame_post_draw
+	var hit := viewport.get_texture().get_image()
+	game.advance(250)
+	await RenderingServer.frame_post_draw
+	var lifted := viewport.get_texture().get_image()
+	game.advance(350)
+	await RenderingServer.frame_post_draw
+	var dim := viewport.get_texture().get_image()
+	game.prefs.reduced = true
+	game.render_state()
+	return (
+		not Snapshot.matches(hit.get_region(spoon), lifted.get_region(spoon))
+		and not Snapshot.matches(hit.get_region(shadow), lifted.get_region(shadow))
+		and not Snapshot.matches(lifted.get_region(light), dim.get_region(light))
+	)
 
 
 func _tap_lamp(viewport: SubViewport, game: GameMain, path := "%Lamp") -> void:
@@ -110,7 +173,15 @@ func _frame(game: GameMain, viewport: SubViewport, label: String) -> bool:
 		return false
 	var bounds := Rect2(Vector2.ZERO, Vector2(viewport.size))
 	var areas: Array[Rect2] = []
-	for path in ["%Lamp", "%Controls/Flash", "%Controls/Buy", "%Settings", "%Dialogue/Text/Toggle"]:
+	for path in [
+		"%Lamp",
+		"%Controls/Flash",
+		"%Controls/Buy",
+		"%Controls/Upgrades/Spoon",
+		"%Controls/Upgrades/Bulb",
+		"%Settings",
+		"%Dialogue/Text/Toggle"
+	]:
 		var button := game.get_node(path) as Control
 		if not button.is_visible_in_tree():
 			continue

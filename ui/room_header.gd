@@ -9,6 +9,7 @@ var room := "kitchen"
 var points := 0
 var rate := 0.0
 var large := false
+var test_profile := false
 
 
 func _draw() -> void:
@@ -21,7 +22,7 @@ func _draw() -> void:
 	draw_string(
 		bold, Vector2(TEXT_LEFT, 26), fear, HORIZONTAL_ALIGNMENT_LEFT, -1, caption, Palette.PAPER
 	)
-	var title := tr("game." + room)
+	var title := tr("game.debug_mode" if test_profile else "game." + room)
 	var space := width - _width(bold, fear, caption)
 	var heading := _fit(bold, title, 16 if large else 14, space)
 	draw_string(

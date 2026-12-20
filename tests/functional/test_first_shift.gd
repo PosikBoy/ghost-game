@@ -93,6 +93,7 @@ func _wait_in_settings() -> bool:
 		return false
 	_game.advance(1)
 	await _layout()
+	_game.advance(6500)
 	return _shows("game.lamp_nudge", "game.flash_gain") and target == _lamp.get_global_rect()
 
 

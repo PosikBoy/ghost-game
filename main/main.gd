@@ -25,6 +25,11 @@ var _shift := FirstShift.new()
 var _focused := true
 var _from_switch := false
 var _auto_elapsed := 0
+var _reply_ms := -1
+var _lamp_purchase_ms := -1000
+var _upgrade: ActionButton
+@onready var _spoon: ActionButton = %Controls/Upgrades/Spoon
+@onready var _bulb: ActionButton = %Controls/Upgrades/Bulb
 @onready var _manual_gain: GainLabel = %ManualGain
 @onready var _auto_gain: GainLabel = %AutoGain
 
@@ -66,7 +71,13 @@ func _setup_controls() -> void:
 	for action: ActionButton in [_flash, _lamp]:
 		action.started.connect(_start.bind(action))
 		action.ended.connect(_end.bind(action))
+	_buy.started.connect(_preview_purchase)
+	_buy.ended.connect(_refresh_hint)
 	_buy.confirmed.connect(_purchase)
+	for item: ActionButton in [_spoon, _bulb]:
+		item.started.connect(_begin_upgrade.bind(item))
+		item.ended.connect(_end_upgrade.bind(item))
+		item.confirmed.connect(_purchase_upgrade.bind(item))
 	%Settings.pressed.connect(_show_settings)
 	_settings.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	%Modal.add_child(_settings)
@@ -109,24 +120,33 @@ func advance(ms: int, offline := false) -> void:
 	var letter := state.letter
 	var talking := _shift.speech_left_ms > 0
 	var nudge := _shift.nudge
+	var replying := _reply_ms >= 0
 	var pulses := state.advance(ms)
 	_manual_gain.advance(ms, prefs.reduced)
 	_auto_gain.advance(ms, prefs.reduced)
 	if _original != null:
 		_original.advance(ms)
 	if _focused and not offline and not %Overlay.visible:
+		if replying:
+			_reply_ms += ms
+			if _reply_ms >= 2500:
+				_reply_ms = -1
+		if _shift.nudge != "game.lamp_nudge":
+			_bubble.advance(ms)
 		_shift.advance(ms, state, _holding != null)
-		_bubble.advance(ms)
 		if state.room == "kitchen" and state.income() > 0:
 			_auto_elapsed += ms
 			if _auto_elapsed >= 1000:
 				_auto_elapsed %= 1000
 				var point := _lamp.global_position + Vector2(_lamp.size.x + 38, 10)
 				_auto_gain.show_gain(state.income(), point, true)
+	if state.spoon or state.bulb:
+		%Kitchen.upgrades(state.spoon, state.bulb, _reply_ms, state.elapsed_ms)
 	if pulses > 0 and _holding:
 		_manual_feedback(pulses, true)
 	if (
 		before != floori(state.fear)
+		or replying != (_reply_ms >= 0)
 		or stage != state.stage
 		or lit != _lit()
 		or manual_lit != (state.elapsed_ms < _lit_until)
@@ -148,10 +168,11 @@ func _lit() -> bool:
 
 
 func _start(action: ActionButton) -> void:
-	if _holding or %Overlay.visible:
+	if _holding or _upgrade or _buy.is_held() or %Overlay.visible:
 		return
 	_holding = action
 	if state.press():
+		_dismiss_recovery()
 		_manual_feedback(1, false)
 	render_state()
 
@@ -181,6 +202,9 @@ func cancel_input() -> void:
 	_lamp.cancel()
 	_flash.cancel()
 	_buy.cancel()
+	_spoon.cancel()
+	_bulb.cancel()
+	_settings.cancel_input()
 	%Dialogue/Text/Toggle.cancel()
 	_clear_gains()
 	state.release()
@@ -193,12 +217,59 @@ func _clear_gains() -> void:
 	_manual_gain.clear()
 
 
+func _preview_purchase() -> void:
+	if _holding or %Overlay.visible:
+		_buy.cancel()
+		return
+	_refresh_hint()
+
+
+func _dismiss_recovery() -> void:
+	if _status == "game.restored":
+		_status = ""
+
+
+func _refresh_hint() -> void:
+	%Hint.text = %Controls.purchase_hint(state) if _buy.is_held() else _hint()
+
+
 func _purchase() -> void:
 	if _holding or %Overlay.visible or not state.buy_lamp():
 		return
 	_clear_gains()
 	_lit_until = state.elapsed_ms + 350
+	_dismiss_recovery()
+	_lamp_purchase_ms = state.elapsed_ms
 	_shift.on_purchase()
+	_save()
+	render_state()
+
+
+func _begin_upgrade(item: ActionButton) -> void:
+	# A double tap on the retiring lamp offer must not buy the item beneath it.
+	var repeated := (
+		state.elapsed_ms - _lamp_purchase_ms < 400
+		and item.contact().distance_to(_buy.contact()) < 24
+	)
+	if _holding or _upgrade or %Overlay.visible or repeated:
+		item.cancel()
+		return
+	_upgrade = item
+
+
+func _end_upgrade(item: ActionButton) -> void:
+	if _upgrade == item:
+		_upgrade = null
+
+
+func _purchase_upgrade(item: ActionButton) -> void:
+	var id := "spoon" if item == _spoon else "bulb"
+	if _holding or %Overlay.visible or not state.buy(id):
+		return
+	_clear_gains()
+	if item == _spoon:
+		_reply_ms = 0
+	_dismiss_recovery()
 	_save()
 	render_state()
 
@@ -210,21 +281,33 @@ func _dialogue() -> String:
 		return "game.letter_line"
 	if state.solved:
 		return "game.solved_line"
+	if state.spoon and _reply_ms < 0:
+		return "game.morse"
 	return _shift.dialogue(state.stage)
 
 
 func _hint() -> String:
 	if not _status.is_empty():
 		return tr(_status)
-	if _original:
-		return tr("game.debug_mode")
 	if state.room == "workshop":
 		return tr("game.workshop_hint")
 	if state.stage == GameState.AUTOMATED:
-		return tr("game.auto_hint")
+		return _upgrade_hint()
 	if state.fear >= state.lamp_cost():
-		return tr("game.buy_hint") % state.balance.lamp_per_second
+		return %Controls.purchase_hint(state)
 	return tr("game.hold_hint" if _shift.nudge == "game.hold_hint" else "game.flash_gain")
+
+
+func _upgrade_hint() -> String:
+	if state.spoon and state.bulb:
+		return tr("game.complete")
+	if state.spoon or state.bulb:
+		return (
+			tr("game.bulb" if state.spoon else "game.spoon")
+			+ " · "
+			+ str(state.balance.bulb_cost if state.spoon else state.balance.spoon_cost)
+		)
+	return tr("game.auto_hint")
 
 
 func render_state() -> void:
@@ -238,6 +321,7 @@ func render_state() -> void:
 		_workshop.visible = not kitchen
 	%Kitchen.visible = kitchen
 	%Kitchen.present(state.stage, _lit(), state.solved, state.letter, prefs.reduced)
+	%Kitchen.upgrades(state.spoon, state.bulb, _reply_ms, state.elapsed_ms)
 	var manual_lit := _manual_gain.visible and state.elapsed_ms < _lit_until
 	%Kitchen.feedback(
 		manual_lit,
@@ -251,11 +335,12 @@ func render_state() -> void:
 	_header.points = floori(state.fear)
 	_header.rate = state.income()
 	_header.room = state.room
+	_header.test_profile = _original != null
 	_header.large = prefs.large
 	_header.queue_redraw()
 	_bubble.present(_dialogue(), "game.nina" if kitchen else "game.semyon", prefs.large)
 	%Hint.add_theme_font_size_override("font_size", 17 if prefs.large else 14)
-	%Hint.text = _hint()
+	_refresh_hint()
 	%Controls.visible = kitchen
 	%Controls.present(state, prefs.large)
 	if _debug and _debug.is_visible_in_tree():
@@ -355,6 +440,8 @@ func debug_command(action: String, value: String) -> void:
 			"time":
 				state.advance(value.to_int())
 	_lit_until = -1
+	_lamp_purchase_ms = -1000
+	_reply_ms = -1
 	render_state()
 
 

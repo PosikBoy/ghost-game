@@ -18,6 +18,38 @@ func test_purchase_boundary_language_and_swipe(tree: SceneTree) -> bool:
 	return await _run(tree, _purchase_boundary)
 
 
+func test_purchase_preview_and_cancellation(tree: SceneTree) -> bool:
+	return await _run(tree, _preview)
+
+
+func _preview() -> bool:
+	_touch(_flash.get_global_rect().get_center(), true)
+	_game.advance(8500)
+	_touch(_flash.get_global_rect().get_center(), false)
+	var hint := _game.get_node("%Hint") as Label
+	var point := _buy.get_global_rect().get_center()
+	for language in ["ru", "en"]:
+		_game.set_language(language)
+		_touch(point, true)
+		_game.advance(1000)
+		if hint.text != hint.tr("game.buy_preview") % [5, 1] or _game.state.fear != 17.0:
+			return false
+		_drag(point + Vector2(18, 0))
+		_touch(point, false)
+		if hint.text != hint.tr("game.buy_hint") % 1 or _game.state.income() != 0.0:
+			return false
+	_game._status = "game.restored"
+	_touch(point, true)
+	if hint.text != hint.tr("game.buy_preview") % [5, 1]:
+		return false
+	_game.set_language("ru")
+	_touch(point, false)
+	if _game.state.fear != 17.0 or not _buy.visible or hint.text != hint.tr("game.restored"):
+		return false
+	_tap(_buy)
+	return _game.state.fear == 5.0 and _game.state.income() == 1.0 and not _buy.visible
+
+
 func test_interrupted_holds(tree: SceneTree) -> bool:
 	return await _run(tree, _interrupted_holds)
 

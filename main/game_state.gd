@@ -1,7 +1,7 @@
 class_name GameState
 extends Resource
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const AUTOMATED := 3
 
 @export var balance: EconomyBalance = preload("res://features/economy/balance.tres")
@@ -13,12 +13,15 @@ const AUTOMATED := 3
 
 @export_range(0, 3) var stage: int = 0
 @export_enum("kitchen", "workshop") var room: String = "kitchen"
+@export var spoon: bool = false
+@export var bulb: bool = false
 @export var solved: bool = false
 @export var workshop_unlocked: bool = false
 @export var letter: bool = false
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var _extra_fields: Dictionary = {}
 var _units: int = 0
 var _held: bool = false
 var _cooldown_ms: int = 0
@@ -58,11 +61,32 @@ func advance(ms: int) -> int:
 
 
 func buy_lamp() -> bool:
-	var price := lamp_cost() * Economy.UNITS_PER_POINT
-	if stage == AUTOMATED or _units < price or room != "kitchen":
+	if stage == AUTOMATED or room != "kitchen" or not _spend(lamp_cost()):
+		return false
+	stage = AUTOMATED
+	return true
+
+
+func buy(id: String) -> bool:
+	if stage != AUTOMATED or room != "kitchen":
+		return false
+	match id:
+		"spoon":
+			if not spoon and _spend(balance.spoon_cost):
+				spoon = true
+				return true
+		"bulb":
+			if not bulb and _spend(balance.bulb_cost):
+				bulb = true
+				return true
+	return false
+
+
+func _spend(cost: int) -> bool:
+	var price := cost * Economy.UNITS_PER_POINT
+	if price <= 0 or _units < price:
 		return false
 	_units -= price
-	stage = AUTOMATED
 	return true
 
 
@@ -92,11 +116,17 @@ func open_room(id: String) -> bool:
 
 
 func snapshot() -> Dictionary:
+	return _known_fields().merged(_extra_fields.duplicate(true))
+
+
+func _known_fields() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"fear": fear,
 		"stage": stage,
 		"room": room,
+		"spoon": spoon,
+		"bulb": bulb,
 		"solved": solved,
 		"workshop_unlocked": workshop_unlocked,
 		"letter": letter,
@@ -107,18 +137,30 @@ func snapshot() -> Dictionary:
 
 
 func restore(data: Dictionary) -> bool:
+	var version: Variant = data.get("version")
+	if typeof(version) in [TYPE_INT, TYPE_FLOAT] and version == 1:
+		data = data.duplicate()
+		data.merge({"spoon": false, "bulb": false})
+		data["version"] = SAVE_VERSION
 	if not _valid_snapshot(data):
 		return false
 	release()
 	fear = data["fear"]
 	stage = int(data["stage"])
 	room = data["room"]
+	spoon = data["spoon"]
+	bulb = data["bulb"]
 	solved = data["solved"]
 	workshop_unlocked = data["workshop_unlocked"]
 	letter = data["letter"]
 	elapsed_ms = int(data["elapsed_ms"])
 	echo_ms = mini(int(data["echo_ms"]), balance.letter_delay_ms)
 	_cooldown_ms = mini(int(data["cooldown_ms"]), balance.impulse_interval_ms)
+	# Keep optional fields written by other builds. SaveGame owns the timestamp.
+	_extra_fields = data.duplicate(true)
+	_extra_fields.erase("saved_at_ms")
+	for key in _known_fields():
+		_extra_fields.erase(key)
 	return true
 
 
@@ -131,7 +173,7 @@ func _valid_snapshot(data: Dictionary) -> bool:
 			return false
 		if key != "fear" and int(value) != value:
 			return false
-	for key in ["solved", "letter", "workshop_unlocked"]:
+	for key in ["spoon", "bulb", "solved", "letter", "workshop_unlocked"]:
 		if typeof(data.get(key)) != TYPE_BOOL:
 			return false
 	return (
@@ -140,13 +182,13 @@ func _valid_snapshot(data: Dictionary) -> bool:
 		and data.get("room") in ["kitchen", "workshop"]
 		and (data["room"] == "kitchen" or data["workshop_unlocked"])
 		and (not data["workshop_unlocked"] or data["solved"])
-		and (not data["solved"] or data["stage"] == AUTOMATED)
+		and (data["stage"] == AUTOMATED or not (data["solved"] or data["spoon"] or data["bulb"]))
 		and (data["solved"] or (not data["letter"] and data["echo_ms"] == 0))
 	)
 
 
 func _rate() -> int:
-	return Economy.income_units_per_ms(balance, stage == AUTOMATED, solved)
+	return Economy.income_units_per_ms(balance, stage == AUTOMATED, solved, spoon, bulb)
 
 
 func _credit_impulses(count: int) -> void:

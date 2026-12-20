@@ -3,6 +3,10 @@ extends Control
 # Everything is measured in source pixels from a fixed point above the table.
 const CENTER := Vector2(80, 68)
 const SHADE := Vector2(80, 39)
+const BEAT_MS := 500
+const OUTGOING_BEATS := 2
+const REPLY_BEATS := 3
+const LAST_REPLY_MS := (OUTGOING_BEATS + REPLY_BEATS - 1) * BEAT_MS
 const INK := Color("#483464")
 const WINE := Color("#833e59")
 const RED := Color("#cd5059")
@@ -22,6 +26,10 @@ const ICE := Color("#beeaff")
 const MINT := Color("#99e5d2")
 const TEAL := Color("#389493")
 
+var _spoon := false
+var _bulb := false
+var _reply_ms := -1
+var _phase_ms := 0
 var _stage := 0
 var _lit := false
 var _manual_lit := false
@@ -66,6 +74,20 @@ func feedback(
 	queue_redraw()
 
 
+func upgrades(spoon: bool, bulb: bool, reply_ms: int, elapsed_ms: int) -> void:
+	# Keep the waves on the game clock, independent of ambient animation.
+	var step := BEAT_MS if _reduced else 25
+	var reply := reply_ms - reply_ms % step if spoon and reply_ms >= 0 else -1
+	var phase := 0 if _reduced or not (spoon or bulb) else elapsed_ms % 1000 - elapsed_ms % 50
+	if _spoon == spoon and _bulb == bulb and _reply_ms == reply and _phase_ms == phase:
+		return
+	_spoon = spoon
+	_bulb = bulb
+	_reply_ms = reply
+	_phase_ms = phase
+	queue_redraw()
+
+
 func lamp_center() -> Vector2:
 	return _origin() + SHADE * _zoom()
 
@@ -106,8 +128,11 @@ func _draw() -> void:
 	var bottom := ceili((size.y - origin.y) / zoom)
 	_room(left, top, right, bottom)
 	_window()
+	if _bulb:
+		_wall_light()
 	_clock()
-	_radiator(top, mini(149, right - 7))
+	var pipe_x := mini(149, right - 7)
+	_radiator(top, pipe_x)
 	_lamp(maxi(0, -top))
 	_ceiling(left, top, right)
 	_ghost()
@@ -115,6 +140,9 @@ func _draw() -> void:
 	_table()
 	_tea()
 	_cat()
+	if _spoon:
+		_tapping_spoon(pipe_x)
+		_pipe_reply(pipe_x)
 
 
 func _block(x: int, y: int, width: int, height: int, paint: Color) -> void:
@@ -284,6 +312,26 @@ func _curtains() -> void:
 	_block(5, 41, 6, 1, WINE)
 
 
+func _wall_light() -> void:
+	var shining := _reduced or _phase_ms < 350
+	var light := Color("#ffcf4f96") if shining else Color("#ffcf4f64")
+	for step in range(12):
+		_block(131 - 2 * step, 22 + 4 * step, 16 + 2 * step, 4, light)
+	_rounded(134, 11, 10, 12, INK)
+	_rounded(135, 12, 8, 9, GOLD)
+	_rounded(132, 16, 13, 12, WINE)
+	_rounded(133, 17, 11, 10, LIGHT if shining else BUTTER)
+	_block(134, 23, 9, 2, BUTTER)
+	_rounded(130, 13, 17, 8, INK)
+	_block(132, 14, 13, 5, TEAL)
+	_block(133, 14, 5, 3, MINT)
+	_block(131, 18, 15, 2, GOLD)
+	if shining:
+		_spark(130, 25, LIGHT)
+		_spark(145, 26, LIGHT)
+		_block(137, 28, 2, 3, GOLD)
+
+
 func _clock() -> void:
 	_rounded(108, 13, 19, 23, WINE)
 	_rounded(106, 14, 23, 20, WINE)
@@ -318,10 +366,50 @@ func _radiator(top: int, pipe_x: int) -> void:
 		_rounded(x, 68, 7, 29, WINE)
 		_rounded(x + 1, 69, 5, 26, PEACH)
 		_block(x + 2, 71, 2, 20, PAPER)
-	if _solved:
+	if _solved and not _spoon:
 		for y in [45, 51]:
 			_block(pipe_x - 4, y, 14, 2, TEAL)
 			_block(pipe_x - 3, y, 12, 1, MINT)
+
+
+func _pipe_reply(pipe_x: int) -> void:
+	var total := OUTGOING_BEATS + REPLY_BEATS
+	var beat := total if _reply_ms < 0 else floori(_reply_ms / float(BEAT_MS))
+	# Keep a tally on the pipe, including in the still poses and after a reload.
+	for i in range(mini(beat + 1, total)):
+		var y := 30 + i * 4 + (4 if i >= OUTGOING_BEATS else 0)
+		_block(pipe_x - 3, y, 10, 3, INK)
+		_block(pipe_x - 2, y, 8, 2, GOLD if i < OUTGOING_BEATS else MINT)
+		_block(pipe_x - 1, y, 2, 1, LIGHT)
+	if beat >= total:
+		return
+	var upward := beat < OUTGOING_BEATS
+	var travel := roundi(43.0 * (_reply_ms % BEAT_MS) / BEAT_MS)
+	var y := 59 - travel if upward else 16 + travel
+	var edge := WINE if upward else TEAL
+	_rounded(pipe_x - 7, y - 3, 14, 7, edge)
+	_rounded(pipe_x - 6, y - 2, 12, 5, GOLD if upward else MINT)
+	_block(pipe_x - 4, y - 1, 8, 2, LIGHT)
+	for i in range(3):
+		_block(pipe_x - 3 + i, y + ((-5 - i) if upward else (4 + i)), 6 - i * 2, 2, edge)
+
+
+func _tapping_spoon(pipe_x: int) -> void:
+	var hit := _reduced or _phase_ms < 200
+	if _reply_ms >= 0:
+		hit = _reply_ms < OUTGOING_BEATS * BEAT_MS and _reply_ms % BEAT_MS < 150
+	var head := pipe_x - 4 if hit else 134
+	for step in range(6):
+		var x := 135 + roundi((head - 136) * step / 5.0)
+		_block(x, 89 - step * 3, 4, 4, INK)
+		_block(x + 1, 89 - step * 3, 2, 3, ICE)
+	_rounded(head - 4, 66, 9, 12, INK)
+	_rounded(head - 3, 67, 7, 9, LIGHT)
+	_rounded(head - 2, 68, 5, 7, ICE)
+	_block(head - 1, 69, 2, 3, LIGHT)
+	if hit:
+		_spark(head - 3, 63, INK)
+		_spark(head - 8, 68, GOLD)
 
 
 func _lamp(extra: int) -> void:
@@ -428,9 +516,13 @@ func _nina() -> void:
 	_rounded(33, 74, 15, 8, LILAC)
 	_block(35, 75, 7, 2, Color("#e8cbff"))
 	_block(44, 75, 3, 7, PAPER)
+	var placing := _spoon and _reply_ms >= LAST_REPLY_MS
+	var hand_x := 38 if placing else 47
 	var hand_y := 70 if surprise else 76
-	_rounded(47, hand_y, 9, 7, WINE)
-	_rounded(48, hand_y + 1, 7, 5, Color("#ffbb8d"))
+	if placing:
+		hand_y = 73
+	_rounded(hand_x, hand_y, 9, 7, WINE)
+	_rounded(hand_x + 1, hand_y + 1, 7, 5, Color("#ffbb8d"))
 	if surprise:
 		_block(63, 46, 2, 5, RED)
 		_block(63, 53, 2, 2, RED)
@@ -504,7 +596,23 @@ func _table() -> void:
 	_rounded(84 - radius, 81, radius * 2 - 8, 14, halo)
 
 
+func _cup_shadows() -> void:
+	var phase := _phase_ms
+	var right := 9 if _reduced or phase < 350 else 4
+	var left := 14 if _reduced or (phase >= 250 and phase < 600) else 7
+	for i in 5:
+		var edge := 79 - roundi(i * left / 4.0)
+		_block(edge, 90 + i, 11, 2, VIOLET)
+		_block(77 + roundi(i * right / 4.0), 90 + i, 12, 2, WOOD)
+	_block(76 - left, 93, 4, 2, VIOLET)
+	_block(77 - left, 95, 4, 1, VIOLET)
+
+
 func _tea() -> void:
+	if _spoon and (_reply_ms < 0 or _reply_ms >= LAST_REPLY_MS):
+		_cup(30, true)
+	if _bulb:
+		_cup_shadows()
 	_cup(52, false)
 	_cup(75 if _stage >= 2 else 88, true)
 	if _lit and not _reduced:
@@ -573,7 +681,15 @@ func _cat() -> void:
 		_block(100, 115, 4, 1, GOLD)
 	_block(109, 115, 4, 1, GOLD)
 	_block(105, 117, 3, 1, ROSE)
-	for x in [99, 109]:
-		_rounded(x, 121, 7, 4, PAPER)
+	_rounded(99, 121, 7, 4, PAPER)
 	for x in [117, 121]:
 		_block(x, 109, 2, 5, VIOLET)
+	if _spoon and (_reply_ms < 0 or _reply_ms >= OUTGOING_BEATS * BEAT_MS):
+		_rounded(113, 109, 7, 14, INK)
+		_block(115, 111, 3, 9, VIOLET)
+		_rounded(109, 104, 10, 9, INK)
+		_rounded(110, 105, 8, 7, PAPER)
+		_block(113, 105, 1, 3, ROSE)
+		_block(116, 106, 1, 2, ROSE)
+	else:
+		_rounded(109, 121, 7, 4, PAPER)

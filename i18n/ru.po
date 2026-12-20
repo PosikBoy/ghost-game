@@ -163,15 +163,6 @@ msgstr "Сбросить тестовый профиль"
 msgid "debug.exit"
 msgstr "Вернуться в обычный профиль"
 
-msgid "game.buy_now"
-msgstr "Купить"
-
-msgid "game.fold"
-msgstr "Свернуть реплику"
-
-msgid "game.read"
-msgstr "Прочитать реплику"
-
 msgid "game.lamp_nudge"
 msgstr "Тронь лампу. Я сделаю вид, что испугалась."
 
@@ -183,3 +174,33 @@ msgstr "«Мигать самой» даст +%d/с"
 
 msgid "game.extra_line"
 msgstr "Ого. Начальство тоже работает!"
+
+msgid "game.buy_now"
+msgstr "Купить"
+
+msgid "game.fold"
+msgstr "Свернуть реплику"
+
+msgid "game.read"
+msgstr "Прочитать реплику"
+
+msgid "game.shift_label"
+msgstr "Ночное дежурство"
+
+msgid "game.buy_preview"
+msgstr "Останется %d · Доход +%d/с"
+
+msgid "game.spoon"
+msgstr "Ложка"
+
+msgid "game.bulb"
+msgstr "Второй свет"
+
+msgid "game.owned"
+msgstr "Куплено"
+
+msgid "game.morse"
+msgstr "Сверху просили потише. Азбукой Морзе."
+
+msgid "game.complete"
+msgstr "Кухня работает сама!"

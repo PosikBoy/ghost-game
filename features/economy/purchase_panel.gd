@@ -21,12 +21,33 @@ func _ready() -> void:
 			button.add_theme_stylebox_override(style, StyleBoxEmpty.new())
 	_flash.started.connect(_switch.bind(true))
 	_flash.ended.connect(_switch.bind(false))
+	_buy.started.connect(queue_redraw)
+	_buy.ended.connect(queue_redraw)
 
 
 func present(state: GameState, large: bool) -> void:
 	_large = large
 	var owned := state.stage == GameState.AUTOMATED
 	var cost := state.lamp_cost()
+	%Upgrades.visible = owned and not (state.spoon and state.bulb)
+	if %Upgrades.visible:
+		var factor := 1.5 if state.solved else 1.0
+		%Spoon.present(
+			tr("game.spoon"),
+			state.balance.spoon_cost,
+			state.balance.spoon_per_second * factor,
+			state.spoon,
+			state.fear,
+			large
+		)
+		%Bulb.present(
+			tr("game.bulb"),
+			state.balance.bulb_cost,
+			state.balance.bulb_per_second * factor,
+			state.bulb,
+			state.fear,
+			large
+		)
 	_buy.visible = not owned
 	_buy.disabled = owned or state.fear < cost
 	_buy.mouse_default_cursor_shape = CURSOR_ARROW if _buy.disabled else CURSOR_POINTING_HAND
@@ -41,6 +62,13 @@ func present(state: GameState, large: bool) -> void:
 	queue_redraw()
 
 
+func purchase_hint(state: GameState) -> String:
+	if _buy.is_held():
+		var remaining := floori(state.fear) - state.lamp_cost()
+		return tr("game.buy_preview") % [remaining, state.balance.lamp_per_second]
+	return tr("game.buy_hint") % state.balance.lamp_per_second
+
+
 func _switch(down: bool) -> void:
 	_pressed = down
 	queue_redraw()
@@ -50,10 +78,10 @@ func _draw() -> void:
 	if not is_node_ready():
 		return
 	_draw_switch()
-	draw_set_transform(_buy.position)
+	draw_set_transform(_buy.position + Vector2(0, 3 if _buy.is_held() else 0))
 	if _buy.visible:
 		_draw_offer(_buy.size.x)
-	else:
+	elif not %Upgrades.visible:
 		_draw_income()
 	draw_set_transform(Vector2.ZERO)
 

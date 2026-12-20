@@ -163,15 +163,6 @@ msgstr "Reset test profile"
 msgid "debug.exit"
 msgstr "Return to player profile"
 
-msgid "game.buy_now"
-msgstr "Buy"
-
-msgid "game.fold"
-msgstr "Hide dialogue"
-
-msgid "game.read"
-msgstr "Read dialogue"
-
 msgid "game.lamp_nudge"
 msgstr "Tap the lamp. I’ll pretend to be scared."
 
@@ -183,3 +174,33 @@ msgstr "Auto blink earns +%d/s"
 
 msgid "game.extra_line"
 msgstr "Well, well. The boss works too!"
+
+msgid "game.buy_now"
+msgstr "Buy"
+
+msgid "game.fold"
+msgstr "Hide dialogue"
+
+msgid "game.read"
+msgstr "Read dialogue"
+
+msgid "game.shift_label"
+msgstr "Night shift"
+
+msgid "game.buy_preview"
+msgstr "%d left · Income +%d/s"
+
+msgid "game.spoon"
+msgstr "Tapping Spoon"
+
+msgid "game.bulb"
+msgstr "Second Light"
+
+msgid "game.owned"
+msgstr "Owned"
+
+msgid "game.morse"
+msgstr "Upstairs asked us to keep it down. In Morse code."
+
+msgid "game.complete"
+msgstr "The kitchen runs itself!"
