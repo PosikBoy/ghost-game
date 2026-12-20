@@ -1378,3 +1378,24 @@ msgstr "Saved at Nina’s"
 
 msgid "tea.saved.workshop"
 msgstr "Saved at Semyon’s"
+
+msgid "break.payback"
+msgstr "Earns back 360 in 3 min with this echo"
+
+msgid "break.short"
+msgstr "Break · 2:45"
+
+msgid "break.long"
+msgstr "Break · 3:20"
+
+msgid "break.shortfall"
+msgstr "%s short"
+
+msgid "break.buy"
+msgstr "buy"
+
+msgid "break.semyon"
+msgstr "Visit Semyon"
+
+msgid "break.nina"
+msgstr "Visit Nina"

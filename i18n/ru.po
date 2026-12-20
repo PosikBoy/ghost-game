@@ -1380,3 +1380,24 @@ msgstr "Сохранено у Нины"
 
 msgid "tea.saved.workshop"
 msgstr "Сохранено у Семёна"
+
+msgid "break.payback"
+msgstr "Вернёт 360 за 3 мин при этом эхе"
+
+msgid "break.short"
+msgstr "Перерыв · 2:45"
+
+msgid "break.long"
+msgstr "Перерыв · 3:20"
+
+msgid "break.shortfall"
+msgstr "ещё %s"
+
+msgid "break.buy"
+msgstr "купить"
+
+msgid "break.semyon"
+msgstr "К Семёну"
+
+msgid "break.nina"
+msgstr "К Нине"
