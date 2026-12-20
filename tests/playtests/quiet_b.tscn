@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/playtests/quiet_trial.gd" id="1"]
+
+[node name="QuietTrial" type="Node"]
+script = ExtResource("1")
+variant_b = true
