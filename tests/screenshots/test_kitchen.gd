@@ -37,8 +37,28 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	game.render_state()
 	if not await _frame(game, viewport, "automated_" + locale):
 		passed = false
+	if not await _auto_blink(game, viewport):
+		printerr("No automatic lamp pulse on ", size, " / ", locale)
+		passed = false
 	viewport.free()
 	return passed
+
+
+func _auto_blink(game: GameMain, viewport: SubViewport) -> bool:
+	# Freeze ambient animation and measure only the lamp, outside the counter.
+	game.get_node("%Kitchen").set_process(false)
+	game.prefs.reduced = false
+	game.render_state()
+	var area := Rect2i((game.get_node("%Lamp") as Control).get_global_rect())
+	await RenderingServer.frame_post_draw
+	var lit := viewport.get_texture().get_image().get_region(area)
+	game.advance(500)
+	await RenderingServer.frame_post_draw
+	var dim := viewport.get_texture().get_image().get_region(area)
+	game.advance(500)
+	await RenderingServer.frame_post_draw
+	var next := viewport.get_texture().get_image().get_region(area)
+	return not Snapshot.matches(lit, dim) and Snapshot.matches(lit, next)
 
 
 func _frame(game: GameMain, viewport: SubViewport, label: String) -> bool:
@@ -56,4 +76,4 @@ func _frame(game: GameMain, viewport: SubViewport, label: String) -> bool:
 		if not bounds.encloses(rect) or rect.size.x < 48 or rect.size.y < 48:
 			printerr("Incorrect button bounds ", path, rect, " on ", viewport.size)
 			return false
-	return await Snapshot.check(viewport, label)
+	return await Snapshot.check(viewport, label, true)

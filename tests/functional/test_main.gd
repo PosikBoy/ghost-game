@@ -26,6 +26,24 @@ func test_second_tap_advances_dialogue_immediately(tree: SceneTree) -> bool:
 	return await _run(tree, _two_taps)
 
 
+func test_translate_open_dialogue_and_price(tree: SceneTree) -> bool:
+	return await _run(tree, _translate_first_line)
+
+
+func _translate_first_line() -> bool:
+	_tap(_lamp)
+	for language in ["ru", "en", "ru"]:
+		_game.set_language(language)
+		await _viewport.get_tree().process_frame
+		var name := "Вера" if language == "ru" else "Vera"
+		var offer := "Мигать самой" if language == "ru" else "Auto blink"
+		if not _line.tr(_line.text).contains(name) or not _buy.text.begins_with(offer):
+			return false
+		if not _buy.text.contains("12") or _game.state.fear != 1.0 or _game.state.stage != 1:
+			return false
+	return true
+
+
 func test_debug_session_is_isolated(tree: SceneTree) -> bool:
 	return await _run(tree, _debug_session)
 
