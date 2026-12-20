@@ -686,6 +686,9 @@ msgstr "Replace sign %d"
 msgid "knock.compose"
 msgstr "Choose two signs"
 
+msgid "knock.one_of_two"
+msgstr "One of two signs"
+
 msgid "knock.edit"
 msgstr "Tap a sign to replace it"
 

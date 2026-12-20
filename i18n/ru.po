@@ -688,6 +688,9 @@ msgstr "Замени знак № %d"
 msgid "knock.compose"
 msgstr "Выбери два знака"
 
+msgid "knock.one_of_two"
+msgstr "Один знак из двух"
+
 msgid "knock.edit"
 msgstr "Коснись знака для замены"
 

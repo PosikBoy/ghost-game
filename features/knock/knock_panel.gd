@@ -9,6 +9,7 @@ signal closed
 const ICONS := {"light": "☀ ", "knock": "◎ ", "radio": "ϟ "}
 
 var rules: KnockRules
+var show_pair_count := false
 var _keys: Dictionary[String, ActionButton] = {}
 var _slots: Array[ActionButton] = []
 var _signs := HBoxContainer.new()
@@ -80,6 +81,8 @@ func describe() -> String:
 		return tr("knock.example")
 	if rules.editing >= 0:
 		return tr("knock.replace") % (rules.editing + 1)
+	if show_pair_count and rules.draft.size() == 1 and rules.request.answer.size() == 2:
+		return tr("knock.one_of_two")
 	return tr("knock.compose" if rules.draft.is_empty() else "knock.edit")
 
 
