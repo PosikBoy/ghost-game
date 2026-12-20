@@ -27,6 +27,6 @@ func _pair(prefix: String) -> bool:
 		_game.set_language(locale)
 		await _game.get_tree().process_frame
 		await _game.get_tree().process_frame
-		if not await Snapshot.check(_viewport, prefix + "_" + locale):
+		if not await Snapshot.check(_viewport, prefix + "_" + locale, true):
 			return false
 	return true

@@ -55,4 +55,4 @@ func _frame(label: String) -> bool:
 		previous = rect
 	if not valid:
 		printerr("Recovery controls outside viewport or overlapping: ", label, _viewport.size)
-	return await Snapshot.check(_viewport, label) and valid
+	return await Snapshot.check(_viewport, label, true) and valid
