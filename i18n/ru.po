@@ -610,6 +610,9 @@ msgstr "Щипцы"
 msgid "hand.install"
 msgstr "Установить у Нины"
 
+msgid "hand.in_use"
+msgstr "У Нины"
+
 msgid "hand.fitted"
 msgstr "Уже у Нины"
 

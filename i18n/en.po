@@ -608,6 +608,9 @@ msgstr "Sugar tongs"
 msgid "hand.install"
 msgstr "Fit in the kitchen"
 
+msgid "hand.in_use"
+msgstr "In use"
+
 msgid "hand.fitted"
 msgstr "In Nina’s kitchen"
 

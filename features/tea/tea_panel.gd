@@ -12,7 +12,6 @@ var route: TeaRoute
 var _title := Label.new()
 var _free := Label.new()
 var _first_call := false
-var _touches: Dictionary[int, bool] = {}
 var _prompt := Label.new()
 var _board := CenterContainer.new()
 var _signal := Label.new()
@@ -63,23 +62,7 @@ func _ready() -> void:
 	_send = Palette.action(nav, "TeaSend", "", _change.bind("send"), Palette.MINT)
 	_send.size_flags_stretch_ratio = 1.7
 	ActionButton.limit_panel_to_one_press(self)
-
-
-# A drag cancels the button before the first finger leaves the screen.
-func _input(event: InputEvent) -> void:
-	if not event is InputEventScreenTouch:
-		return
-	if event.canceled or not event.pressed:
-		_touches.erase(event.index)
-		return
-	_touches[event.index] = true
-	if _touches.size() > 1 and is_visible_in_tree() and get_global_rect().has_point(event.position):
-		get_viewport().set_input_as_handled()
-
-
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		_touches.clear()
+	add_child(PanelTouchGuard.new())
 
 
 func begin(call: TeaRoute) -> bool:

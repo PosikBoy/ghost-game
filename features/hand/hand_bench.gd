@@ -10,6 +10,7 @@ var tool: String:
 	get:
 		return _state.hand.selected
 var active := false
+var use_word := false
 var _title: Label
 var _drawing := HandArt.new()
 var _kitchen := KitchenHand.new()
@@ -27,6 +28,7 @@ func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer) -> vo
 	size_flags_vertical = SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
 	game.add_child(self)
+	add_child(PanelTouchGuard.new())
 	_title = location.get_node("Title")
 	entry = Palette.action(location, "Workbench", "hand.bench", _open)
 	location.move_child(entry, 0)
@@ -129,9 +131,10 @@ func present(state: GameState, options: Preferences, overview: bool) -> void:
 		var button := _tools[id]
 		var count := state.hand.steps(id)
 		var label := tr("hand." + id)
-		button.text = (
-			"%s\n%s%d / %d" % [label, "✓ " if id == fitted else "", count, SpareHand.LIMIT]
-		)
+		var marker := ""
+		if id == fitted:
+			marker = tr("hand.in_use") + " " if use_word else "✓ "
+		button.text = "%s\n%s%d / %d" % [label, marker, count, SpareHand.LIMIT]
 		ShopTheme.button(
 			button, ShopTheme.SEA if id == tool else ShopTheme.STEEL, 18 if options.large else 16
 		)
