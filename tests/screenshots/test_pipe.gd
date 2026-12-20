@@ -35,4 +35,4 @@ func _frame(label: String) -> bool:
 	if _game.size != Vector2(_viewport.size):
 		printerr("Overflow: ", label, _game.size, _viewport.size)
 		return false
-	return await Snapshot.check(_viewport, label)
+	return await Snapshot.check(_viewport, label, true)

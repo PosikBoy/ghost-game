@@ -1,8 +1,14 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="FontFile" path="res://ui/theme/golos_text.ttf" id="1_font"]
+[ext_resource type="FontFile" path="res://ui/theme/house_symbols.ttf" id="2_symbols"]
+
+[sub_resource type="FontVariation" id="regular"]
+base_font = ExtResource("1_font")
+fallbacks = Array[Font]([ExtResource("2_symbols")])
 
 [sub_resource type="FontVariation" id="bold"]
+fallbacks = Array[Font]([ExtResource("2_symbols")])
 base_font = ExtResource("1_font")
 variation_opentype = {2003265652: 680.0}
 
@@ -30,7 +36,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [resource]
-default_font = ExtResource("1_font")
+default_font = SubResource("regular")
 default_font_size = 16
 Button/fonts/font = SubResource("bold")
 Button/styles/normal = SubResource("base")

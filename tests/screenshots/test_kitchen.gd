@@ -118,7 +118,7 @@ func _frame(game: Main, viewport: SubViewport, label: String, center := Vector2.
 		)
 		aligned = false
 	var controls_fit := _check_controls(game, viewport.size)
-	return await Snapshot.check(viewport, label) and aligned and controls_fit
+	return await Snapshot.check(viewport, label, true) and aligned and controls_fit
 
 
 func _check_controls(game: Main, size: Vector2i) -> bool:
