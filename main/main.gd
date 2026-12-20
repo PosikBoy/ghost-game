@@ -23,6 +23,7 @@ var _buy := Shelf.new()
 var _reply: ActionButton
 var _inspect: ActionButton
 var _marks := ActionButton.new()
+var _pipe_invite := false
 var _rail := ActionButton.new()
 var _receiver := ActionButton.new()
 var _pipe := ActionButton.new()
@@ -79,15 +80,15 @@ func _ready() -> void:
 	kitchen.resized.connect(_position_items)
 	$Game/Scene.item_rect_changed.connect(_render, CONNECT_DEFERRED)
 	_bind_hold(_lamp)
+	_rail.name = "Radiator"
 	_rail.self_modulate.a = 0.0
 	_rail.size = Vector2(56, 60)
 	kitchen.add_child(_rail)
 	_bind_hold(_rail)
 	_marks.name = "PipeMarks"
 	_marks.self_modulate.a = 0
-	_marks.size = Vector2(48, 48)
 	kitchen.add_child(_marks)
-	_marks.confirmed.connect(answer.bind(true))
+	_marks.confirmed.connect(_tap_marks)
 	_setup_house()
 	add_child(_earnings)
 	_knock.visible = false
@@ -173,9 +174,11 @@ func _position_items() -> void:
 	_receiver.position = workshop.lamp_center() - _receiver.size / 2
 	_pipe.position = workshop.radiator_center() - _pipe.size / 2
 	_rail.position = kitchen.radiator_center() - _rail.size / 2
-	_marks.position = kitchen.mark_center() - _marks.size / 2
-	_marks.position.x = minf(_marks.position.x, kitchen.size.x - 48)
-	_marks.position.y = minf(_marks.position.y, _rail.position.y - 56)
+	var marks := kitchen.mark_bounds()
+	_marks.size = marks.size.max(Vector2(48, 48))
+	_marks.position = marks.get_center() - _marks.size / 2
+	_marks.position.x = minf(_marks.position.x, kitchen.size.x - _marks.size.x)
+	_marks.position.y = minf(_marks.position.y, _rail.position.y - _marks.size.y - 8)
 	_lamp.size = kitchen.lamp_size()
 	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
 
@@ -209,8 +212,17 @@ func _press(button: ActionButton) -> void:
 	refresh()
 
 
-func answer(open: bool) -> void:
+func _tap_marks() -> void:
+	if _knock.visible:
+		_choose("knock")
+	else:
+		_shift.hide()
+		answer(true, true)
+
+
+func answer(open: bool, from_pipe := false) -> void:
 	_cancel()
+	_pipe_invite = from_pipe and state.nina.draft.is_empty() and state.nina.feedback.is_empty()
 	_inspecting = false
 	_knock.visible = open
 	panel.visible = not open
@@ -226,6 +238,7 @@ func shift(open: bool) -> void:
 
 func _choose(id: String) -> void:
 	if _knock.visible and _knock.rules.choose(id):
+		_pipe_invite = false
 		_play(PackedStringArray([id]))
 	refresh()
 
@@ -409,7 +422,6 @@ func _render() -> void:
 	)
 	kitchen.knock = sign_id == "knock"
 	kitchen.animate_at(state.elapsed_ms)
-	_marks.visible = state.spoon and not _knock.visible and not _shift.visible
 	kitchen.upgrades(state.bulb, state.spoon, state.echo == "kitchen")
 	if not sign_id.is_empty():
 		lit = sign_id == "light"
@@ -420,6 +432,13 @@ func _render() -> void:
 		state.letter,
 		options.reduced
 	)
+	_marks.visible = kitchen.has_marks()
+	var rate := _earnings.passive
+	if _marks.visible and rate.get_global_rect().intersects(_marks.get_global_rect()):
+		rate.global_position.x = _marks.global_position.x - rate.size.x - 8
+		rate.global_position.y = maxf(
+			kitchen.global_position.y, _lamp.global_position.y - rate.size.y
+		)
 
 
 func refresh() -> void:
@@ -539,6 +558,8 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 	var rules := _knock.rules
 	if _knock.visible:
 		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
+		if _pipe_invite and rules.draft.is_empty():
+			line.text = tr("pipe.invite") + " " + line.text
 		hint.text = _knock.describe()
 	elif _shift.visible:
 		_present_shift(upstairs)

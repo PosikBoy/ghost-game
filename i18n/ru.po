@@ -100,6 +100,9 @@ msgstr "Автоматика"
 msgid "game.option_close"
 msgstr "Готово"
 
+msgid "pipe.invite"
+msgstr "По трубе можно и без слуха."
+
 msgid "knock.reverse"
 msgstr "Сначала в дверь, потом в глазок? Прогрессивно."
 
