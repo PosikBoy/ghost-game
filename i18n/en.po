@@ -341,3 +341,45 @@ msgstr "Off"
 
 msgid "game.selected"
 msgstr "Selected"
+
+msgid "recovery.newer"
+msgstr "Your save needs a newer version. Update the game to continue."
+
+msgid "recovery.failed"
+msgstr "Couldn’t load your progress."
+
+msgid "recovery.explain"
+msgstr "You can start a temporary game. Its progress will disappear when you leave. Your old save will stay intact."
+
+msgid "recovery.reload"
+msgstr "Try loading again"
+
+msgid "recovery.play"
+msgstr "Play without saving"
+
+msgid "recovery.temporary"
+msgstr "Not saving"
+
+msgid "recovery.restored"
+msgstr "Backup restored"
+
+msgid "recovery.write"
+msgstr "Couldn’t save your progress."
+
+msgid "recovery.in_memory"
+msgstr "You may lose new purchases and earnings if you quit before the game saves."
+
+msgid "recovery.retry"
+msgstr "Try saving again"
+
+msgid "recovery.continue"
+msgstr "Keep playing"
+
+msgid "recovery.unsaved"
+msgstr "Unsaved"
+
+msgid "recovery.language"
+msgstr "Couldn’t save your language choice."
+
+msgid "recovery.settings"
+msgstr "Couldn’t save your settings."

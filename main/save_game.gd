@@ -2,6 +2,7 @@ class_name SaveGame
 extends RefCounted
 
 var recovered: bool = false
+var requires_update := false
 var saved_at_ms: int = 0
 var _path: String
 
@@ -42,6 +43,7 @@ func _has_progress() -> bool:
 
 func _select_save() -> Dictionary:
 	recovered = false
+	requires_update = false
 	for path in [_path, _path + ".bak"]:
 		if not FileAccess.file_exists(path):
 			continue
@@ -52,6 +54,7 @@ func _select_save() -> Dictionary:
 		var version: Variant = data.get("version")
 		if typeof(version) in [TYPE_INT, TYPE_FLOAT] and version > GameState.SAVE_VERSION:
 			# A newer client owns this slot, even if a readable old backup exists.
+			requires_update = true
 			return {}
 		var timestamp: Variant = data.get("saved_at_ms")
 		if typeof(timestamp) not in [TYPE_INT, TYPE_FLOAT]:
