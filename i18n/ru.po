@@ -1497,3 +1497,39 @@ msgstr "Нина · Оркестр"
 
 msgid "beat.workshop"
 msgstr "Семён · Дирижёр"
+
+msgid "orchestra.mark"
+msgstr "Отметить оркестр"
+
+msgid "orchestra.unmark"
+msgstr "Снять отметку оркестра"
+
+msgid "orchestra.goal"
+msgstr "Цель"
+
+msgid "orchestra.clear"
+msgstr "Снять"
+
+msgid "orchestra.time"
+msgstr "До оркестра без тапов"
+
+msgid "orchestra.save"
+msgstr "Копить"
+
+msgid "orchestra.buy"
+msgstr "Купить стрелку"
+
+msgid "orchestra.current"
+msgstr "Сейчас"
+
+msgid "orchestra.skip"
+msgstr "Перерыв"
+
+msgid "orchestra.home"
+msgstr "Дом"
+
+msgid "orchestra.case"
+msgstr "Дело"
+
+msgid "orchestra.exit"
+msgstr "Уйти"

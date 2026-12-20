@@ -1495,3 +1495,39 @@ msgstr "Nina · Orchestra"
 
 msgid "beat.workshop"
 msgstr "Semyon · Conductor"
+
+msgid "orchestra.mark"
+msgstr "Mark the orchestra"
+
+msgid "orchestra.unmark"
+msgstr "Unmark the orchestra"
+
+msgid "orchestra.goal"
+msgstr "Goal"
+
+msgid "orchestra.clear"
+msgstr "Clear"
+
+msgid "orchestra.time"
+msgstr "Time to orchestra without tapping"
+
+msgid "orchestra.save"
+msgstr "Save"
+
+msgid "orchestra.buy"
+msgstr "Buy the dial"
+
+msgid "orchestra.current"
+msgstr "Now"
+
+msgid "orchestra.skip"
+msgstr "Break"
+
+msgid "orchestra.home"
+msgstr "House"
+
+msgid "orchestra.case"
+msgstr "Case"
+
+msgid "orchestra.exit"
+msgstr "Exit"
