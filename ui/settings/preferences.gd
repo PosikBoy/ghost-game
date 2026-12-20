@@ -25,8 +25,8 @@ static func resolve(choice: String, device: String) -> String:
 	return "ru" if device.replace("-", "_").get_slice("_", 0).to_lower() == "ru" else "en"
 
 
-func apply() -> void:
-	TranslationServer.set_locale(resolve(language, OS.get_locale_language()))
+func apply(device: String = OS.get_locale_language()) -> void:
+	TranslationServer.set_locale(resolve(language, device))
 
 
 func store() -> bool:

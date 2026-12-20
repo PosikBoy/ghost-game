@@ -330,3 +330,12 @@ msgstr "Ого. Начальство тоже работает!"
 
 msgid "knock.request"
 msgstr "Слышишь? Сверху стучат. Сначала дай свет, потом стукни."
+
+msgid "game.on"
+msgstr "Вкл."
+
+msgid "game.off"
+msgstr "Выкл."
+
+msgid "game.selected"
+msgstr "Выбрано"

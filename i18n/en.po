@@ -329,3 +329,12 @@ msgstr "Well, well. The boss works too!"
 
 msgid "knock.request"
 msgstr "Hear that knock upstairs? Give them a light, then knock."
+
+msgid "game.on"
+msgstr "On"
+
+msgid "game.off"
+msgstr "Off"
+
+msgid "game.selected"
+msgstr "Selected"
