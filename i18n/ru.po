@@ -1413,3 +1413,51 @@ msgstr "К Семёну"
 
 msgid "break.nina"
 msgstr "К Нине"
+
+msgid "route.title"
+msgstr "Почта"
+
+msgid "route.now.kitchen"
+msgstr "Сейчас кот у Нины"
+
+msgid "route.now.workshop"
+msgstr "Сейчас кот у Семёна"
+
+msgid "route.nina"
+msgstr "Нина"
+
+msgid "route.after"
+msgstr "После письма — к Нине"
+
+msgid "route.cancel"
+msgstr "Семён → Нина · Отменить"
+
+msgid "route.here"
+msgstr "Кот здесь"
+
+msgid "route.send"
+msgstr "Сразу сюда"
+
+msgid "route.ready"
+msgstr "готова"
+
+msgid "route.left"
+msgstr "ещё %d с"
+
+msgid "route.resume"
+msgstr "Вернуться"
+
+msgid "route.new"
+msgstr "Новая проба"
+
+msgid "route.confirm"
+msgstr "Начать с нуля?"
+
+msgid "route.reset"
+msgstr "Начать"
+
+msgid "route.back"
+msgstr "Назад"
+
+msgid "route.error"
+msgstr "Нет доступа к пробе"

@@ -1411,3 +1411,51 @@ msgstr "Visit Semyon"
 
 msgid "break.nina"
 msgstr "Visit Nina"
+
+msgid "route.title"
+msgstr "Mail"
+
+msgid "route.now.kitchen"
+msgstr "Cat is with Nina now"
+
+msgid "route.now.workshop"
+msgstr "Cat is with Semyon now"
+
+msgid "route.nina"
+msgstr "Nina"
+
+msgid "route.after"
+msgstr "Visit Nina after delivery"
+
+msgid "route.cancel"
+msgstr "Semyon → Nina · Cancel"
+
+msgid "route.here"
+msgstr "Cat is here"
+
+msgid "route.send"
+msgstr "Send now"
+
+msgid "route.ready"
+msgstr "ready"
+
+msgid "route.left"
+msgstr "%d s left"
+
+msgid "route.resume"
+msgstr "Return"
+
+msgid "route.new"
+msgstr "New trial"
+
+msgid "route.confirm"
+msgstr "Start over?"
+
+msgid "route.reset"
+msgstr "Start"
+
+msgid "route.back"
+msgstr "Back"
+
+msgid "route.error"
+msgstr "Trial unavailable"
