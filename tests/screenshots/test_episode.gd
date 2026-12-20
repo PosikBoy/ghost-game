@@ -15,6 +15,7 @@ func test_episode(tree: SceneTree) -> bool:
 			tree.root.add_child(view)
 			var game := MAIN.instantiate() as Main
 			game.profile = ""
+			game.replay_input = true
 			view.add_child(game)
 			game.set_process(false)
 			game.options.language = language
@@ -49,8 +50,18 @@ func test_episode(tree: SceneTree) -> bool:
 			game.refresh()
 			ok = await _frame(view, game, "shift") and ok
 			game.shift(false)
+			game.options.large = true
 			game.overview()
 			ok = await _frame(view, game, "house") and ok
+			var door := game.find_child("WorkshopDoor", true, false) as ActionButton
+			var unlock := game.find_child("Unlock", true, false) as ActionButton
+			var area := unlock.get_global_rect()
+			door.confirmed.emit()
+			ok = await _frame(view, game, "door_reply") and ok
+			if unlock.get_global_rect() != area:
+				printerr("Purchase moved during the reply: ", size, language)
+				ok = false
+			game.options.large = size.x == 320
 			game.advance(27000)
 			game.state.buy("workshop")
 			game.enter("workshop")

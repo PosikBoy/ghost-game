@@ -195,6 +195,12 @@ msgstr "Paused until echo returns"
 msgid "shift.waiting"
 msgstr "Waiting for echo"
 
+msgid "house.knock"
+msgstr "Knock"
+
+msgid "house.reply"
+msgstr "I’m not home. I’m at work!"
+
 msgid "house.end"
 msgstr "III  ·  End of demo"
 

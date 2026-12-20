@@ -2,14 +2,13 @@ extends "res://tests/functional/episode_case.gd"
 
 
 func test_pauses_in_kitchen(tree: SceneTree) -> bool:
-	return await _at_all_sizes(tree, _wait)
+	return await _at_all_sizes(tree, _wait, true)
 
 
 func _wait() -> bool:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_game.options.large = true
 	_game.options.reduced = true
-	_game.replay_input = true
 	_game.advance(5000)
 	var ok := await _pair("lamp_nudge")
 	await _tap("Flash")

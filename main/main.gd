@@ -193,6 +193,7 @@ func enter(id: String) -> void:
 	_sequence.clear()
 	_earnings.clear()
 	_light_until = 0
+	house.clear_reply()
 	house.visible = false
 	refresh()
 
@@ -441,7 +442,10 @@ func advance(ms: int, active := true) -> void:
 	var nudge := _intro.nudge
 	var greeting := _greeting_ms >= 900
 	var was_collapsed := _collapsed
-	if active and _focused and game.visible and not house.visible and state.room == "kitchen":
+	var playing := active and _focused and game.visible
+	if playing and house.visible:
+		house.advance(ms)
+	elif playing and state.room == "kitchen":
 		if state.stage != GameState.AUTOMATED and _reading_ms > 0:
 			_reading_ms = maxi(0, _reading_ms - ms)
 			if _reading_ms == 0:
@@ -766,6 +770,7 @@ func debug_command(action: String, value: String) -> void:
 	_spoken_key = ""
 	_knock.hide()
 	_shift.hide()
+	house.clear_reply()
 	house.hide()
 	refresh()
 	if _debug:

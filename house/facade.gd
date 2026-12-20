@@ -7,6 +7,7 @@ const BLUE := Color("#508dcb")
 const BRICK := Color("#b35368")
 
 var open := false
+var replying := false
 
 
 func _draw() -> void:
@@ -66,5 +67,12 @@ func _floor(level: int, w: float, h: float) -> void:
 		draw_rect(Rect2(46, y - 10, 36, 22), Palette.CORAL)
 		for i in 4:
 			draw_rect(Rect2(49 + i * 4, y - 6, 2, 14), INK)
-		draw_rect(Rect2(66, y - 6, 14, 6), WINDOW)
+		draw_rect(Rect2(66, y - 6, 14, 6), Palette.MINT if replying else WINDOW)
 		draw_rect(Rect2(71, y + 3, 6, 6), MOON)
+		if replying:
+			draw_rect(Rect2(69, y - 6, 2, 6), INK)
+			for i in 2:
+				var top := y - 18 - 6 * i
+				draw_rect(Rect2(68 - 4 * i, top, 10 + 8 * i, 3), Palette.MINT)
+				draw_rect(Rect2(65 - 4 * i, top + 3, 3, 3), Palette.MINT)
+				draw_rect(Rect2(78 + 4 * i, top + 3, 3, 3), Palette.MINT)

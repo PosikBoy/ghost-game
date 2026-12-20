@@ -7,7 +7,7 @@ var _game: Main
 var _viewport: SubViewport
 
 
-func _at_all_sizes(tree: SceneTree, scenario: Callable) -> bool:
+func _at_all_sizes(tree: SceneTree, scenario: Callable, replay_input := false) -> bool:
 	var original := TranslationServer.get_locale()
 	for size in Snapshot.SIZES:
 		_viewport = SubViewport.new()
@@ -15,6 +15,7 @@ func _at_all_sizes(tree: SceneTree, scenario: Callable) -> bool:
 		tree.root.add_child(_viewport)
 		_game = MAIN.instantiate() as Main
 		_game.profile = ""
+		_game.replay_input = replay_input
 		_viewport.add_child(_game)
 		_game.set_process(false)
 		await tree.process_frame
