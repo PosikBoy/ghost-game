@@ -4,6 +4,7 @@ extends "res://ui/price_button.gd"
 func _init() -> void:
 	super("BuyRadio", "AutoRepeat")
 	custom_minimum_size.y = 56
+	add_child(PanelTouchGuard.new())
 
 
 func guard_contacts(sections: Array[Node]) -> void:

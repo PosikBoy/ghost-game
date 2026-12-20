@@ -204,6 +204,68 @@ func test_second_finger_cannot_buy_or_interrupt_radio(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _contacts)
 
 
+func test_drag_blocks_radio_purchase_until_release(tree: SceneTree) -> bool:
+	for locale in ["ru", "en"]:
+		if not await _at_all_sizes(tree, _radio_drag.bind(locale)):
+			return false
+	return true
+
+
+func test_second_finger_cannot_buy_radio_at_price_threshold(tree: SceneTree) -> bool:
+	for locale in ["ru", "en"]:
+		if not await _at_all_sizes(tree, _radio_threshold.bind(locale)):
+			return false
+	return true
+
+
+func _radio_drag(locale: String) -> bool:
+	if not await _visit(locale):
+		return false
+	_game.advance(160000)
+	await _viewport.get_tree().process_frame
+	for id in ["BuyRadio", "Reply"]:
+		var source := _button(id) as ActionButton
+		var first := source.get_global_rect().get_center()
+		_touch(first, true)
+		if not source.is_held():
+			return false
+		var delta := Vector2.UP * 24
+		_drag(first + delta, delta)
+		if source.is_held() or not await _try_radio_with_second_finger(first + delta):
+			printerr("Unexpected radio action after dragging ", id)
+			return false
+	return await _purchase(5)
+
+
+func _radio_threshold(locale: String) -> bool:
+	if not await _visit(locale):
+		return false
+	_game.advance(159000)
+	await _viewport.get_tree().process_frame
+	if _game.state.fear != 159 or not _offer(4, true):
+		return false
+	var first := _price().get_global_rect().get_center()
+	_touch(first, true)
+	_game.advance(1000)
+	await _viewport.get_tree().process_frame
+	return await _try_radio_with_second_finger(first) and await _purchase(5)
+
+
+func _try_radio_with_second_finger(first: Vector2) -> bool:
+	var before := _game.state.snapshot()
+	if before.fear != 160 or before.radio or not _offer(4, false):
+		return false
+	var second := _button("BuyRadio").get_global_rect().get_center()
+	_touch(second, true, false, 1)
+	_touch(second, false, false, 1)
+	_touch(first, false)
+	await _viewport.get_tree().process_frame
+	if _game.state.snapshot() != before:
+		printerr("Second tap: fear=", _game.state.fear, ", radio=", _game.state.radio)
+		return false
+	return _offer(4, false)
+
+
 func _contacts() -> bool:
 	if not await _visit("ru"):
 		return false
