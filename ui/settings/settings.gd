@@ -19,13 +19,13 @@ var _buttons: Array[ActionButton] = []
 func setup(options: Preferences) -> void:
 	_options = options
 	custom_minimum_size.x = 288
-	var paper := Palette.box(Palette.PAPER, 8, 12)
-	paper.border_color = Palette.PLUM
-	paper.set_border_width_all(4)
-	paper.shadow_color = Palette.NIGHT
-	paper.shadow_offset = Vector2(0, 6)
-	paper.shadow_size = 1
-	add_theme_stylebox_override("panel", paper)
+	var panel := Palette.box(Color("#46668d"), 12, 12)
+	panel.border_color = ShopTheme.INK
+	panel.set_border_width_all(3)
+	panel.shadow_color = ShopTheme.INK
+	panel.shadow_offset = Vector2(0, 5)
+	panel.shadow_size = 1
+	add_theme_stylebox_override("panel", panel)
 	var column := VBoxContainer.new()
 	add_child(column)
 	_header(column)
@@ -47,7 +47,7 @@ func setup(options: Preferences) -> void:
 		_button(footer, "Debug", "game.debug", debug.emit)
 	var done := _button(footer, "Back", "game.option_close", closed.emit)
 	done.size_flags_stretch_ratio = 1.7
-	_style(done, Palette.GOLD, Palette.PLUM, 8, 8)
+	_style(done, ShopTheme.SUN, 8, 8)
 	visibility_changed.connect(_refresh)
 	_refresh()
 
@@ -69,7 +69,10 @@ func _label(parent: Container, key: String) -> Label:
 	var label := Label.new()
 	label.text = key
 	label.theme_type_variation = "Title"
-	label.add_theme_color_override("font_color", Palette.PLUM)
+	label.add_theme_color_override(
+		"font_color", Palette.PAPER if key == "game.options" else Color.WHITE
+	)
+	ShopTheme.outline(label)
 	parent.add_child(label)
 	return label
 
@@ -79,7 +82,7 @@ func _divider(column: Container) -> void:
 	line.custom_minimum_size.y = 2
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	column.add_child(line)
-	line.draw.connect(Art.perforation.bind(line))
+	line.draw.connect(Art.rule.bind(line))
 
 
 func _choice(parent: Container, id: String, locale: String) -> ActionButton:
@@ -98,7 +101,7 @@ func _draw_choice(item: Button, locale: String) -> void:
 func _switch(parent: Container, id: String, label: String, action: Callable) -> void:
 	var item := _button(parent, id, label, action)
 	item.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_style(item, Color.TRANSPARENT, Color.TRANSPARENT, 2, 60)
+	_style(item, Color("#285078"), 9, 64)
 	item.draw.connect(_draw_switch.bind(item))
 
 
@@ -125,23 +128,16 @@ func _button(parent: Container, id: String, label: String, action: Callable) -> 
 	item.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	parent.add_child(item)
 	_buttons.append(item)
-	_style(item, Color.TRANSPARENT, Color.TRANSPARENT, 4, 4)
+	_style(item, ShopTheme.STEEL, 6, 6)
 	return item
 
 
-func _style(item: Button, fill: Color, edge: Color, left: int, right: int) -> void:
-	for key in ["normal", "hover", "pressed", "hover_pressed"]:
-		var color := fill
-		if key != "normal":
-			color = fill.blend(Color("#b9805528"))
-		var style := Palette.box(color, 5, 4)
-		style.set_border_width_all(2)
-		style.border_color = edge
+func _style(item: Button, fill: Color, left: int, right: int) -> void:
+	ShopTheme.button(item, fill, 19 if _options.large else 16)
+	for key in ["normal", "hover", "pressed"]:
+		var style := item.get_theme_stylebox(key)
 		style.content_margin_left = left
 		style.content_margin_right = right
-		item.add_theme_stylebox_override(key, style)
-	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		item.add_theme_color_override(key, Palette.NIGHT)
 
 
 func _change_language(language: String) -> void:
@@ -189,6 +185,4 @@ func _refresh() -> void:
 		var selected := _options.language == locale
 		var choice := _languages[locale]
 		choice.accessibility_name = choice.text + (" · " + tr("game.selected") if selected else "")
-		var fill := Palette.MINT if selected else Palette.LIGHT
-		var edge := Palette.PLUM if selected else Art.RULE
-		_style(choice, fill, edge, 36, 4)
+		_style(choice, ShopTheme.SEA if selected else ShopTheme.STEEL, 36, 4)

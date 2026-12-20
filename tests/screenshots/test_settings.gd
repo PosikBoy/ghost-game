@@ -24,6 +24,8 @@ func _settings_frames() -> bool:
 		for next in ["", "Large", "Reduced", "Large"]:
 			if next != "":
 				await _tap(next)
+			if next == "Large":
+				await _tap("FlourMode")
 			await _game.get_tree().process_frame
 			var label := (
 				"settings_%s_%s_%s"
@@ -60,10 +62,15 @@ func _check_contrast(image: Image) -> bool:
 		if (lower - upper > 0.6) != (_game.options.language == key):
 			printerr("Unexpected language mark ", key)
 			return false
-	for id in ["Large", "Reduced"]:
+	var enabled := {
+		"Large": _game.options.large,
+		"Reduced": _game.options.reduced,
+		"FlourMode": _game.options.flour
+	}
+	for id in enabled:
 		var button := menu.find_child(id, true, false) as Button
 		var rect := button.get_global_rect()
-		var on := _game.options.large if id == "Large" else _game.options.reduced
+		var on: bool = enabled[id]
 		var y := floori(rect.get_center().y) - 7
 		var left := image.get_pixel(int(rect.end.x) - 40, y).get_luminance()
 		var right := image.get_pixel(int(rect.end.x) - 16, y).get_luminance()
