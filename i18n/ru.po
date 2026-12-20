@@ -145,6 +145,45 @@ msgstr "Назад"
 msgid "knock.stamp"
 msgstr "Связь есть  ·  I"
 
+msgid "shop.title"
+msgstr "Лавка"
+
+msgid "shop.goods"
+msgstr "Товары"
+
+msgid "shop.echo"
+msgstr "Эхо"
+
+msgid "shop.income"
+msgstr "Доход"
+
+msgid "shop.owned"
+msgstr "Есть"
+
+msgid "shop.lamp"
+msgstr "Автоматика"
+
+msgid "shop.radio"
+msgstr "Приёмник"
+
+msgid "shop.first"
+msgstr "Лампа"
+
+msgid "shop.forecast"
+msgstr "II этаж   %s → %s"
+
+msgid "shop.production"
+msgstr "Общий доход   %s"
+
+msgid "shop.left"
+msgstr "Останется %d"
+
+msgid "shop.locked"
+msgstr "Ответь соседу, чтобы назначить эхо."
+
+msgid "shop.start"
+msgstr "Запусти лампу. Дальше за тебя поработает эхо."
+
 msgid "shift.start"
 msgstr "Дежурство"
 

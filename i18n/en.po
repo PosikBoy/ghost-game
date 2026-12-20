@@ -145,6 +145,45 @@ msgstr "Back"
 msgid "knock.stamp"
 msgstr "Connected  ·  I"
 
+msgid "shop.title"
+msgstr "Shop"
+
+msgid "shop.goods"
+msgstr "Items"
+
+msgid "shop.echo"
+msgstr "Echo"
+
+msgid "shop.income"
+msgstr "Income"
+
+msgid "shop.owned"
+msgstr "Owned"
+
+msgid "shop.lamp"
+msgstr "Auto blink"
+
+msgid "shop.radio"
+msgstr "Radio"
+
+msgid "shop.first"
+msgstr "Lamp first"
+
+msgid "shop.forecast"
+msgstr "Floor II   %s → %s"
+
+msgid "shop.production"
+msgstr "Total income   %s"
+
+msgid "shop.left"
+msgstr "Balance after purchase  %d"
+
+msgid "shop.locked"
+msgstr "Reply to your neighbour to assign an echo."
+
+msgid "shop.start"
+msgstr "Automate the lamp first. Your echo can take a shift later."
+
 msgid "shift.start"
 msgstr "Night shift"
 

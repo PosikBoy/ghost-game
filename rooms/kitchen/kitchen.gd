@@ -39,6 +39,7 @@ var knock: bool = false:
 var _knock_tick := 0
 var _animation_ms := 0
 var _spoon_start_ms := -1
+var _preview := ""
 var _bulb := false
 var _spoon := false
 var _echo := false
@@ -150,13 +151,19 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func preview_product(id: String) -> void:
+	if id != _preview:
+		_preview = id
+		queue_redraw()
+
+
 func _draw() -> void:
 	draw_set_transform(_origin(), 0.0, Vector2.ONE * _zoom())
 	# Cover both margins, including the odd pixel left by a floored origin.
 	var margin := ((size * 0.5).ceil() / _zoom() - CENTER).ceil().max(Vector2.ZERO)
 	_room(int(margin.x), int(margin.y))
 	_window()
-	if _bulb:
+	if _bulb or _preview == "bulb":
 		_wall_light()
 	_clock()
 	_radiator()
@@ -168,6 +175,13 @@ func _draw() -> void:
 	_cat()
 	if _spoon:
 		_tapping_spoon()
+	elif _preview == "spoon":
+		_rounded(134, 58, 8, 11, INK)
+		_rounded(135, 59, 6, 9, MINT)
+		for i in 12:
+			_block(136 - floori(i / 3.0), 68 + i, 3, 1, INK)
+			_block(137 - floori(i / 3.0), 68 + i, 1, 1, LIGHT)
+		_spark(131, 61, GOLD)
 	if _echo:
 		_rounded(8, 71, 16, 11, INK)
 		_rounded(9, 72, 14, 9, MINT)
