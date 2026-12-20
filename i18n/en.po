@@ -314,3 +314,9 @@ msgstr "Buy"
 
 msgid "game.read"
 msgstr "Nina’s line"
+
+msgid "upgrade.spoon"
+msgstr "Tapping Spoon"
+
+msgid "upgrade.bulb"
+msgstr "Second Light"

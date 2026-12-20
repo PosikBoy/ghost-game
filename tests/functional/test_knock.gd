@@ -54,6 +54,16 @@ func _replay() -> bool:
 	if not _game.state.solved or not _button("Inspect").is_visible_in_tree():
 		return false
 	var clue := _label("Line")
+	_game.options.large = true
+	await _tap("Inspect")
+	await _language("Russian")
+	if _game.size != Vector2(_viewport.size) or not _label("Line").contains("Семён"):
+		printerr("Inspection in Russian: ", _game.size, _label("Line"))
+		return false
+	await _language("English")
+	if _game.size != Vector2(_viewport.size) or not _label("Line").contains("Semyon"):
+		return false
+	await _tap("Inspect")
 	await _tap("Reply")
 	await _tap("Light")
 	await _tap("Knock")

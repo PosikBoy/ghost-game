@@ -9,6 +9,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var suite := args[0]
+	if suite == "screenshots":
+		# Offscreen SubViewports must draw even if the desktop window is covered.
+		root.title = "Godot · Snapshot tests"
+		RenderingServer.render_loop_enabled = false
+		process_frame.connect(_draw_frame, CONNECT_DEFERRED)
 	var directory := "res://tests/" + suite
 	var passed := 0
 	var failed := 0
@@ -40,3 +45,7 @@ func _initialize() -> void:
 			printerr("No test methods in ", file)
 	print("Results: %s %d passed, %d failed" % [suite, passed, failed])
 	quit(0 if passed > 0 and failed == 0 else 1)
+
+
+func _draw_frame() -> void:
+	RenderingServer.force_draw(false)

@@ -33,6 +33,20 @@ func test_resume_and_buy_in_other_language(tree: SceneTree) -> bool:
 		and not game.state.buy_lamp()
 		and game.options.language == "en"
 	)
+	game.state.add_fear(98)
+	game.refresh()
+	for product in ["QuickBulb", "QuickSpoon"]:
+		(game.find_child(product, true, false) as ActionButton).confirmed.emit()
+	game.set_language("ru")
+	game.free()
+	game = _create(viewport, path)
+	ok = (
+		ok
+		and game.state.fear == 2
+		and game.state.income() == 5
+		and not game.state.solved
+		and game.options.language == "ru"
+	)
 	viewport.free()
 	for suffix in [".json", ".json.bak", ".cfg"]:
 		if FileAccess.file_exists(path + suffix):
@@ -44,6 +58,7 @@ func test_resume_and_buy_in_other_language(tree: SceneTree) -> bool:
 func _create(viewport: SubViewport, path: String) -> Main:
 	var game := MAIN.instantiate() as Main
 	game.profile = path
+	game.time_source = func() -> int: return 100000
 	viewport.add_child(game)
 	game.set_process(false)
 	return game

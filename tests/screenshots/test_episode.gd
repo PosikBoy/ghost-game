@@ -27,8 +27,7 @@ func test_episode(tree: SceneTree) -> bool:
 			game.advance(6000)
 			game.state.release()
 			ok = await _frame(view, game, "vera") and ok
-			game.state.buy_lamp()
-			game.refresh()
+			(game.find_child("BuyLamp", true, false) as ActionButton).confirmed.emit()
 			ok = await _frame(view, game, "auto") and ok
 			game.answer(true)
 			game.state.nina.choose("light")
@@ -38,6 +37,10 @@ func test_episode(tree: SceneTree) -> bool:
 			game.send_answer()
 			game.advance(1200)
 			ok = await _frame(view, game, "sixth") and ok
+			var inspect := game.find_child("Inspect", true, false) as ActionButton
+			inspect.confirmed.emit()
+			ok = await _frame(view, game, "clue") and ok
+			inspect.confirmed.emit()
 			game.shift(true)
 			ok = await _frame(view, game, "offer") and ok
 			game.state.assign_echo("kitchen")

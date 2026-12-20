@@ -1,5 +1,6 @@
 extends SceneTree
 
+var view := SubViewport.new()
 var game: Main
 var frame := 0
 var mode: String
@@ -11,7 +12,16 @@ func _initialize() -> void:
 	mode = args[0]
 	game = preload("res://main/main.tscn").instantiate()
 	game.profile = ""
-	root.add_child(game)
+	game.replay_input = true
+	root.title = "Replay · %s · %s" % [mode, args[1]]
+	view.size = Vector2i(360, 800)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	view.add_child(game)
+	var output := TextureRect.new()
+	output.texture = view.get_texture()
+	output.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(output)
 	game.call_deferred("set_process", false)
 	game.call_deferred("set_language", args[1])
 
@@ -29,9 +39,14 @@ func _process(_delta: float) -> bool:
 		elif tick == 120:
 			_release()
 			_tap("BuyLamp")
+		elif mode == "upgrades" and tick == 840:
+			_tap("QuickSpoon")
+		elif mode == "upgrades" and tick == 1240:
+			_tap("QuickBulb")
 		if tick % 20 == 0 or tick in [3, 6, 9]:
 			print(tick * 50, " ms   ", game.state.fear, "   ", game.state.income(), "/s")
-		if tick >= (40 if mode == "series" else 220):
+		var end := 40 if mode == "series" else (1340 if mode == "upgrades" else 220)
+		if tick >= end:
 			return true
 		game.advance(50)
 	frame += 1
@@ -57,4 +72,4 @@ func _touch(down: bool) -> void:
 	var event := InputEventScreenTouch.new()
 	event.position = point
 	event.pressed = down
-	root.push_input(event, true)
+	view.push_input(event, true)

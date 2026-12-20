@@ -2,6 +2,8 @@ class_name Main
 extends MarginContainer
 
 var state := GameState.new()
+var time_source: Callable
+var replay_input := false
 var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
 var session := Profile.new()
@@ -16,6 +18,7 @@ var _earnings := Earnings.new()
 var _observed: GameState
 var _owner: ActionButton
 var _lamp := ActionButton.new()
+var _upgrades := UpgradeShelf.new()
 var _buy := Shelf.new()
 var _reply: ActionButton
 var _inspect: ActionButton
@@ -73,6 +76,7 @@ func _ready() -> void:
 	_lamp.focus_mode = FOCUS_NONE
 	kitchen.add_child(_lamp)
 	kitchen.resized.connect(_position_items)
+	$Game/Scene.item_rect_changed.connect(_render, CONNECT_DEFERRED)
 	_bind_hold(_lamp)
 	_rail.self_modulate.a = 0.0
 	_rail.size = Vector2(56, 60)
@@ -90,6 +94,9 @@ func _ready() -> void:
 	_shift.visible = false
 	game.add_child(_shift)
 	_shift.changed.connect(refresh)
+	_shift.selected.connect(_buy_upgrade)
+	panel.add_child(_upgrades)
+	_upgrades.selected.connect(_buy_upgrade)
 	_shift.closed.connect(shift.bind(false))
 	var actions := HBoxContainer.new()
 	panel.add_child(actions)
@@ -235,6 +242,16 @@ func _inspect_clue() -> void:
 	refresh()
 
 
+func _buy_upgrade(id: String) -> void:
+	if _owner != null or not state.buy(id):
+		return
+	if id == "spoon":
+		kitchen.start_spoon()
+	_earnings.clear()
+	session.save(state, _now())
+	refresh()
+
+
 func _purchase() -> void:
 	if _owner == null and state.buy_lamp():
 		_earnings.clear()
@@ -286,6 +303,8 @@ func _cancel() -> void:
 
 
 func _now() -> int:
+	if time_source.is_valid():
+		return time_source.call()
 	return int(Time.get_unix_time_from_system() * 1000)
 
 
@@ -294,7 +313,8 @@ func _notification(what: int) -> void:
 		return
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
-			_cancel()
+			if not replay_input:
+				_cancel()
 		NOTIFICATION_APPLICATION_PAUSED:
 			_cancel()
 			_clock.pause(_now())
@@ -378,10 +398,8 @@ func _render() -> void:
 	kitchen.feedback(
 		_earnings.manual.visible, not automatic and state.fear >= state.lamp_cost(), level
 	)
-	kitchen.knock = (
-		sign_id == "knock"
-		or (state.spoon and not options.reduced and state.elapsed_ms % 2000 > 1500)
-	)
+	kitchen.knock = sign_id == "knock"
+	kitchen.animate_at(state.elapsed_ms)
 	kitchen.upgrades(state.bulb, state.spoon, state.echo == "kitchen")
 	if not sign_id.is_empty():
 		lit = sign_id == "light"
@@ -414,7 +432,7 @@ func refresh() -> void:
 	_knock.rules = state.semyon if upstairs else state.nina
 	kitchen.visible = not upstairs
 	workshop.visible = upstairs
-	$Game/Scene.custom_minimum_size.y = 145 if upstairs else 170
+	$Game/Scene.custom_minimum_size.y = 145 if upstairs else (156 if _inspecting else 170)
 	$Game/Location.visible = not _knock.visible and not _shift.visible
 	$Game/Location/Title.text = tr("house.title" if house.visible else "game." + state.room)
 	$Game/Location/Street.visible = not state.solved or house.visible
@@ -429,6 +447,12 @@ func refresh() -> void:
 	speech.get_node("Text/Name").text = tr("game.semyon" if upstairs else "game.nina")
 	_rail.visible = automatic
 	_buy.visible = not automatic
+	_upgrades.visible = automatic and not upstairs
+	if _upgrades.visible and panel.visible:
+		_upgrades.present(state, options.large)
+		if not solved:
+			hint.hide()
+			$Game/Location.hide()
 	_flash.text = tr("radio.tap" if upstairs else "game.flash")
 	_radio_buy.visible = upstairs and not state.radio
 	_radio_buy.disabled = state.fear < state.balance.radio_cost
@@ -459,6 +483,10 @@ func _present_first(automatic: bool) -> void:
 	_read.visible = not automatic
 	_flash.custom_minimum_size.y = 48 if automatic else 64
 	if automatic:
+		if _upgrades.is_visible_in_tree() and state.solved:
+			speech.get_node("Text/Name").text = tr("game.nina") + "   ·   " + tr("knock.stamp")
+			hint.hide()
+			line.custom_minimum_size.y = 0
 		_flash.remove_theme_font_size_override("font_size")
 		if speech.get_parent() != game:
 			speech.reparent(game, false)

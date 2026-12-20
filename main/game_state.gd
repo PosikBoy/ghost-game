@@ -109,7 +109,7 @@ func wait_seconds(cost: int) -> int:
 
 
 func buy(id: String) -> bool:
-	if not solved:
+	if stage != AUTOMATED or (id in ["workshop", "radio"] and not solved):
 		return false
 	match id:
 		"spoon":
@@ -224,7 +224,7 @@ func _valid_snapshot(data: Dictionary) -> bool:
 	for key in ["spoon", "bulb"]:
 		if (
 			typeof(data.get(key, false)) != TYPE_BOOL
-			or (data.get(key, false) and not data["solved"])
+			or (data.get(key, false) and data["stage"] != AUTOMATED)
 		):
 			return false
 	return (

@@ -315,3 +315,9 @@ msgstr "Купить"
 
 msgid "game.read"
 msgstr "Реплика Нины"
+
+msgid "upgrade.spoon"
+msgstr "Ложка"
+
+msgid "upgrade.bulb"
+msgstr "Второй свет"

@@ -22,6 +22,7 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	tree.root.add_child(viewport)
 	var game := MAIN.instantiate() as Main
 	game.profile = ""
+	game.replay_input = true
 	viewport.add_child(game)
 	game.set_process(false)
 	game.options.reduced = true
@@ -52,6 +53,18 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	passed = await _frame(game, viewport, "automated_" + locale) and passed
 	if not await _auto_blink(game, viewport):
 		printerr("No automatic lamp pulse on ", size, " / ", locale)
+		passed = false
+	game.options.reduced = true
+	game.options.large = true
+	game.advance(34000)
+	for item in ["QuickSpoon", "QuickBulb"]:
+		var control := game.find_child(item, true, false) as Button
+		var point := control.get_global_rect().get_center()
+		_touch(viewport, point, true)
+		_touch(viewport, point, false)
+		passed = await _frame(game, viewport, item.to_lower() + "_" + locale) and passed
+		game.advance(20000)
+	if game.state.income() != 5:
 		passed = false
 	viewport.free()
 	return passed
@@ -103,7 +116,10 @@ func _check_controls(game: Main, size: Vector2i) -> bool:
 	var bounds := Rect2(Vector2.ZERO, Vector2(size))
 	var previous: Array[Rect2] = []
 	var action := "Reply" if game.state.stage == GameState.AUTOMATED else "BuyLamp"
-	for id in ["Lamp", "Flash", action, "Settings"]:
+	var ids := ["Lamp", "Flash", action, "Settings"]
+	if action == "Reply":
+		ids.append_array(["QuickSpoon", "QuickBulb"])
+	for id in ids:
 		var button := game.find_child(id, true, false) as Control
 		var rect := button.get_global_rect()
 		if (

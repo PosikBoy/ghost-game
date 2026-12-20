@@ -5,6 +5,10 @@ extends Control
 const CENTER := Vector2(80, 68)
 const SHADE := Vector2(80, 39)
 const RADIATOR := Vector2(134, 82)
+const OUTGOING_MS := [0, 400]
+const INCOMING_MS := [1200, 1600, 2000]
+const TRAVEL_MS := 600
+const REPLY_END_MS := 2600
 const INK := Color("#483464")
 const WINE := Color("#833e59")
 const RED := Color("#cd5059")
@@ -32,6 +36,8 @@ var knock: bool = false:
 			queue_redraw()
 
 var _knock_tick := 0
+var _animation_ms := 0
+var _spoon_start_ms := -1
 var _bulb := false
 var _spoon := false
 var _echo := false
@@ -56,6 +62,7 @@ func present(stage: int, lit: bool, solved: bool, letter: bool, reduced: bool) -
 	_letter = letter
 	_reduced = reduced
 	if reduced:
+		_spoon_start_ms = -1
 		_tick = 0
 		_elapsed = 0.0
 	queue_redraw()
@@ -71,7 +78,31 @@ func feedback(manual: bool, ready_to_buy: bool, level: float) -> void:
 	queue_redraw()
 
 
+func start_spoon() -> void:
+	_spoon_start_ms = -1 if _reduced else _animation_ms
+	queue_redraw()
+
+
+func animate_at(ms: int) -> void:
+	var moved := floori(ms / 50.0) != floori(_animation_ms / 50.0)
+	_animation_ms = ms
+	if _spoon_start_ms >= 0 and (ms < _spoon_start_ms or ms >= _spoon_start_ms + REPLY_END_MS):
+		_spoon_start_ms = -1
+		queue_redraw()
+	if moved and not _reduced and (_bulb or _spoon):
+		queue_redraw()
+
+
+func _reply_ms() -> int:
+	# Ownership persists, the first exchange only plays on purchase.
+	if _spoon_start_ms < 0 or _reduced:
+		return REPLY_END_MS
+	return _animation_ms - _spoon_start_ms
+
+
 func upgrades(bulb: bool, spoon: bool, echo: bool) -> void:
+	if not spoon:
+		_spoon_start_ms = -1
 	if bulb != _bulb or spoon != _spoon or echo != _echo:
 		_bulb = bulb
 		_spoon = spoon
@@ -115,6 +146,8 @@ func _draw() -> void:
 	var margin := ((size * 0.5).ceil() / _zoom() - CENTER).ceil().max(Vector2.ZERO)
 	_room(int(margin.x), int(margin.y))
 	_window()
+	if _bulb:
+		_wall_light()
 	_clock()
 	_radiator()
 	_lamp(int(margin.y))
@@ -124,10 +157,7 @@ func _draw() -> void:
 	_tea()
 	_cat()
 	if _spoon:
-		_block(138, 64, 2, 18, INK)
-		_rounded(135, 59, 8, 10, WINE)
-		_rounded(136, 60, 6, 8, LIGHT)
-		_block(137, 62, 3, 5, ICE)
+		_tapping_spoon()
 	if _echo:
 		_rounded(8, 71, 16, 11, INK)
 		_rounded(9, 72, 14, 9, MINT)
@@ -254,6 +284,26 @@ func _curtains() -> void:
 	_block(5, 41, 6, 1, WINE)
 
 
+func _wall_light() -> void:
+	var shining := _reduced or _animation_ms % 1000 < 350
+	var light := Color("#ffcf4f96") if shining else Color("#ffcf4f64")
+	for step in range(12):
+		_block(131 - 2 * step, 22 + 4 * step, 16 + 2 * step, 4, light)
+	_rounded(134, 11, 10, 12, INK)
+	_rounded(135, 12, 8, 9, GOLD)
+	_rounded(132, 16, 13, 12, WINE)
+	_rounded(133, 17, 11, 10, LIGHT if shining else BUTTER)
+	_block(134, 23, 9, 2, BUTTER)
+	_rounded(130, 13, 17, 8, INK)
+	_block(132, 14, 13, 5, TEAL)
+	_block(133, 14, 5, 3, MINT)
+	_block(131, 18, 15, 2, GOLD)
+	if shining:
+		_spark(130, 25, LIGHT)
+		_spark(145, 26, LIGHT)
+		_block(137, 28, 2, 3, GOLD)
+
+
 func _clock() -> void:
 	_rounded(108, 13, 19, 23, WINE)
 	_rounded(106, 14, 23, 20, WINE)
@@ -288,12 +338,58 @@ func _radiator() -> void:
 		_rounded(x, 68, 7, 29, WINE)
 		_rounded(x + 1, 69, 5, 26, PEACH)
 		_block(x + 2, 71, 2, 20, PAPER)
-	if knock or _solved:
+	if knock or (_solved and not _spoon):
 		var rise := 0 if _reduced or not knock else clampi(_tick - _knock_tick, 0, 6) * 5
 		for y in [46, 54]:
 			_rounded(142, y - rise, 18, 6, TEAL)
 			_rounded(143, y - rise + 1, 16, 4, MINT)
 			_block(146, y - rise + 2, 10, 2, LIGHT)
+
+
+func _pipe_wave(age: int, upward: bool) -> void:
+	if age < 0 or age >= TRAVEL_MS:
+		return
+	var travel := roundi(49.0 * age / TRAVEL_MS)
+	var y := 62 - travel if upward else 13 + travel
+	var edge := WINE if upward else TEAL
+	_rounded(141, y - 3, 17, 7, edge)
+	_rounded(142, y - 2, 15, 5, GOLD if upward else MINT)
+	_block(144, y - 1, 10, 2, LIGHT)
+	for i in 3:
+		_block(146 + i, y + ((-5 - i) if upward else (4 + i)), 6 - i * 2, 2, edge)
+
+
+func _tapping_spoon() -> void:
+	var age := _reply_ms()
+	var hit := _reduced or _animation_ms % 1000 < 200
+	if age < REPLY_END_MS:
+		hit = false
+		for start: int in OUTGOING_MS:
+			var since := age - start
+			_pipe_wave(since, true)
+			hit = hit or (since >= 0 and since < 150)
+		for start: int in INCOMING_MS:
+			_pipe_wave(age - start, false)
+	else:
+		# Two brass and three mint bands recall the reply after a reload.
+		for i in 5:
+			var y := 33 + i * 4 + (4 if i > 1 else 0)
+			_block(146, y, 10, 3, INK)
+			_block(147, y, 8, 2, GOLD if i < 2 else MINT)
+			_block(148, y, 2, 1, LIGHT)
+	var tilt := 2 if hit else -1
+	for step in 6:
+		var x := 135 + step * tilt
+		_block(x, 83 - step * 3, 4, 4, INK)
+		_block(x + 1, 83 - step * 3, 2, 3, ICE)
+	var head := 136 + tilt * 5
+	_rounded(head - 4, 60, 9, 12, INK)
+	_rounded(head - 3, 61, 7, 9, LIGHT)
+	_rounded(head - 2, 62, 5, 7, ICE)
+	_block(head - 1, 63, 2, 3, LIGHT)
+	if hit:
+		_spark(143, 56, INK)
+		_spark(138, 61, GOLD)
 
 
 func _warmth() -> float:
@@ -328,11 +424,6 @@ func _lamp(extra: int) -> void:
 	_block(75, 45, 10, 2, LIGHT)
 	_pull_switch()
 	_shade(bright)
-	if _bulb:
-		_block(64, 42, 2, 4, INK)
-		_rounded(60, 45, 10, 10, WINE)
-		_rounded(61, 46, 8, 8, BUTTER)
-		_spark(65, 50, LIGHT)
 	_block(79, 51, 2, 5, GOLD)
 	for offset in 3:
 		_block(72 - offset, 50 + offset, 2, 2, GOLD)
@@ -511,9 +602,29 @@ func _table() -> void:
 		_spark(117, 91, LIGHT)
 
 
+func _cup_shadows() -> void:
+	var phase := _animation_ms % 1000
+	var right := 9 if _reduced or phase < 350 else 4
+	var left := 14 if _reduced or (phase >= 250 and phase < 600) else 7
+	for i in 5:
+		var edge := 79 - roundi(i * left / 4.0)
+		_block(edge, 90 + i, 11, 2, VIOLET)
+		_block(77 + roundi(i * right / 4.0), 90 + i, 12, 2, WOOD)
+	_block(76 - left, 93, 4, 2, VIOLET)
+	_block(77 - left, 95, 4, 1, VIOLET)
+
+
 func _tea() -> void:
-	if _solved:
+	var answered := _spoon and _reply_ms() >= REPLY_END_MS
+	if _solved or answered:
 		_cup(30, true)
+	if _solved and answered:
+		_rounded(34, 91, 13, 10, INK)
+		_rounded(35, 92, 11, 8, MINT)
+		_block(36, 92, 9, 2, LIGHT)
+		_block(39, 96, 3, 2, TEAL)
+	if _bulb:
+		_cup_shadows()
 	_cup(52, false)
 	_cup(75 if _stage >= 2 else 88, true)
 	if knock:
@@ -596,7 +707,15 @@ func _cat() -> void:
 		else:
 			_block(x, 115, 4, 1, GOLD)
 	_block(105, 117, 3, 1, ROSE)
-	for x in [99, 109]:
-		_rounded(x, 121, 7, 4, PAPER)
+	_rounded(99, 121, 7, 4, PAPER)
 	for x in [117, 121]:
 		_block(x, 109, 2, 5, VIOLET)
+	if _spoon and _reply_ms() >= INCOMING_MS[0] + TRAVEL_MS:
+		_rounded(113, 109, 7, 14, INK)
+		_block(115, 111, 3, 9, VIOLET)
+		_rounded(109, 104, 10, 9, INK)
+		_rounded(110, 105, 8, 7, PAPER)
+		_block(113, 105, 1, 3, ROSE)
+		_block(116, 106, 1, 2, ROSE)
+	else:
+		_rounded(109, 121, 7, 4, PAPER)

@@ -11,19 +11,19 @@ func _start_shift() -> GameState:
 	return state
 
 
-func test_no_upgrade_or_echo_before_connection(_tree: SceneTree) -> bool:
+func test_workshop_and_echo_require_connection(_tree: SceneTree) -> bool:
 	var state := GameState.new()
 	if state.wait_seconds(12) != -1:
 		return false
-	state.add_fear(120)
+	state.add_fear(132)
 	if state.wait_seconds(12) != 0 or not state.buy_lamp():
 		return false
-	if state.buy("spoon") or state.buy("bulb") or state.assign_echo("kitchen"):
+	if state.buy("workshop") or state.open_room("workshop") or state.assign_echo("kitchen"):
 		return false
 	state.nina.reveal()
 	state.submit()
 	state.advance(900000)
-	return state.fear == 1008.0 and state.echo_ms == 0 and not state.letter
+	return state.fear == 1020.0 and state.echo_ms == 0 and not state.letter
 
 
 func test_spoon_boundary_and_workshop_forecast(_tree: SceneTree) -> bool:

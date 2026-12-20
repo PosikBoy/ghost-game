@@ -1,6 +1,7 @@
 class_name ShiftPanel
 extends VBoxContainer
 
+signal selected(id: String)
 signal changed
 signal closed
 
@@ -12,8 +13,8 @@ var _state: GameState
 
 func _ready() -> void:
 	_echo = Palette.action(self, "Assign", "", _assign, Palette.MINT)
-	_spoon = Palette.action(self, "Spoon", "", _buy.bind("spoon"), Palette.GOLD)
-	_bulb = Palette.action(self, "Bulb", "", _buy.bind("bulb"), Palette.GOLD)
+	_spoon = Palette.action(self, "Spoon", "", selected.emit.bind("spoon"), Palette.GOLD)
+	_bulb = Palette.action(self, "Bulb", "", selected.emit.bind("bulb"), Palette.GOLD)
 	Palette.action(self, "Done", "knock.leave", closed.emit)
 
 
@@ -41,7 +42,7 @@ func present(state: GameState) -> void:
 	)
 	_offer(
 		_bulb,
-		"shift.bulb",
+		"upgrade.bulb",
 		state.bulb,
 		state.balance.bulb_cost,
 		state.balance.bulb_per_second * factor
@@ -51,13 +52,11 @@ func present(state: GameState) -> void:
 func _offer(item: ActionButton, key: String, bought: bool, price: int, gain: float) -> void:
 	item.disabled = bought or _state.fear < price
 	item.text = GameText.offer(_state, key, bought, price, gain)
+	item.add_theme_font_size_override(
+		"font_size", 16 if get_viewport_rect().size.x <= 320 else get_theme_default_font_size()
+	)
 
 
 func _assign() -> void:
 	_state.assign_echo("" if _state.echo == _state.room else _state.room)
-	changed.emit()
-
-
-func _buy(id: String) -> void:
-	_state.buy(id)
 	changed.emit()
