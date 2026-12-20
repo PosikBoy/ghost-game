@@ -7,6 +7,20 @@ static func number(value: float) -> String:
 	return result.replace(".", ",") if TranslationServer.get_locale() == "ru" else result
 
 
+static func balance(points: int) -> String:
+	var digits := str(points)
+	var separator := "\u202f" if TranslationServer.get_locale() == "ru" else ","
+	for index in range(digits.length() - 3, 0, -3):
+		digits = digits.insert(index, separator)
+	return digits
+
+
+static func earned(value: float) -> String:
+	var whole := floori(value)
+	var fraction := number(value).trim_prefix(str(whole))
+	return "+" + balance(whole) + fraction
+
+
 static func rate(value: float) -> String:
 	return TranslationServer.translate("game.per_second") % number(value)
 

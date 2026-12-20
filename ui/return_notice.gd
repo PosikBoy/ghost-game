@@ -50,5 +50,5 @@ func tick(ms: int) -> void:
 
 
 func present() -> void:
-	text = tr("return.earned") % GameText.number(_reward)
+	text = tr("return.earned") % GameText.earned(_reward)
 	visible = _remaining > 0 and _remaining <= 6000

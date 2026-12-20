@@ -155,10 +155,14 @@ func test_unread_mail_draft_and_offline_summary_on_disk(tree: SceneTree) -> bool
 	var result := await _restart(path)
 	view.free()
 	TranslationServer.set_locale(original)
+	return _cleanup(path) and result
+
+
+func _cleanup(path: String) -> bool:
 	for ext in [".json", ".json.bak", ".cfg"]:
-		if FileAccess.file_exists(path + ext):
-			DirAccess.remove_absolute(path + ext)
-	return result
+		if FileAccess.file_exists(path + ext) and DirAccess.remove_absolute(path + ext) != OK:
+			return false
+	return true
 
 
 func _load(path: String, now: int) -> void:
@@ -214,30 +218,104 @@ func test_resume_once_and_translate_without_recredit(tree: SceneTree) -> bool:
 
 
 func _resume() -> bool:
+	var path := "user://wallet_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	_game.free()
+	await _load(path, 100000)
+	var ok := await _homecoming() and await _cross_million(path) and await _fractional_income()
+	_game.free()
+	return _cleanup(path) and ok
+
+
+func _wallet(expected: float) -> bool:
+	var header := _game.find_child("Balance", true, false) as RoomHeader
+	var points := floori(expected)
+	var spoken := _game.tr("game.fear") + " " + str(points)
+	if (
+		not header.is_visible_in_tree()
+		or _game.state.fear != expected
+		or header.points != points
+		or header.accessibility_name != spoken
+	):
+		printerr(
+			"Wallet ", [expected, spoken], " got ", [_game.state.fear, header.accessibility_name]
+		)
+		return false
+	return true
+
+
+func _summary(language: String, earned: String, balance: float) -> bool:
+	var notice := _game.find_child("ReturnNotice", true, false) as Label
+	if (
+		TranslationServer.get_locale() != language
+		or not notice.is_visible_in_tree()
+		or notice.text != _game.tr("return.earned") % earned
+	):
+		printerr("Expected ", language, " ", earned, " got ", notice.text)
+		return false
+	return _wallet(balance)
+
+
+func _homecoming() -> bool:
 	var state := _game.state
-	state.stage = 3
+	state.stage = GameState.AUTOMATED
 	state.solved = true
 	state.spoon = true
 	state.workshop_unlocked = true
 	state.radio = true
 	state.radio_solved = true
 	state.echo = "workshop"
-	_game.refresh()
-	_game.time_source = func() -> int: return 100000
+	_game.options.large = true
+	_game.options.reduced = true
+	_game.set_language("en")
+	if state.income() != 9 or not _wallet(0):
+		return false
 	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	_game.time_source = func() -> int: return 36100000
 	_game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	var notice := _game.find_child("ReturnNotice", true, false) as Label
-	if not state.radio_letter or notice.visible or state.fear != 259200:
+	if not state.radio_letter or notice.visible or not _wallet(259200):
 		return false
 	_game.advance(800)
+	await _viewport.get_tree().process_frame
 	await _language("Russian")
-	var translated := (
-		notice.visible and notice.text.contains("259200") and notice.text.contains("Дом")
-	)
+	if not _summary("ru", "+259\u202f200", 259207.2):
+		return false
 	await _language("English")
 	_game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
-	return translated and notice.text.contains("house") and state.fear == 259207.2
+	return not state.radio_letter_read and _summary("en", "+259,200", 259207.2)
+
+
+func _cross_million(path: String) -> bool:
+	var state := _game.state
+	state.fear = 999999
+	_game.refresh()
+	await _tap("Journal")
+	_game.advance(111)
+	if not state.radio_letter_read or not _wallet(999999.999):
+		return false
+	# One millisecond offline at 9/s carries the saved fraction across the boundary.
+	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_game.free()
+	await _load(path, 36100001)
+	if not _wallet(1000000.008) or not _game.state.radio_letter_read or not _game.options.large:
+		return false
+	_game.advance(800)
+	if not _summary("en", "+0.009", 1000007.208):
+		return false
+	await _language("Russian")
+	return _summary("ru", "+0,009", 1000007.208) and _game.state.income() == 9
+
+
+func _fractional_income() -> bool:
+	# Return one millisecond before the eight-hour limit.
+	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_game.time_source = func() -> int: return 64900000
+	_game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	_game.advance(800)
+	if not _summary("ru", "+259\u202f199,991", 1259214.399):
+		return false
+	await _language("English")
+	return _summary("en", "+259,199.991", 1259214.399)
 
 
 func test_capped_offline_intervals_on_disk(_tree: SceneTree) -> bool:
