@@ -1470,3 +1470,21 @@ msgstr "Нет доступа к пробе"
 
 msgid "wait.letter"
 msgstr "До письма Семёна %d с.\nУ Нины за это время\nна %s больше"
+
+msgid "both.total"
+msgstr "Хватит на обе · всего 72 000"
+
+msgid "both.channel.kitchen"
+msgstr "Канал · Кухня"
+
+msgid "both.channel.workshop"
+msgstr "Канал · Мастерская"
+
+msgid "both.echo"
+msgstr "Эхо у Нины"
+
+msgid "both.room"
+msgstr "В комнату"
+
+msgid "both.leave"
+msgstr "Закончить"

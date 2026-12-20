@@ -1468,3 +1468,21 @@ msgstr "Trial unavailable"
 
 msgid "wait.letter"
 msgstr "Semyon’s letter in %d s.\nNina earns %s more\nin that time."
+
+msgid "both.total"
+msgstr "Enough for both · 72,000 total"
+
+msgid "both.channel.kitchen"
+msgstr "Channel · Kitchen"
+
+msgid "both.channel.workshop"
+msgstr "Channel · Workshop"
+
+msgid "both.echo"
+msgstr "Echo is with Nina"
+
+msgid "both.room"
+msgstr "Room"
+
+msgid "both.leave"
+msgstr "Finish"
