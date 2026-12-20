@@ -456,3 +456,21 @@ msgstr "К ответу Нине"
 
 msgid "journal.back_semyon"
 msgstr "К ответу Семёну"
+
+msgid "flour.mode"
+msgstr "Следы в муке"
+
+msgid "flour.sieve"
+msgstr "Просеять муку"
+
+msgid "flour.prompt"
+msgstr "Кто ночью топает? Давай мукой присыплем. Где начнём?"
+
+msgid "flour.bowl"
+msgstr "У миски"
+
+msgid "flour.wall"
+msgstr "У стены"
+
+msgid "flour.cancel"
+msgstr "Отмена"

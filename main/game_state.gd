@@ -34,6 +34,7 @@ const AUTOMATED := 3
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var flour := FlourTrail.new()
 var nina := KnockRules.new(preload("res://rooms/kitchen/connection_check.tres"))
 var semyon := KnockRules.new(preload("res://rooms/workshop/wake_radio.tres"))
 var _extra_fields: Dictionary = {}
@@ -203,6 +204,7 @@ func _known_fields() -> Dictionary:
 		"radio_letter_read": radio_letter_read,
 		"sugar_used": sugar_used,
 		"answering": answering,
+		"flour": flour.snapshot(),
 		"nina_reply": nina.snapshot(),
 		"semyon_reply": semyon.snapshot(),
 		"elapsed_ms": elapsed_ms,
@@ -237,6 +239,7 @@ func restore(data: Dictionary) -> bool:
 	radio_letter_read = data.get("radio_letter_read", false)
 	sugar_used = data.get("sugar_used", false)
 	answering = data.get("answering", false)
+	flour.apply_snapshot(data.get("flour", {}))
 	nina.apply_snapshot(data.get("nina_reply", {}))
 	semyon.apply_snapshot(data.get("semyon_reply", {}))
 
@@ -308,6 +311,7 @@ func _valid_return(data: Dictionary) -> bool:
 	var automated: bool = data["stage"] == AUTOMATED
 	return (
 		(automated or not data.get("answering", false))
+		and (not data.has("flour") or flour.valid_snapshot(data["flour"], automated))
 		and nina.valid_snapshot(data.get("nina_reply", {}), automated)
 		and semyon.valid_snapshot(data.get("semyon_reply", {}), data["workshop_unlocked"])
 		and (data["letter"] or not data.get("sugar_used", false))

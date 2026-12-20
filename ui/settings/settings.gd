@@ -39,6 +39,7 @@ func setup(options: Preferences) -> void:
 	_divider(column)
 	_switch(column, "Large", "game.large_text", _change_size)
 	_switch(column, "Reduced", "game.reduced", _change_motion)
+	_switch(column, "FlourMode", "flour.mode", _change_flour)
 	_divider(column)
 	var footer := HBoxContainer.new()
 	column.add_child(footer)
@@ -102,7 +103,16 @@ func _switch(parent: Container, id: String, label: String, action: Callable) -> 
 
 
 func _draw_switch(item: Button) -> void:
-	Art.slider(item, _options.large if item.name == &"Large" else _options.reduced)
+	Art.slider(item, _enabled(item))
+
+
+func _enabled(item: Button) -> bool:
+	match item.name:
+		&"Large":
+			return _options.large
+		&"FlourMode":
+			return _options.flour
+	return _options.reduced
 
 
 func _button(parent: Container, id: String, label: String, action: Callable) -> ActionButton:
@@ -152,6 +162,12 @@ func _change_motion() -> void:
 	_refresh()
 
 
+func _change_flour() -> void:
+	_options.flour = not _options.flour
+	changed.emit()
+	_refresh()
+
+
 func _refresh() -> void:
 	_system.text = tr("game.system")
 	if _options.language == "system":
@@ -163,8 +179,8 @@ func _refresh() -> void:
 	for item in _buttons:
 		item.cancel()
 		item.add_theme_font_size_override("font_size", 19 if _options.large else 16)
-		if item.name in [&"Large", &"Reduced"]:
-			var enabled := _options.large if item.name == &"Large" else _options.reduced
+		if item.name in [&"Large", &"Reduced", &"FlourMode"]:
+			var enabled := _enabled(item)
 			item.accessibility_name = (
 				tr(item.text) + " · " + tr("game.on" if enabled else "game.off")
 			)

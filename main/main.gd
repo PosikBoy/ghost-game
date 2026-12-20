@@ -7,6 +7,9 @@ var replay_input := false
 var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
 var session := Profile.new()
+var _flour := FlourPanel.new()
+var _flour_art := FlourArt.new()
+var _sieve := ActionButton.new()
 var _mail := MailButton.new()
 var _journal := Journal.new()
 var _notice := ReturnNotice.new()
@@ -105,6 +108,7 @@ func _ready() -> void:
 	kitchen.add_child(_marks)
 	_marks.confirmed.connect(_tap_marks)
 	_setup_house()
+	_setup_flour()
 	add_child(_earnings)
 	add_child(_save_warning)
 	_save_warning.setup($Game/Header/Rate)
@@ -149,6 +153,41 @@ func _ready() -> void:
 	refresh()
 
 
+func _setup_flour() -> void:
+	_flour_art.mouse_filter = MOUSE_FILTER_IGNORE
+	kitchen.add_child(_flour_art)
+	_flour_art.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_flour_art.resized.connect(_position_sieve)
+	_sieve.name = "Sieve"
+	_sieve.self_modulate.a = 0.0
+	_sieve.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	kitchen.add_child(_sieve)
+	_position_sieve()
+	_sieve.confirmed.connect(_choose_flour.bind(true))
+	_flour.hide()
+	game.add_child(_flour)
+	_flour.selected.connect(_place_flour)
+	_flour.closed.connect(_choose_flour.bind(false))
+
+
+func _position_sieve() -> void:
+	var area := _flour_art.sieve_rect()
+	_sieve.size = area.size
+	_sieve.position = area.position
+
+
+func _choose_flour(open: bool) -> void:
+	_cancel()
+	_flour.visible = open
+	refresh()
+
+
+func _place_flour(place: String) -> void:
+	if _flour.is_visible_in_tree() and state.flour.choose(place):
+		session.save(state, _now())
+		_choose_flour(false)
+
+
 func _setup_house() -> void:
 	_house_button = Palette.action($Game/Location, "House", "house.back", overview)
 	_house_button.size_flags_horizontal = SIZE_SHRINK_END
@@ -174,6 +213,7 @@ func _receive() -> void:
 
 
 func overview() -> void:
+	_flour.hide()
 	_cancel()
 	house.visible = true
 	refresh()
@@ -257,6 +297,7 @@ func _tap_marks() -> void:
 
 
 func answer(open: bool, from_pipe := false) -> void:
+	_flour.hide()
 	_cancel()
 	_pipe_invite = from_pipe and state.nina.draft.is_empty() and state.nina.feedback.is_empty()
 	_inspecting = false
@@ -473,6 +514,11 @@ func advance(ms: int, active := true) -> void:
 		_greeting_ms += ms
 		_upgrades.advance(ms)
 		_intro.advance(ms, state, _owner != null)
+		if _flour_art.is_visible_in_tree():
+			# Count period boundaries before advance, including frames spanning multiple blinks.
+			var blinks := floori((state.elapsed_ms % 1000 + ms) / 1000.0)
+			if blinks > 0 and state.flour.blink(blinks):
+				_flour_art.present(state.flour.place, state.flour.prints)
 	state.advance(ms)
 	session.advance(state, ms, _now())
 	if delivered != state.letter or upstairs_mail != state.radio_letter:
@@ -553,6 +599,22 @@ func _render() -> void:
 		)
 
 
+func _present_flour() -> void:
+	var enabled := options.flour and state.room == "kitchen" and state.stage == GameState.AUTOMATED
+	_flour_art.visible = enabled and not _knock.visible and not _shift.visible
+	_sieve.visible = _flour_art.visible and not _flour.visible
+	if not _flour_art.visible:
+		_flour.hide()
+		return
+	_flour_art.present(state.flour.place, state.flour.prints)
+	_sieve.accessibility_name = tr("flour.sieve")
+	if _flour.visible:
+		_flour.present(state.flour.place)
+		panel.hide()
+		hint.hide()
+		line.text = tr("flour.prompt")
+
+
 func refresh() -> void:
 	if _observed != state:
 		if _observed:
@@ -622,6 +684,7 @@ func refresh() -> void:
 	_shift_button.visible = solved
 	_present_dialogue(upstairs, solved)
 	_present_first(automatic)
+	_present_flour()
 	if session.original:
 		hint.show()
 		hint.text = tr("game.debug_mode")
@@ -753,6 +816,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_settings(false)
 	elif event.is_action_pressed("ui_cancel") and _journal.visible:
 		_close_journal()
+	elif event.is_action_pressed("ui_cancel") and _flour.visible:
+		_choose_flour(false)
 	elif event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
 		if _debug and _debug.is_visible_in_tree():
 			_settings(false)
@@ -802,6 +867,7 @@ func debug_command(action: String, value: String) -> void:
 				state.add_fear(value.to_int())
 			"time":
 				state.advance(value.to_int())
+	_flour.hide()
 	_light_until = 0
 	_intro = FirstShift.new()
 	_greeting_ms = 0

@@ -455,3 +455,21 @@ msgstr "Back to Nina’s reply"
 
 msgid "journal.back_semyon"
 msgstr "Back to Semyon’s reply"
+
+msgid "flour.mode"
+msgstr "Flour trails"
+
+msgid "flour.sieve"
+msgstr "Sift flour"
+
+msgid "flour.prompt"
+msgstr "Who tiptoes in at night? Let’s try some flour. Where first?"
+
+msgid "flour.bowl"
+msgstr "By the bowl"
+
+msgid "flour.wall"
+msgstr "By the wall"
+
+msgid "flour.cancel"
+msgstr "Cancel"
