@@ -215,7 +215,7 @@ msgid "knock.radio"
 msgstr "Эфир"
 
 msgid "radio.request"
-msgstr "Снял ручку, а оно шепчет. Постучи по трубе, потом слушай эфир."
+msgstr "Снял ручку, а оно шепчет. Поможешь поймать сигнал?"
 
 msgid "radio.reverse"
 msgstr "В трубе прогноз погоды. За позавчера! Смотри на стрелку."
@@ -227,10 +227,10 @@ msgid "radio.stamp"
 msgstr "03:17  ·  Этаж 6"
 
 msgid "radio.diagram"
-msgstr "Батарея → Радио"
+msgstr "Радио · Приём бесплатный"
 
 msgid "radio.buy"
-msgstr "Радио"
+msgstr "Автоповтор"
 
 msgid "radio.tap"
 msgstr "Настроить"
@@ -390,3 +390,6 @@ msgstr "Не удалось сохранить выбор языка."
 
 msgid "recovery.settings"
 msgstr "Не удалось сохранить настройки."
+
+msgid "radio.free"
+msgstr "Приём бесплатный"

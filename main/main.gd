@@ -146,13 +146,23 @@ func _setup_house() -> void:
 	_house_button.size_flags_horizontal = SIZE_SHRINK_END
 	house.entered.connect(enter)
 	house.unlocked.connect(_unlock)
+	_receiver.name = "Receiver"
+	_pipe.name = "WorkshopPipe"
 	for item: ActionButton in [_receiver, _pipe]:
 		item.self_modulate.a = 0
 		item.size = Vector2(62, 60)
 		workshop.add_child(item)
 	workshop.resized.connect(_position_items)
-	_bind_hold(_receiver)
+	_receiver.confirmed.connect(_receive)
 	_bind_hold(_pipe)
+
+
+func _receive() -> void:
+	if _knock.visible:
+		_choose("radio")
+	else:
+		_shift.hide()
+		answer(true)
 
 
 func overview() -> void:
@@ -187,7 +197,9 @@ func enter(id: String) -> void:
 
 
 func _position_items() -> void:
-	_receiver.position = workshop.lamp_center() - _receiver.size / 2
+	var receiver := workshop.receiver_bounds()
+	_receiver.size = receiver.size
+	_receiver.position = receiver.position
 	_pipe.position = workshop.radiator_center() - _pipe.size / 2
 	_rail.position = kitchen.radiator_center() - _rail.size / 2
 	var marks := kitchen.mark_bounds()
@@ -547,15 +559,14 @@ func refresh() -> void:
 			hint.hide()
 			$Game/Location.hide()
 	_flash.text = tr("radio.tap" if upstairs else "game.flash")
+	_receiver.accessibility_name = tr("knock.radio" if _knock.visible else "knock.reply")
 	_radio_buy.visible = upstairs and not state.radio
 	_radio_buy.disabled = state.fear < state.balance.radio_cost
-	_radio_buy.text = GameText.offer(
-		state,
-		"radio.buy",
-		false,
-		state.balance.radio_cost,
-		state.balance.radio_per_second * (1.5 if state.echo == "workshop" else 1.0)
-	)
+	if _radio_buy.visible:
+		var gain := state.balance.radio_per_second * (1.5 if state.echo == "workshop" else 1.0)
+		var offer := GameText.offer(state, "radio.buy", false, state.balance.radio_cost, gain)
+		_radio_buy.text = offer.replace("  ·  ", " · ")
+		_radio_buy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	$Game/Panel/Conversation.visible = automatic
 	_reply.text = tr("knock.repeat" if solved else "knock.reply")
 	_inspect.visible = solved
