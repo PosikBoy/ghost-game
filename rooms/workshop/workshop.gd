@@ -52,6 +52,22 @@ func present(stage: int, lit: bool, solved: bool, letter: bool, reduced: bool) -
 	queue_redraw()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED:
+		queue_redraw()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree():
+		_elapsed = 0.0
+		_tick = 0
+		_knock_tick = 0
+		queue_redraw()
+
+
+func receiver_bounds() -> Rect2:
+	# The paper tag is part of the free receiver, separate from the purchase shelf.
+	var zoom := _zoom()
+	return Rect2(_origin() + Vector2(67, 34) * zoom, Vector2(85, 56) * zoom)
+
+
 func lamp_center() -> Vector2:
 	return _origin() + DIAL * _zoom()
 
@@ -61,7 +77,7 @@ func radiator_center() -> Vector2:
 
 
 func _zoom() -> float:
-	return maxf(1, floorf(minf(size.x / 150.0, size.y / 84.0)))
+	return maxf(1, floorf(minf(size.x / 150.0, size.y / 86.0) * 4.0) / 4.0)
 
 
 func _origin() -> Vector2:
@@ -100,6 +116,30 @@ func _draw() -> void:
 	_radio()
 	if _solved:
 		_receipt()
+	else:
+		_free_reception()
+
+
+func _free_reception() -> void:
+	# The tag rests on the bezel. Typeset at viewport scale to keep Cyrillic crisp.
+	_rounded(68, 72, 83, 18, ROSE)
+	_rounded(67, 71, 83, 18, INK)
+	_rounded(68, 72, 81, 16, PAPER)
+	for x in [80, 135]:
+		_block(x, 69, 8, 5, GOLD)
+	var font := get_theme_font("font", "Title")
+	var message := tr("radio.free")
+	var width := 79 * _zoom()
+	var font_size := get_theme_default_font_size()
+	while (
+		font_size > 10
+		and font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width
+	):
+		font_size -= 1
+	var baseline := _origin() + Vector2(69, 80) * _zoom()
+	baseline.y += (font.get_ascent(font_size) - font.get_descent(font_size)) / 2
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_string(font, baseline.round(), message, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, INK)
 
 
 func _wall(side: int, top: int) -> void:
@@ -309,12 +349,18 @@ func _scale() -> void:
 	for x in range(113, 142, 3):
 		_block(x, 46, 1, 2 if x % 2 else 4, INK)
 	var needle := 135 if _solved else 116
-	if _lit and not _reduced:
+	if not _reduced and not _solved and _tick < 4:
+		needle += (4 - _tick) * 5
+	elif _lit and not _reduced:
 		needle = 114 + (_tick * 5) % 26
 	elif _lit:
 		needle = 139
 	_block(needle, 44, 2, 10, ROSE)
 	_block(needle, 44, 1, 9, CORAL)
+	if not _solved:
+		# The pointer keeps facing the pipe even when the dial is still.
+		for i in 4:
+			_block(112 + i, 50 - i, 2, 1 + 2 * i, INK)
 	_block(112, 59, 5, 3, MINT if _automated else ROSE)
 	_rounded(120, 56, 12, 12, INK)
 	_rounded(121, 57, 10, 10, GOLD)

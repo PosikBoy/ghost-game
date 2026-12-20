@@ -214,7 +214,7 @@ msgid "knock.radio"
 msgstr "Radio"
 
 msgid "radio.request"
-msgstr "Took the knob off. Still whispers. Knock on the pipe, then listen to the radio."
+msgstr "Took the knob off. Still whispers. Help me tune in?"
 
 msgid "radio.reverse"
 msgstr "A weather report in the pipe. Two days late! Follow the arrow."
@@ -226,10 +226,10 @@ msgid "radio.stamp"
 msgstr "03:17  ·  Floor 6"
 
 msgid "radio.diagram"
-msgstr "Radiator → Radio"
+msgstr "Radio · Free reception"
 
 msgid "radio.buy"
-msgstr "Radio"
+msgstr "Auto-repeat"
 
 msgid "radio.tap"
 msgstr "Tune"
@@ -383,3 +383,6 @@ msgstr "Couldn’t save your language choice."
 
 msgid "recovery.settings"
 msgstr "Couldn’t save your settings."
+
+msgid "radio.free"
+msgstr "Free reception"
