@@ -4,6 +4,8 @@
 
 **Одна комната — одна папка. Одна общая механика — одна папка.** Если меняется реакция Нины на неверный ответ, открываем `rooms/kitchen/`. Если меняется правило подсказок для всех жильцов, открываем `features/knock/`. Сцену, её скрипт, графику и звуки удобно видеть рядом в панели FileSystem. Такую группировку рекомендуют [Godot](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html) и [GDQuest](https://gdquest.gitbook.io/gdquests-guidelines/godot-gdscript-guidelines#file-naming-and-folder-conventions).
 
+[GameState](../main/game_state.gd) сохраняет прогресс в формате v3. Он читает кухню v1 и v2, сохраняет дополнительные поля и переносит уже купленные улучшения. [SaveGame](../main/save_game.gd) защищает более новые версии от перезаписи.
+
 ## С чего начать
 
 Корень `res://` совпадает с каталогом `project.godot`. За первый игровой сценарий отвечают следующие файлы.
