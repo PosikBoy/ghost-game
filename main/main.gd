@@ -107,7 +107,7 @@ func _ready() -> void:
 	_marks.name = "PipeMarks"
 	_marks.self_modulate.a = 0
 	kitchen.add_child(_marks)
-	_marks.confirmed.connect(_tap_marks)
+	_marks.confirmed.connect(_contact.bind("knock"))
 	_setup_house()
 	_setup_flour()
 	add_child(_earnings)
@@ -127,8 +127,11 @@ func _ready() -> void:
 	_knock.changed.connect(refresh)
 	_shift.visible = false
 	game.add_child(_shift)
+	_shift.guard_contact(_receiver)
+	_shift.guard_contact(_marks)
 	_shift.changed.connect(refresh)
 	_shift.selected.connect(_buy_upgrade)
+	_shift.reply_requested.connect(answer.bind(true))
 	panel.add_child(_upgrades)
 	_link.setup(panel, kitchen, _inspect_clue, _unlock)
 	_upgrades.selected.connect(_buy_upgrade)
@@ -245,16 +248,16 @@ func _setup_house() -> void:
 		item.size = Vector2(62, 60)
 		workshop.add_child(item)
 	workshop.resized.connect(_position_items)
-	_receiver.confirmed.connect(_receive)
+	_receiver.confirmed.connect(_contact.bind("radio"))
 	_bind_hold(_pipe)
 
 
-func _receive() -> void:
+func _contact(sign_id: String) -> void:
 	if _knock.visible:
-		_choose("radio")
+		_choose(sign_id)
 	else:
 		_shift.hide()
-		answer(true)
+		answer(true, sign_id == "knock")
 
 
 func overview() -> void:
@@ -328,7 +331,7 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner or _buy.is_held() or _link.is_held() or _upgrades.busy() or _shift.preview != "":
+	if _owner or _buy.is_held() or _link.is_held() or _upgrades.busy() or _shift.busy():
 		return
 	_upgrades.blocked = true
 	_shift.blocked = true
@@ -338,14 +341,6 @@ func _press(button: ActionButton) -> void:
 			_play(PackedStringArray(["knock"]))
 		_intro.on_flash(state)
 	refresh()
-
-
-func _tap_marks() -> void:
-	if _knock.visible:
-		_choose("knock")
-	else:
-		_shift.hide()
-		answer(true, true)
 
 
 func answer(open: bool, from_pipe := false) -> void:

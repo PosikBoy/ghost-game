@@ -4,6 +4,7 @@ extends MarginContainer
 signal selected(id: String)
 signal changed
 signal closed
+signal reply_requested
 
 enum Page { GOODS, ECHO, INCOME }
 
@@ -17,6 +18,7 @@ var _goods := VBoxContainer.new()
 var _info := VBoxContainer.new()
 var _breakdown := ShopIncome.new()
 var _goal := Label.new()
+var _reply := ShopReply.new()
 var _detail := Label.new()
 var _stamp := Control.new()
 var _compare := Label.new()
@@ -61,6 +63,10 @@ func _ready() -> void:
 	_goal.add_theme_color_override("font_color", Color("#fff9d8"))
 	_goal.add_theme_stylebox_override("normal", Palette.box(Color("#213e64"), 5))
 	body.add_child(_goal)
+	body.add_child(_reply)
+	_reply.hide()
+	_reply.started.connect(_begin_reply)
+	_reply.confirmed.connect(_open_reply)
 	body.add_child(_goods)
 	_goods.add_theme_constant_override("separation", 8)
 	for id: String in ["lamp", "spoon", "bulb", "radio"]:
@@ -123,7 +129,31 @@ func _switch(page: Page) -> void:
 	changed.emit()
 
 
+func guard_contact(button: ActionButton) -> void:
+	for item: ActionButton in _rows.values():
+		button.exclude_simultaneous_presses_with(item)
+	for item: ActionButton in [_reply, _echo, _other]:
+		button.exclude_simultaneous_presses_with(item)
+
+
+func busy() -> bool:
+	return not preview.is_empty() or _reply.is_held() or _echo.is_held() or _other.is_held()
+
+
+func _begin_reply() -> void:
+	if blocked or not preview.is_empty():
+		_reply.cancel()
+
+
+func _open_reply() -> void:
+	if not _reply.is_visible_in_tree() or blocked or not preview.is_empty():
+		return
+	hide()
+	reply_requested.emit()
+
+
 func cancel_offer() -> void:
+	_reply.cancel()
 	_echo.cancel()
 	_other.cancel()
 	if not preview.is_empty():
@@ -131,7 +161,7 @@ func cancel_offer() -> void:
 
 
 func _begin(id: String) -> void:
-	if blocked or not preview.is_empty():
+	if blocked or busy():
 		_rows[id].cancel()
 		return
 	preview = id
@@ -177,6 +207,7 @@ func present(state: GameState) -> void:
 			var style := tab.get_theme_stylebox("normal") as StyleBoxFlat
 			style.border_color = Color("#99efff")
 		tab.queue_redraw()
+	_present_reply(large)
 	_goal.text = ShopForecast.goal(state, preview)
 	if _page == Page.INCOME:
 		_goal.text = tr("shop.sources")
@@ -192,6 +223,21 @@ func present(state: GameState) -> void:
 		_breakdown.present(state)
 	else:
 		_present_info()
+
+
+func _present_reply(large: bool) -> void:
+	var upstairs := _state.room == "workshop"
+	var solved := _state.radio_solved if upstairs else _state.solved
+	var invite := not solved and _state.stage == GameState.AUTOMATED and _page != Page.INCOME
+	_reply.visible = invite and preview.is_empty()
+	_goal.visible = not _reply.visible
+	# Keep the prices under the same finger while the balance preview replaces the invitation.
+	_goal.custom_minimum_size.y = 48 if invite else 28
+	if _reply.visible:
+		var rules := _state.semyon if upstairs else _state.nina
+		_reply.present(upstairs, large, not rules.draft.is_empty())
+	else:
+		_reply.cancel()
 
 
 func _present_goods(large: bool) -> void:
@@ -258,7 +304,9 @@ func _present_info() -> void:
 	_stamp.visible = not _state.radio_solved
 	_compare.visible = _state.radio_solved
 	if not solved:
-		_detail.text = tr("shop.locked" if _state.stage == GameState.AUTOMATED else "shop.start")
+		_detail.text = tr("shop.radio_locked" if upstairs else "shop.locked")
+		if _state.stage != GameState.AUTOMATED:
+			_detail.text = tr("shop.start")
 		return
 	var status := (
 		tr("shift.none") if _state.echo.is_empty() else tr("house.on") % tr("game." + _state.echo)

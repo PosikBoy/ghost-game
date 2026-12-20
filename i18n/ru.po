@@ -178,11 +178,23 @@ msgstr "Общий доход   %s"
 msgid "shop.left"
 msgstr "Останется %d"
 
+msgid "shop.knock"
+msgstr "Тук-тук!  Ответить"
+
+msgid "shop.tune"
+msgstr "Радио шепчет. Ответить"
+
+msgid "shop.resume"
+msgstr "Продолжить ответ"
+
+msgid "shop.radio_locked"
+msgstr "Эхо просится в эфир. Ответь Семёну. Покупать радио не нужно."
+
 msgid "shop.locked"
-msgstr "Ответь соседу, чтобы назначить эхо."
+msgstr "Эхо без работы. Даже вздыхает дважды. Ответь Нине, и оно поможет на кухне."
 
 msgid "shop.start"
-msgstr "Запусти лампу. Дальше за тебя поработает эхо."
+msgstr "Включи автоматику и ответь Нине. Потом сможешь назначить эхо."
 
 msgid "shift.start"
 msgstr "Дежурство"

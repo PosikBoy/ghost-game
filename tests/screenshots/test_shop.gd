@@ -18,8 +18,10 @@ func _frames() -> bool:
 		await _tap("Shop")
 		if not await _frame("shop_first_" + locale):
 			return false
-		await _tap("Done")
-		state.fear = 0
+		if not await _first_reply(state, locale):
+			return false
+		state = GameState.new()
+		_game.state = state
 		state.stage = GameState.AUTOMATED
 		state.solved = true
 		state.add_fear(90)
@@ -33,6 +35,22 @@ func _frames() -> bool:
 		if not await _radio(state, locale):
 			return false
 	return true
+
+
+func _first_reply(state: GameState, locale: String) -> bool:
+	state.add_fear(5)
+	_game.refresh()
+	await _tap("StoreLamp")
+	if not await _frame("shop_knock_" + locale):
+		return false
+	await _tap("EchoTab")
+	if not await _frame("shop_echo_" + locale):
+		return false
+	for id in ["ShopReply", "Light", "Leave", "Shop"]:
+		await _tap(id)
+	var ok := await _frame("shop_resume_" + locale)
+	await _tap("Done")
+	return ok
 
 
 func _compare(state: GameState, locale: String) -> bool:
@@ -58,12 +76,18 @@ func _compare(state: GameState, locale: String) -> bool:
 
 
 func _radio(state: GameState, locale: String) -> bool:
-	state.add_fear(221)
+	state.add_fear(61)
 	if not state.buy("workshop"):
 		return false
 	_game.enter("workshop")
 	await _game.get_tree().process_frame
 	await _tap("Shop")
+	await _tap("EchoTab")
+	if not await _frame("shop_air_" + locale):
+		return false
+	state.add_fear(160)
+	_game.refresh()
+	await _tap("GoodsTab")
 	if not await _frame("shop_radio_" + locale):
 		return false
 	await _tap("Done")

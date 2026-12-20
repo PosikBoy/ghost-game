@@ -178,11 +178,23 @@ msgstr "Total income   %s"
 msgid "shop.left"
 msgstr "Balance after purchase  %d"
 
+msgid "shop.knock"
+msgstr "Knock knock!  Reply"
+
+msgid "shop.tune"
+msgstr "Radio whispers. Reply"
+
+msgid "shop.resume"
+msgstr "Finish reply"
+
+msgid "shop.radio_locked"
+msgstr "Your echo wants airtime. Reply to Semyon. No need to buy the radio."
+
 msgid "shop.locked"
-msgstr "Reply to your neighbour to assign an echo."
+msgstr "Your echo needs a job. It even sighs twice. Reply to Nina to get help in the kitchen."
 
 msgid "shop.start"
-msgstr "Automate the lamp first. Your echo can take a shift later."
+msgstr "Automate the lamp, then reply to Nina. Your echo can take a shift after that."
 
 msgid "shift.start"
 msgstr "Night shift"
