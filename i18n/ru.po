@@ -321,3 +321,45 @@ msgstr "Ложка"
 
 msgid "upgrade.bulb"
 msgstr "Второй свет"
+
+msgid "recovery.newer"
+msgstr "Прогресс сохранён в более новой версии. Обнови игру, чтобы продолжить."
+
+msgid "recovery.failed"
+msgstr "Не удалось загрузить прогресс."
+
+msgid "recovery.explain"
+msgstr "Можно начать временную игру. После выхода её прогресс исчезнет. Прежнее сохранение останется на месте."
+
+msgid "recovery.reload"
+msgstr "Загрузить ещё раз"
+
+msgid "recovery.play"
+msgstr "Играть без сохранения"
+
+msgid "recovery.temporary"
+msgstr "Без сохранения"
+
+msgid "recovery.restored"
+msgstr "Копия загружена"
+
+msgid "recovery.write"
+msgstr "Не удалось сохранить прогресс."
+
+msgid "recovery.in_memory"
+msgstr "Если выйдешь до сохранения, можешь потерять новые покупки и заработок."
+
+msgid "recovery.retry"
+msgstr "Сохранить ещё раз"
+
+msgid "recovery.continue"
+msgstr "Продолжить игру"
+
+msgid "recovery.unsaved"
+msgstr "Не сохранено"
+
+msgid "recovery.language"
+msgstr "Не удалось сохранить выбор языка."
+
+msgid "recovery.settings"
+msgstr "Не удалось сохранить настройки."

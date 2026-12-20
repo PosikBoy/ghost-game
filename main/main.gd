@@ -34,7 +34,10 @@ var _knock := KnockPanel.new()
 var _inspecting := false
 var _sequence := PackedStringArray()
 var _signal_start := 0
-var _warning := ""
+var _save_warning := SaveWarning.new()
+var _settings_open := false
+var _settings_error := ""
+var _stored_language: String
 
 @onready var speech: PanelContainer = $Game/Speech
 @onready var workshop: Workshop = $Game/Scene/Workshop
@@ -53,6 +56,7 @@ func _ready() -> void:
 	if profile == "" and not args.is_empty() and args[0] in ["ru", "en"]:
 		options.language = args[0]
 		options.apply()
+	_stored_language = options.language
 	session.start(profile + ".json" if profile != "" else "", state, _now())
 	if get_tree().current_scene == self:
 		print("Ghost Game ready: ", state.room, " / ", tr("game.kitchen"))
@@ -84,6 +88,12 @@ func _ready() -> void:
 	_bind_hold(_rail)
 	_setup_house()
 	add_child(_earnings)
+	add_child(_save_warning)
+	_save_warning.setup($Game/Header/Rate)
+	_save_warning.retry.connect(_retry_save)
+	_save_warning.temporary.connect(session.play_without_saving)
+	_save_warning.dismissed.connect(_dismiss_warning)
+	session.status_changed.connect(_present_warning)
 	_knock.visible = false
 	_knock.rules = state.nina
 	game.add_child(_knock)
@@ -143,10 +153,12 @@ func overview() -> void:
 func _unlock() -> void:
 	if state.buy("workshop"):
 		enter("workshop")
+		session.save(state, _now())
 
 
 func _buy_radio() -> void:
 	if state.buy("radio"):
+		session.save(state, _now())
 		_earnings.clear()
 	refresh()
 
@@ -283,14 +295,45 @@ func _settings(open: bool) -> void:
 	if _debug:
 		_debug.hide()
 	_settings_panel.visible = true
-	game.visible = not open
-	$SettingsView.visible = open
+	_settings_open = open
 	refresh()
 
 
 func _change_options() -> void:
-	_warning = "" if options.store() else "game.save_problem"
+	if options.store():
+		_stored_language = options.language
+		_settings_error = ""
+	else:
+		_settings_error = (
+			"recovery.language" if options.language != _stored_language else "recovery.settings"
+		)
 	refresh()
+
+
+func _retry_save() -> void:
+	session.retry(state, _now())
+	refresh()
+
+
+func _dismiss_warning() -> void:
+	if session.status == Profile.Status.WRITE_FAILED:
+		session.dismiss_write_warning()
+	else:
+		_settings_error = ""
+	refresh()
+
+
+func _present_warning() -> void:
+	if not is_inside_tree():
+		return
+	var was_visible := _save_warning.visible
+	_save_warning.present(session, _settings_error)
+	if _save_warning.visible != was_visible:
+		_cancel()
+	game.visible = not _save_warning.visible and not _settings_open
+	$SettingsView.visible = not _save_warning.visible and _settings_open
+	if _save_warning.visible:
+		_earnings.hide()
 
 
 func _cancel() -> void:
@@ -327,6 +370,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	session.status_changed.disconnect(_present_warning)
 	if _clock.paused_at_ms < 0:
 		session.save(state, _now())
 
@@ -345,7 +389,7 @@ func _process(delta: float) -> void:
 
 
 func advance(ms: int) -> void:
-	if ms <= 0:
+	if ms <= 0 or session.blocked:
 		return
 	var previous := state.fear
 	var talking := state.elapsed_ms < _speech_until
@@ -421,6 +465,7 @@ func refresh() -> void:
 		_earnings.clear()
 	_earnings.visible = false
 	theme.default_font_size = 19 if options.large else 16
+	_present_warning()
 	line.custom_minimum_size.y = 75 if options.large else 64
 	$Game/Header/Balance.points = floori(state.fear)
 	$Game/Header/Balance.large = options.large
@@ -473,9 +518,6 @@ func refresh() -> void:
 	if session.original:
 		hint.show()
 		hint.text = tr("game.debug_mode")
-	if _warning != "" or session.warning != "":
-		hint.show()
-		hint.text = tr(_warning if _warning != "" else session.warning)
 	_render()
 
 
@@ -596,6 +638,8 @@ func _show_debug() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if _save_warning.visible:
+		return
 	if event.is_action_pressed("ui_cancel") and $SettingsView.visible:
 		_settings(false)
 	elif event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
@@ -606,7 +650,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func debug_command(action: String, value: String) -> void:
-	if not OS.is_debug_build():
+	if _save_warning.visible or not OS.is_debug_build():
 		return
 	_cancel()
 	if action == "close":
