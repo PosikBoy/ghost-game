@@ -84,18 +84,25 @@ func _geometry() -> bool:
 
 
 func test_nina_settings_persist_on_relaunch(tree: SceneTree) -> bool:
-	var original := TranslationServer.get_locale()
-	var path := "user://settings_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
-	_viewport = SubViewport.new()
-	_viewport.size = Vector2i(320, 640)
-	tree.root.add_child(_viewport)
-	var ok := await _relaunch(path)
-	_viewport.free()
-	TranslationServer.set_locale(original)
-	for suffix in [".json", ".json.bak", ".cfg"]:
-		if FileAccess.file_exists(path + suffix) and DirAccess.remove_absolute(path + suffix) != OK:
+	return await _at_all_sizes(tree, _both_languages)
+
+
+func _both_languages() -> bool:
+	_game.free()
+	for id in ["Russian", "English"]:
+		var path := "user://settings_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+		var ok := await _relaunch(path, id)
+		_game.free()
+		for suffix in [".json", ".json.bak", ".cfg"]:
+			if (
+				FileAccess.file_exists(path + suffix)
+				and DirAccess.remove_absolute(path + suffix) != OK
+			):
+				return false
+		if not ok:
+			printerr("Settings did not persist for ", id)
 			return false
-	return ok
+	return true
 
 
 func _start(path: String) -> void:
@@ -108,31 +115,41 @@ func _start(path: String) -> void:
 	await _viewport.get_tree().process_frame
 
 
-func _relaunch(path: String) -> bool:
+func _relaunch(path: String, id: String) -> bool:
 	await _start(path)
-	_game.set_language("ru")
+	_game.set_language("ru" if id == "English" else "en")
 	await _tap("Lamp")
-	if not _label("Line").contains("Вера"):
+	var original := _label("Line")
+	if original != _game.tr("game.first_line"):
 		return false
 	await _tap("Settings")
-	await _tap("English")
+	await _tap(id)
 	await _tap("Large")
 	await _tap("Reduced")
 	await _tap("Back")
-	if not _game.line.is_visible_in_tree() or not _label("Line").contains("Vera"):
+	if (
+		not _game.line.is_visible_in_tree()
+		or _label("Line") == original
+		or _label("Line") != _game.tr("game.first_line")
+	):
 		return false
 	await _tap("Settings")
-	if not _reflects_preferences("English") or _game.state.fear != 1.0:
+	if not _reflects_preferences(id) or _game.state.fear != 1.0:
 		return false
 	_game.free()
 	await _start(path)
 	await _tap("Settings")
-	if not _reflects_preferences("English") or not _game.options.large or not _game.options.reduced:
+	if not _reflects_preferences(id) or not _game.options.large or not _game.options.reduced:
 		return false
 	await _tap("Back")
-	_game.state.add_fear(11)
-	_game.refresh()
+	var point := _lamp()
+	_touch(point, true)
+	_game.advance(5500)
+	_touch(point, false)
+	await _viewport.get_tree().process_frame
+	if _game.state.fear != 12.0:
+		return false
 	await _tap("BuyLamp")
 	await _tap("Settings")
 	_game.advance(5000)
-	return _game.state.fear == 5.0 and _button("English").is_visible_in_tree()
+	return _game.state.fear == 5.0 and _button(id).is_visible_in_tree()
