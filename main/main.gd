@@ -14,7 +14,6 @@ var _sieve := ActionButton.new()
 var _mail := MailButton.new()
 var _journal := Journal.new()
 var _notice := ReturnNotice.new()
-var _cap := Label.new()
 var _return_house := false
 var _return_shift := false
 var _focused := true
@@ -44,6 +43,7 @@ var _pipe := ActionButton.new()
 var _house_button: ActionButton
 var _radio_buy: ActionButton
 var _flash: ActionButton
+var _shop: ActionButton
 var _shift := ShiftPanel.new()
 var _shift_button: ActionButton
 var _knock := KnockPanel.new()
@@ -63,6 +63,7 @@ var _stored_language: String
 @onready var panel: VBoxContainer = $Game/Panel
 @onready var line: Label = $Game/Speech/Text/Line
 @onready var hint: Label = $Game/Hint
+@onready var _header: RoomHeader = $Game/Header/Balance
 
 
 func _ready() -> void:
@@ -86,10 +87,7 @@ func _ready() -> void:
 	settings.changed.connect(_change_options)
 	settings.closed.connect(_settings.bind(false))
 	_setup_mail()
-	var gear := Palette.action($Game/Header, "Settings", "⚙", _settings.bind(true))
-	gear.size_flags_horizontal = SIZE_SHRINK_END
-	gear.tooltip_text = "game.options"
-	gear.add_theme_font_size_override("font_size", 23)
+	_shop = _header.setup(shift.bind(true, true), _settings.bind(true))
 	$Game/Speech.add_theme_stylebox_override("panel", Palette.box(Palette.PAPER, 14, 12))
 	_lamp.name = "Lamp"
 	_lamp.self_modulate.a = 0.0
@@ -152,6 +150,11 @@ func _ready() -> void:
 	panel.add_child(row)
 	_reply = Palette.action(row, "Reply", "knock.reply", answer.bind(true), Palette.MINT)
 	_inspect = Palette.action(row, "Inspect", "knock.inspect", _inspect_clue)
+	ShopTheme.button(_flash, ShopTheme.SUN, 20)
+	ShopTheme.button(_read)
+	ShopTheme.button(_shift_button, ShopTheme.SEA)
+	ShopTheme.button(_reply, ShopTheme.SEA)
+	ShopTheme.button(_inspect)
 	refresh()
 
 
@@ -218,6 +221,7 @@ func _place_flour(place: String) -> void:
 func _setup_house() -> void:
 	_house_button = Palette.action($Game/Location, "House", "house.back", overview)
 	_house_button.size_flags_horizontal = SIZE_SHRINK_END
+	ShopTheme.button(_house_button, ShopTheme.STEEL, 17)
 	house.entered.connect(enter)
 	house.unlocked.connect(_unlock)
 	_receiver.name = "Receiver"
@@ -277,14 +281,17 @@ func _position_items() -> void:
 	_receiver.size = receiver.size
 	_receiver.position = receiver.position
 	_pipe.position = workshop.radiator_center() - _pipe.size / 2
+	_lamp.size = kitchen.lamp_size()
+	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
 	_rail.position = kitchen.radiator_center() - _rail.size / 2
+	_rail.position.x = maxf(_rail.position.x, _lamp.get_rect().end.x + 8)
 	var marks := kitchen.mark_bounds()
 	_marks.size = marks.size.max(Vector2(48, 48))
 	_marks.position = marks.get_center() - _marks.size / 2
 	_marks.position.x = minf(_marks.position.x, kitchen.size.x - _marks.size.x)
-	_marks.position.y = minf(_marks.position.y, _rail.position.y - _marks.size.y - 8)
-	_lamp.size = kitchen.lamp_size()
-	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
+	_marks.position.x = maxf(_marks.position.x, _lamp.get_rect().end.x + 8)
+	_rail.position.y = maxf(_rail.position.y, _marks.size.y + 8)
+	_marks.position.y = clampf(_marks.position.y, 0, _rail.position.y - _marks.size.y - 8)
 
 
 func _bind_hold(button: ActionButton) -> void:
@@ -296,6 +303,7 @@ func _release(button: ActionButton) -> void:
 	if _owner == button:
 		state.release()
 		_upgrades.blocked = false
+		_shift.blocked = false
 		_owner = null
 
 
@@ -304,9 +312,10 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner != null or _buy.is_held() or _upgrades.busy():
+	if _owner != null or _buy.is_held() or _upgrades.busy() or not _shift.preview.is_empty():
 		return
 	_upgrades.blocked = true
+	_shift.blocked = true
 	_owner = button
 	if state.press():
 		if radiator:
@@ -334,9 +343,12 @@ func answer(open: bool, from_pipe := false) -> void:
 	refresh()
 
 
-func shift(open: bool) -> void:
+func shift(open: bool, goods := false) -> void:
 	_cancel()
-	_shift.visible = open
+	if open:
+		_shift.open(goods)
+	else:
+		_shift.hide()
 	panel.visible = not open
 	refresh()
 
@@ -370,6 +382,9 @@ func _inspect_clue() -> void:
 
 
 func _buy_upgrade(id: String) -> void:
+	if id == "lamp":
+		_purchase()
+		return
 	if _owner != null or not state.buy(id):
 		return
 	if id == "spoon":
@@ -465,6 +480,7 @@ func _cancel() -> void:
 	_earnings.clear()
 	state.release()
 	_upgrades.blocked = false
+	_shift.blocked = false
 	_upgrades.dismiss()
 	_owner = null
 	for button: Node in find_children("*", "", true, false):
@@ -511,6 +527,7 @@ func _exit_tree() -> void:
 
 func set_language(language: String) -> void:
 	_buy.cancel()
+	_shift.cancel_offer()
 	options.language = language
 	_change_options()
 
@@ -539,7 +556,7 @@ func advance(ms: int, active := true) -> void:
 	var playing := active and _focused and game.visible
 	if playing and house.visible:
 		house.advance(ms)
-	elif playing and state.room == "kitchen":
+	elif playing and state.room == "kitchen" and not _shift.visible and not _journal.visible:
 		if state.stage != GameState.AUTOMATED and _reading_ms > 0:
 			_reading_ms = maxi(0, _reading_ms - ms)
 			if _reading_ms == 0:
@@ -612,6 +629,7 @@ func _render() -> void:
 	kitchen.knock = sign_id == "knock"
 	kitchen.animate_at(state.elapsed_ms)
 	kitchen.upgrades(state.bulb, state.spoon, state.echo == "kitchen")
+	kitchen.preview_product(_shift.preview if _shift.visible else "")
 	if not sign_id.is_empty():
 		lit = sign_id == "light"
 	kitchen.present(
@@ -670,16 +688,19 @@ func refresh() -> void:
 	theme.default_font_size = 19 if options.large else 16
 	_present_warning()
 	line.custom_minimum_size.y = 75 if options.large else 64
-	$Game/Header/Balance.points = floori(state.fear)
-	$Game/Header/Balance.large = options.large
-	$Game/Header/Balance.queue_redraw()
-	$Game/Header/Rate.text = GameText.rate(state.income())
-	_cap.visible = state.income() > 0 and session.status == Profile.Status.READY
-	_cap.text = tr("return.cap")
-	if _cap.visible:
-		$Game/Header/Rate.custom_minimum_size.x = _cap.get_combined_minimum_size().x + 2
-		$Game/Header/Rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_header.present(state, options.large, session.status == Profile.Status.READY)
 	_mail.visible = state.solved and not _journal.visible
+	_shop.visible = (
+		not house.visible
+		and not _knock.visible
+		and not _shift.visible
+		and not _journal.visible
+		and not _flour.visible
+	)
+	var store_parent := $Game/Location if state.solved else $Game/Header
+	if _shop.get_parent() != store_parent:
+		_shop.reparent(store_parent, false)
+		store_parent.move_child(_shop, -2)
 	_mail.present(state, options.large)
 	_notice.present()
 	if _journal.visible:
@@ -692,6 +713,8 @@ func refresh() -> void:
 	kitchen.visible = not upstairs
 	workshop.visible = upstairs
 	$Game/Scene.custom_minimum_size.y = 145 if upstairs else (156 if _inspecting else 170)
+	if _shift.visible:
+		$Game/Scene.custom_minimum_size.y = 110
 	$Game/Location.visible = not _knock.visible and not _shift.visible
 	$Game/Location/Title.text = tr("house.title" if house.visible else "game." + state.room)
 	$Game/Location/Street.visible = not state.solved or house.visible
@@ -728,7 +751,11 @@ func refresh() -> void:
 	_inspect.text = tr("knock.leave" if _inspecting else "knock.inspect")
 	_shift_button.visible = solved
 	_present_dialogue(upstairs, solved)
-	_present_first(automatic)
+	if _shift.visible:
+		speech.hide()
+		hint.hide()
+	else:
+		_present_first(automatic)
 	_present_flour()
 	if session.original:
 		hint.show()
@@ -819,7 +846,6 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 
 func _present_shift(upstairs: bool) -> void:
 	line.custom_minimum_size.y = 0
-	_shift.present(state)
 	speech.get_node("Text/Name").text = (
 		tr("shift.none") if state.echo == "" else tr("house.on") % tr("game." + state.echo)
 	)
@@ -829,15 +855,7 @@ func _present_shift(upstairs: bool) -> void:
 	if state.echo != state.room and minutes > 0:
 		status = tr("shift.paused")
 	line.text = tr("shift.semyon" if upstairs else "shift.nina") + "\n" + status
-	var price := state.balance.workshop_cost
-	hint.text = tr("shift.goal") % [price, GameText.eta(state, price)]
-	if state.workshop_unlocked:
-		var radio_base := state.balance.radio_per_second if state.radio else 0
-		var total := state.kitchen_base() + radio_base
-		hint.text = (
-			tr("shift.total")
-			% GameText.rate(total + (radio_base if upstairs else state.kitchen_base()) * 0.5)
-		)
+	_shift.present(state, line.text)
 
 
 func _show_debug() -> void:
@@ -859,6 +877,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") and $SettingsView.visible:
 		_settings(false)
+	elif event.is_action_pressed("ui_cancel") and _shift.visible:
+		shift(false)
 	elif event.is_action_pressed("ui_cancel") and _journal.visible:
 		_close_journal()
 	elif event.is_action_pressed("ui_cancel") and _flour.visible:
@@ -939,16 +959,6 @@ func _setup_mail() -> void:
 	$Game/Scene.add_child(_notice)
 	if session.saves and not session.blocked:
 		_notice.announce(session.saves.offline_gain)
-	_cap.name = "OfflineCap"
-	_cap.add_theme_font_size_override("font_size", 12)
-	_cap.add_theme_color_override("font_color", Palette.LILAC)
-	_cap.mouse_filter = MOUSE_FILTER_IGNORE
-	$Game/Header/Rate.add_child(_cap)
-	_cap.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
-	_cap.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_cap.grow_vertical = Control.GROW_DIRECTION_END
-	_cap.offset_top = -1
-	_cap.offset_bottom = 15
 
 
 func _open_journal() -> void:

@@ -25,6 +25,7 @@ func _spoon_and_timer() -> bool:
 	if state.echo != "kitchen" or state.fear != 0 or not _label("Rate").contains("+1,5/с"):
 		printerr("Assigning a shift at zero should boost the lamp: ", _label("Rate"))
 		return false
+	await _tap("GoodsTab")
 	_game.advance(23999)
 	await _tap("Spoon")
 	if state.spoon or state.fear >= 36:
@@ -56,6 +57,7 @@ func _switch_and_resume() -> bool:
 	):
 		printerr("Expected an uninterrupted shift in English: ", _label("Line"))
 		return false
+	await _tap("EchoTab")
 	await _tap("Assign")
 	_game.advance(10000)
 	if state.echo != "" or state.echo_ms != 60000 or state.fear != 192:
@@ -75,6 +77,7 @@ func _switch_and_resume() -> bool:
 
 func _optional_bulb() -> bool:
 	await _start_shift("English")
+	await _tap("GoodsTab")
 	_game.advance(40000)
 	if _game.state.fear != 60:
 		return false
@@ -93,6 +96,7 @@ func test_shift_accepts_only_first_simultaneous_purchase(tree: SceneTree) -> boo
 
 func _two_fingers() -> bool:
 	await _start_shift("English")
+	await _tap("GoodsTab")
 	_game.advance(64000)
 	var spoon := _button("Spoon").get_global_rect().get_center()
 	var bulb := _button("Bulb").get_global_rect().get_center()
