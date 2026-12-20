@@ -20,6 +20,7 @@ func setup(panel: Control, kitchen: Kitchen, inspect: Callable, visit: Callable)
 	_reflection.size = Vector2(48, 48)
 	_reflection.confirmed.connect(inspect)
 	kitchen.add_child(_reflection)
+	exclude_simultaneous_presses_with(_reflection)
 
 
 func _position() -> void:

@@ -42,6 +42,8 @@ func _ready() -> void:
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_notice)
 	_buy = Palette.action(self, "Unlock", "", unlocked.emit, Palette.GOLD)
+	for door: ActionButton in _rooms.values():
+		_buy.exclude_simultaneous_presses_with(door)
 
 
 func _layout() -> void:

@@ -158,3 +158,54 @@ func _two_fingers() -> bool:
 	_touch(flash, false, false, 1)
 	_touch(gate, false)
 	return state.room == "workshop" and state.workshop_unlocked and state.fear == 1
+
+
+func test_held_reflection_blocks_second_finger_at_price_threshold(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _held_reflection)
+
+
+func _held_reflection() -> bool:
+	for locale in ["ru", "en"]:
+		var state := GameState.new()
+		state.stage = GameState.AUTOMATED
+		state.solved = true
+		state.add_fear(119)
+		_game.state = state
+		_game.set_language(locale)
+		await _viewport.get_tree().process_frame
+		await _tap("Reflection")
+		var gate := _button("GoUp")
+		if not gate.is_visible_in_tree() or not gate.disabled:
+			return false
+		if not await _try_second_contact(gate):
+			printerr("Failed to protect the workshop purchase: ", locale, " ", state.snapshot())
+			return false
+		if gate.is_visible_in_tree():
+			printerr("The first touch did not close the window offer")
+			return false
+		await _tap("Reflection")
+		if not gate.is_visible_in_tree() or gate.disabled:
+			return false
+		await _tap("GoUp")
+		if not state.workshop_unlocked or state.room != "workshop" or state.fear != 0:
+			return false
+	return true
+
+
+func _try_second_contact(gate: Button) -> bool:
+	var window := _button("Reflection") as ActionButton
+	var first := window.get_global_rect().get_center()
+	_touch(first, true)
+	if not window.is_held():
+		return false
+	_game.advance(1000)
+	await _viewport.get_tree().process_frame
+	var state := _game.state
+	if state.fear != 120 or not gate.is_visible_in_tree() or gate.disabled:
+		return false
+	var second := gate.get_global_rect().get_center()
+	_touch(second, true, false, 1)
+	_touch(second, false, false, 1)
+	_touch(first, false)
+	await _viewport.get_tree().process_frame
+	return not state.workshop_unlocked and state.room == "kitchen" and state.fear == 120

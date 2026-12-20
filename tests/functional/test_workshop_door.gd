@@ -9,6 +9,58 @@ func test_door_does_not_buy_when_price_is_reached(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _unlock)
 
 
+func test_second_finger_cannot_buy_while_knocking(tree: SceneTree) -> bool:
+	for language in ["ru", "en"]:
+		if not await _at_all_sizes(tree, _two_fingers.bind(language)):
+			printerr("Simultaneous door and unlock touches failed in ", language)
+			return false
+	return true
+
+
+func _two_fingers(language: String) -> bool:
+	if not await _visit(language):
+		return false
+	var state := _game.state
+	_game.advance(120000)
+	await _game.get_tree().process_frame
+	var door := _button("WorkshopDoor") as ActionButton
+	var buy := _button("Unlock")
+	if state.fear != 120 or buy.disabled or not _targets_fit():
+		return false
+	var knock := door.get_global_rect().get_center()
+	var purchase := buy.get_global_rect().get_center()
+	_touch(knock, true)
+	if not door.is_held():
+		return false
+	_touch(purchase, true, false, 1)
+	_touch(purchase, false, false, 1)
+	var untouched := state.fear == 120 and not state.workshop_unlocked and _game.house.visible
+	_touch(knock, false)
+	await _game.get_tree().process_frame
+	if not untouched or state.fear != 120 or state.workshop_unlocked or state.room != "kitchen":
+		printerr("Second finger bought the workshop: ", state.snapshot())
+		return false
+	if (
+		not buy.is_visible_in_tree()
+		or buy.disabled
+		or _label("DoorNotice") != _game.tr("house.reply")
+	):
+		return false
+	return _buy_with_second_touch(purchase)
+
+
+func _buy_with_second_touch(purchase: Vector2) -> bool:
+	var state := _game.state
+	var kitchen := _button("KitchenDoor").get_global_rect().get_center()
+	_touch(purchase, true)
+	_touch(kitchen, true, false, 1)
+	_touch(kitchen, false, false, 1)
+	if not _game.house.visible or state.fear != 120:
+		return false
+	_touch(purchase, false)
+	return state.workshop_unlocked and state.room == "workshop" and state.fear == 0
+
+
 func _visit(language: String) -> bool:
 	_game.options.large = true
 	_game.options.reduced = true

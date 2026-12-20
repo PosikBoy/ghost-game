@@ -16,6 +16,16 @@ func is_held() -> bool:
 	return _pointer != NONE
 
 
+func exclude_simultaneous_presses_with(other: ActionButton) -> void:
+	started.connect(other._cancel_competing_press.bind(self))
+	other.started.connect(_cancel_competing_press.bind(other))
+
+
+func _cancel_competing_press(other: ActionButton) -> void:
+	if is_held():
+		other.cancel()
+
+
 func cancel() -> void:
 	if _pointer != NONE:
 		_pointer = NONE
