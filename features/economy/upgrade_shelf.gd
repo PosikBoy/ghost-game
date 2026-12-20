@@ -2,73 +2,119 @@ class_name UpgradeShelf
 extends HBoxContainer
 
 signal selected(id: String)
+signal preview_changed
 
-var _spoon: ActionButton
-var _bulb: ActionButton
+const COMMENT_MS := 3000
+
+var blocked := false
+var _state: GameState
+var _spoon: ShelfItem
+var _bulb: ShelfItem
+var _held: ShelfItem
+var _goal: ShelfItem
+var _comment_left := 0
+var _inspect_only := false
 
 
 func _ready() -> void:
-	_spoon = _item("QuickSpoon", "spoon")
-	_bulb = _item("QuickBulb", "bulb")
+	_spoon = _item("QuickSpoon")
+	_bulb = _item("QuickBulb")
 
 
-func _item(id: String, product: String) -> ActionButton:
-	var item := Palette.action(self, id, "", selected.emit.bind(product), Palette.MINT)
-	item.custom_minimum_size.y = 62
-	item.draw.connect(_icon.bind(item))
+func _item(id: String) -> ShelfItem:
+	var item := ShelfItem.new()
+	item.name = id
+	item.started.connect(_begin.bind(item))
+	item.ended.connect(_end.bind(item))
+	item.confirmed.connect(_confirm.bind(item))
+	add_child(item)
 	return item
 
 
 func present(state: GameState, large: bool) -> void:
-	var factor := 1.5 if state.echo == "kitchen" else 1.0
-	_offer(
-		_spoon,
-		state,
-		state.spoon,
-		state.balance.spoon_cost,
-		state.balance.spoon_per_second * factor,
-		large
-	)
-	_offer(
-		_bulb,
-		state,
-		state.bulb,
-		state.balance.bulb_cost,
-		state.balance.bulb_per_second * factor,
-		large
-	)
-
-
-func _offer(
-	item: ActionButton, state: GameState, owned: bool, price: int, gain: float, large: bool
-) -> void:
-	var title := tr("upgrade.spoon" if item == _spoon else "upgrade.bulb")
-	var cost := "✓" if owned else str(price)
-	item.disabled = owned or state.fear < price
-	item.text = "%s\n     %s  ·  %s" % [title, cost, GameText.rate(gain)]
-	var font := item.get_theme_font("font")
-	var pt := 19 if large else 16
-	while (
-		pt > 14
-		and (
-			font.get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_CENTER, -1, pt).x
-			> (maxf(size.x, 300) - 10) / 2 - 12
+	if _state != state:
+		_state = state
+		_goal = null
+		_comment_left = 0
+		if _held:
+			_held.cancel()
+	if (_goal == _spoon and state.spoon) or (_goal == _bulb and state.bulb):
+		_goal = null
+		_comment_left = 0
+	for item: ShelfItem in [_spoon, _bulb]:
+		item.present(
+			tr("upgrade.spoon" if item == _spoon else "upgrade.bulb"),
+			_cost(item),
+			_gain(item),
+			state.spoon if item == _spoon else state.bulb,
+			state.fear,
+			large,
+			_goal == item
 		)
-	):
-		pt -= 1
-	item.add_theme_font_size_override("font_size", pt)
-	item.queue_redraw()
 
 
-func _icon(item: ActionButton) -> void:
-	var p := Vector2(23, item.size.y / 2 + 11)
-	var ink := Palette.GOLD if item.disabled else Palette.NIGHT
-	if item == _spoon:
-		for i in 6:
-			item.draw_rect(Rect2(p + Vector2(1 - 2 * i, 2 * i), Vector2(4, 4)), ink)
-		item.draw_rect(Rect2(p + Vector2(-1, -8), Vector2(11, 10)), ink)
-		item.draw_rect(Rect2(p + Vector2(2, -10), Vector2(6, 14)), ink)
+func _cost(item: ShelfItem) -> int:
+	return _state.balance.spoon_cost if item == _spoon else _state.balance.bulb_cost
+
+
+func _gain(item: ShelfItem) -> float:
+	var balance := _state.balance
+	var base := balance.spoon_per_second if item == _spoon else balance.bulb_per_second
+	return base * (1.5 if _state.echo == "kitchen" else 1.0)
+
+
+func busy() -> bool:
+	return _held != null
+
+
+func _begin(item: ShelfItem) -> void:
+	if blocked or busy() or not is_visible_in_tree():
+		item.cancel()
+		return
+	_held = item
+	_comment_left = 0
+	# Automatic earnings during a preview must never turn it into a purchase.
+	_inspect_only = _state.fear < _cost(item)
+	preview_changed.emit()
+
+
+func _end(item: ShelfItem) -> void:
+	if item == _held:
+		_held = null
+		preview_changed.emit()
+
+
+func _confirm(item: ShelfItem) -> void:
+	# ActionButton emits ended before confirmed, including when both occur in one frame.
+	if blocked or busy() or not is_visible_in_tree() or item.disabled:
+		return
+	if _inspect_only:
+		_goal = item
+		_comment_left = COMMENT_MS
+		preview_changed.emit()
 	else:
-		item.draw_rect(Rect2(p + Vector2(-7, -8), Vector2(14, 11)), ink)
-		item.draw_rect(Rect2(p + Vector2(-4, -11), Vector2(8, 18)), ink)
-		item.draw_rect(Rect2(p + Vector2(-3, 9), Vector2(6, 3)), ink)
+		selected.emit("spoon" if item == _spoon else "bulb")
+
+
+func dismiss() -> void:
+	if _comment_left > 0:
+		_comment_left = 0
+		preview_changed.emit()
+
+
+func advance(ms: int) -> void:
+	if _comment_left > 0:
+		if ms >= _comment_left:
+			dismiss()
+		else:
+			_comment_left -= ms
+
+
+func preview() -> String:
+	if _held and not _inspect_only:
+		var remaining := floori(_state.fear) - _cost(_held)
+		return tr("shelf.preview") % [remaining, GameText.rate(_state.income() + _gain(_held))]
+	if _held or _comment_left > 0:
+		var item := _held if _held else _goal
+		return tr("shelf.spoon" if item == _spoon else "shelf.bulb")
+	return ""
