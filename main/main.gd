@@ -8,7 +8,8 @@ var profile := "user://progress" if DisplayServer.get_name() != "headless" else 
 var options: Preferences
 var session := Profile.new()
 var _clock := session.clock
-var _speech_until := 0
+var _intro := FirstShift.new()
+var _greeting_ms := 0
 var _collapsed := false
 var _settings_panel := SettingsPanel.new()
 var _debug: DebugPanel
@@ -193,10 +194,8 @@ func _press(button: ActionButton) -> void:
 	if state.press():
 		if radiator:
 			_play(PackedStringArray(["knock"]))
-		if state.stage == 1:
-			_speech_until = state.elapsed_ms + 2500
-		elif state.stage == 2 and state.elapsed_ms < _speech_until:
-			_speech_until = 0
+		_intro.on_flash(state)
+		_collapsed = false
 	refresh()
 
 
@@ -254,6 +253,7 @@ func _buy_upgrade(id: String) -> void:
 
 func _purchase() -> void:
 	if _owner == null and state.buy_lamp():
+		_intro.on_purchase()
 		_earnings.clear()
 		session.save(state, _now())
 		_light_until = state.elapsed_ms + 400
@@ -320,7 +320,7 @@ func _notification(what: int) -> void:
 			_clock.pause(_now())
 			session.save(state, _now())
 		NOTIFICATION_APPLICATION_RESUMED:
-			advance(_clock.resume(_now()))
+			advance(_clock.resume(_now()), false)
 			session.save(state, _now())
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			session.save(state, _now())
@@ -344,16 +344,23 @@ func _process(delta: float) -> void:
 	advance(_clock.tick(delta))
 
 
-func advance(ms: int) -> void:
+func advance(ms: int, active := true) -> void:
 	if ms <= 0:
 		return
 	var previous := state.fear
-	var talking := state.elapsed_ms < _speech_until
+	var prior := _intro.dialogue(state.stage)
+	var nudge := _intro.nudge
+	var greeting := _greeting_ms >= 900
+	if active and game.visible and not house.visible and state.room == "kitchen":
+		_greeting_ms += ms
+		_intro.advance(ms, state, _owner != null)
 	state.advance(ms)
 	session.advance(state, ms, _now())
 	_render()
 	if (
-		talking != (state.elapsed_ms < _speech_until)
+		prior != _intro.dialogue(state.stage)
+		or nudge != _intro.nudge
+		or greeting != (_greeting_ms >= 900)
 		or floori(previous) != floori(state.fear)
 		or (_shift.visible and state.elapsed_ms % 1000 < ms)
 	):
@@ -496,11 +503,11 @@ func _present_first(automatic: bool) -> void:
 	hint.hide()
 	_flash.text = tr("game.flash") + "   +1"
 	_flash.add_theme_font_size_override("font_size", 22)
-	_read.text = "…" if _collapsed or state.stage == 0 else "×"
+	_read.text = "…" if _collapsed or (state.stage == 0 and _greeting_ms < 900) else "×"
 	_buy.present(state)
 	if speech.get_parent() == game:
 		speech.reparent($Game/Scene, false)
-	speech.visible = state.stage != 0 and not _collapsed
+	speech.visible = (state.stage != 0 or _greeting_ms >= 900) and not _collapsed
 	line.custom_minimum_size.y = 0
 	speech.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
 	speech.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -516,13 +523,9 @@ func _draw_switch() -> void:
 
 
 func _toggle_speech() -> void:
-	if state.stage == 0:
-		_collapsed = false
-		speech.visible = not speech.visible
-		_read.text = "×" if speech.visible else "…"
-	else:
-		_collapsed = not _collapsed
-		refresh()
+	_collapsed = speech.visible
+	_greeting_ms = maxi(900, _greeting_ms)
+	refresh()
 
 
 func _present_dialogue(upstairs: bool, solved: bool) -> void:
@@ -548,12 +551,7 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		hint.text = tr("radio.diagram")
 	else:
 		line.text = tr(
-			[
-				"game.idle_line",
-				"game.first_line",
-				"game.first_line" if state.elapsed_ms < _speech_until else "game.second_line",
-				"game.auto_line"
-			][state.stage]
+			_intro.nudge if not _intro.nudge.is_empty() else _intro.dialogue(state.stage)
 		)
 		hint.text = tr("game.auto_hint" if state.stage == 3 else "game.hold_hint")
 
@@ -648,7 +646,8 @@ func debug_command(action: String, value: String) -> void:
 			"time":
 				state.advance(value.to_int())
 	_light_until = 0
-	_speech_until = 0
+	_intro = FirstShift.new()
+	_greeting_ms = 0
 	_knock.hide()
 	_shift.hide()
 	house.hide()

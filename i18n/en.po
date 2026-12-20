@@ -23,10 +23,10 @@ msgid "game.second_line"
 msgstr "I knew it! Sit down. I poured you a cup too."
 
 msgid "game.idle_line"
-msgstr "Tea’s getting cold. I’m still waiting for a sign."
+msgstr "A ghost! Come in. I’ll open the door to be polite."
 
 msgid "game.auto_line"
-msgstr "Hear that knock upstairs? Give them a light, then knock."
+msgstr "It blinks on its own! Hear that knock upstairs? Want to reply?"
 
 msgid "game.solved_line"
 msgstr "Connected! But we only have five floors…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "I removed the volume knob. It still whispers."
 
 msgid "game.hold_hint"
-msgstr "Tap or hold the lamp"
+msgstr "Hold the lamp to keep blinking"
 
 msgid "game.auto_hint"
 msgstr "The lamp blinks on its own"
@@ -320,3 +320,12 @@ msgstr "Tapping Spoon"
 
 msgid "upgrade.bulb"
 msgstr "Second Light"
+
+msgid "game.lamp_nudge"
+msgstr "Tap the lamp. I’ll pretend to be scared."
+
+msgid "game.extra_line"
+msgstr "Well, well. The boss works too!"
+
+msgid "knock.request"
+msgstr "Hear that knock upstairs? Give them a light, then knock."

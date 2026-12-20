@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_request")
 answer = PackedStringArray("light", "knock")
-prompt = "game.auto_line"
+prompt = "knock.request"
 reverse_error = "knock.reverse"
 double_error = "knock.double"
 clue = "knock.clue"

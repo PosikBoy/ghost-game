@@ -23,10 +23,10 @@ msgid "game.second_line"
 msgstr "Так и знала! Садись. Подвинула тебе чашку."
 
 msgid "game.idle_line"
-msgstr "Чай остывает. А я всё жду, когда ты подашь знак."
+msgstr "Привидение? Заходи. Дверь я для приличия открою."
 
 msgid "game.auto_line"
-msgstr "Слышишь? Сверху стучат. Сначала дай свет, потом стукни."
+msgstr "Лампа сама мигает! Сверху стучат. Ответишь?"
 
 msgid "game.solved_line"
 msgstr "Связь есть! А дом-то у нас пятиэтажный…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "Снял ручку громкости. А оно всё шепчет."
 
 msgid "game.hold_hint"
-msgstr "Жми на лампу или держи"
+msgstr "Зажми лампу для серии"
 
 msgid "game.auto_hint"
 msgstr "Лампа мигает сама"
@@ -321,3 +321,12 @@ msgstr "Ложка"
 
 msgid "upgrade.bulb"
 msgstr "Второй свет"
+
+msgid "game.lamp_nudge"
+msgstr "Тронь лампу. Я сделаю вид, что испугалась."
+
+msgid "game.extra_line"
+msgstr "Ого. Начальство тоже работает!"
+
+msgid "knock.request"
+msgstr "Слышишь? Сверху стучат. Сначала дай свет, потом стукни."
