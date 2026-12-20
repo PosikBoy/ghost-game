@@ -5,6 +5,75 @@ func test_delivery_during_both_replies_and_rereading(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _during_reply)
 
 
+func test_held_letter_keeps_the_other_unread(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _two_unread.bind("NinaLetter"))
+
+
+func test_held_back_closes_journal_without_reading(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _two_unread.bind("JournalBack"))
+
+
+func _two_unread(first: String) -> bool:
+	for locale in ["ru", "en"]:
+		var state := GameState.new()
+		state.stage = GameState.AUTOMATED
+		state.solved = true
+		state.workshop_unlocked = true
+		state.radio_solved = true
+		for room in ["kitchen", "workshop"]:
+			state.assign_echo(room)
+			state.advance(state.balance.letter_delay_ms)
+		_game.state = state
+		_game.options.large = true
+		_game.set_language(locale)
+		await _viewport.get_tree().process_frame
+		await _tap("Journal")
+		if not await _competing_letters(first):
+			printerr(first, " ", locale, " ", state.snapshot())
+			return false
+		var nina_read := first == "NinaLetter"
+		await _tap("JournalIndex" if nina_read else "Journal")
+		var point := _button("NinaLetter").get_global_rect().get_center()
+		var swipe := Vector2(24, 0)
+		_touch(point, true)
+		_drag(point + swipe, swipe)
+		_touch(point + swipe, false)
+		if state.letter_read != nina_read or not _button("SemyonLetter").is_visible_in_tree():
+			return false
+		await _tap("SemyonLetter")
+		if not state.radio_letter_read or _label("LetterBody") != tr("journal.radio_letter"):
+			return false
+		await _tap("JournalBack")
+		if not _button("Journal").is_visible_in_tree() or state.letter_read != nina_read:
+			return false
+	return true
+
+
+func _competing_letters(first: String) -> bool:
+	var state := _game.state
+	if not state.letter or not state.radio_letter or state.letter_read or state.radio_letter_read:
+		return false
+	var held := _button(first).get_global_rect().get_center()
+	var letter := _button("SemyonLetter")
+	var second := letter.get_global_rect().get_center()
+	_touch(held, true)
+	_touch(second, true, false, 1)
+	_touch(second, false, false, 1)
+	if state.letter_read or state.radio_letter_read or not letter.is_visible_in_tree():
+		return false
+	_touch(held, false)
+	await _viewport.get_tree().process_frame
+	if state.radio_letter_read:
+		return false
+	if first == "JournalBack":
+		return not state.letter_read and _button("Journal").is_visible_in_tree()
+	return (
+		state.letter_read
+		and _button("JournalIndex").is_visible_in_tree()
+		and _label("LetterBody") == tr("game.letter_line")
+	)
+
+
 func _during_reply() -> bool:
 	var state := _game.state
 	_game.options.large = true

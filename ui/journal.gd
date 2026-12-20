@@ -74,14 +74,6 @@ func _ready() -> void:
 	_request = Palette.action(_index, "Rewire", "rewire.join", _open_rewire, Palette.GOLD)
 	_board = Palette.action(_index, "Switchboard", "journal.switch", _open_board, Palette.MINT)
 	_album = Palette.action(_index, "Album", "album.title", _open_album, Palette.MINT)
-	for other: ActionButton in [_bells, _alarm, _board, _album]:
-		_request.exclude_simultaneous_presses_with(other)
-	_album.exclude_simultaneous_presses_with(_board)
-	_album.exclude_simultaneous_presses_with(_alarm)
-	_album.exclude_simultaneous_presses_with(_bells)
-	_bells.exclude_simultaneous_presses_with(_alarm)
-	_board.exclude_simultaneous_presses_with(_alarm)
-	_board.exclude_simultaneous_presses_with(_bells)
 	var logbook := PanelContainer.new()
 	_index.add_child(logbook)
 	_paper(logbook, _clues)
@@ -98,6 +90,7 @@ func _ready() -> void:
 	_body.add_theme_constant_override("line_spacing", 4)
 	_contents = Palette.action(self, "JournalIndex", "journal.index", index_page)
 	_back = Palette.action(self, "JournalBack", "", closed.emit, Palette.GOLD)
+	ActionButton.limit_panel_to_one_press(self)
 	index_page()
 
 
