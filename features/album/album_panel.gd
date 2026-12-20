@@ -61,6 +61,7 @@ func _ready() -> void:
 	_install = Palette.action(nav, "AlbumInstall", "album.pair.install", _apply_ring, Palette.MINT)
 	_reset = Palette.action(nav, "AlbumReset", "album.pair.reset", _restore_ring)
 	ActionButton.limit_panel_to_one_press(self)
+	add_child(PanelTouchGuard.new())
 
 
 func _build_index() -> void:

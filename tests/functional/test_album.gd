@@ -17,6 +17,10 @@ func test_install_keeps_order_despite_second_finger_swap(tree: SceneTree) -> boo
 	return await _at_all_sizes(tree, _both_languages.bind(_install_before_swap))
 
 
+func test_dragged_album_back_blocks_install_and_reset(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _both_languages.bind(_drag_before_ring_change))
+
+
 func _both_languages(scenario: Callable) -> bool:
 	for locale in ["ru", "en"]:
 		_game.state = GameState.new()
@@ -72,6 +76,40 @@ func _install_before_swap() -> bool:
 	await _tap("AlbumSwap")
 	await _tap("AlbumInstall")
 	return album.installed() == PackedStringArray(["tea", "cord"])
+
+
+func _drag_before_ring_change() -> bool:
+	var album := _game.state.album
+	await _tap("AlbumInstall")
+	await _tap("AlbumPair")
+	await _tap("AlbumSwap")
+	var draft := tr("album.short.tea") + " → " + tr("album.short.cord")
+	for action in ["AlbumInstall", "AlbumReset"]:
+		var back := _button("AlbumBack") as ActionButton
+		var origin := back.get_global_rect().get_center()
+		var delta := Vector2.UP * 24
+		var other := _button(action).get_global_rect().get_center()
+		_touch(origin, true)
+		if not back.is_held():
+			return false
+		_drag(origin + delta, delta)
+		_touch(other, true, false, 1)
+		_touch(other, false, false, 1)
+		_touch(origin + delta, false)
+		await _viewport.get_tree().process_frame
+		if (
+			album.installed() != PackedStringArray(["cord", "tea"])
+			or not back.is_visible_in_tree()
+			or _label("AlbumPreview") != draft
+		):
+			printerr("AlbumBack + ", action)
+			return false
+	await _tap("AlbumInstall")
+	if album.installed() != PackedStringArray(["tea", "cord"]):
+		return false
+	await _tap("AlbumPair")
+	await _tap("AlbumReset")
+	return album.installed().is_empty() and _button("AlbumPair").is_visible_in_tree()
 
 
 func _after_tea(state: GameState, kitchen: bool) -> void:
