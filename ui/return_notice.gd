@@ -1,6 +1,7 @@
 class_name ReturnNotice
 extends Label
 
+var _trail_visible := false
 var _reward := 0.0
 var _remaining := 0
 
@@ -16,6 +17,24 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hide()
+
+
+func set_trail_visible(active: bool) -> void:
+	if _trail_visible == active:
+		return
+	_trail_visible = active
+	var style := Palette.box(Palette.NIGHT, 9, 6)
+	if active:
+		# Keep the wall handprint on the left and the lampshade below the banner.
+		style.content_margin_top = 1
+		style.content_margin_bottom = 1
+	add_theme_stylebox_override("normal", style)
+	grow_vertical = Control.GROW_DIRECTION_END if active else Control.GROW_DIRECTION_BEGIN
+	var preset := Control.PRESET_TOP_WIDE if active else Control.PRESET_BOTTOM_WIDE
+	set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE)
+	if active:
+		offset_left = 32
+		position.y = -4
 
 
 func announce(earned: float) -> void:

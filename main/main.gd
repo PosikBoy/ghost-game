@@ -653,6 +653,7 @@ func _present_flour() -> void:
 	var enabled := options.flour and state.room == "kitchen" and state.stage == GameState.AUTOMATED
 	_flour_art.visible = enabled and not _knock.visible and not _shift.visible
 	var trail := state.flour
+	_notice.set_trail_visible(_flour_art.visible and not trail.place.is_empty())
 	_sieve.visible = _flour_art.visible and not _flour.visible and trail.biscuit.is_empty()
 	_biscuit.visible = (
 		_flour_art.visible
