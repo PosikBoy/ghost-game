@@ -10,6 +10,13 @@ func _exercise() -> bool:
 	await _tap("Settings")
 	if TranslationServer.get_locale() != "en" or not _button("System").text.contains("English"):
 		return false
+	var point := _button("Reduced").get_global_rect().get_center()
+	_touch(point, true)
+	_game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_touch(point, false)
+	if _game.options.reduced:
+		return false
 	for id in ["Russian", "English"]:
 		await _tap(id)
 		var large := false

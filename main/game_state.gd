@@ -30,6 +30,7 @@ const AUTOMATED := 3
 
 var nina := KnockRules.new(preload("res://rooms/kitchen/connection_check.tres"))
 var semyon := KnockRules.new(preload("res://rooms/workshop/wake_radio.tres"))
+var _extra_fields: Dictionary = {}
 var _units: int = 0
 var _held: bool = false
 var _cooldown_ms: int = 0
@@ -165,6 +166,10 @@ func open_room(id: String) -> bool:
 
 
 func snapshot() -> Dictionary:
+	return _known_fields().merged(_extra_fields.duplicate(true))
+
+
+func _known_fields() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"fear": fear,
@@ -206,6 +211,11 @@ func restore(data: Dictionary) -> bool:
 	elapsed_ms = int(data["elapsed_ms"])
 	echo_ms = mini(int(data["echo_ms"]), balance.letter_delay_ms)
 	_cooldown_ms = mini(int(data["cooldown_ms"]), balance.impulse_interval_ms)
+	# Retain optional fields from other builds. SaveGame owns the timestamp.
+	_extra_fields = data.duplicate(true)
+	_extra_fields.erase("saved_at_ms")
+	for key in _known_fields():
+		_extra_fields.erase(key)
 	return true
 
 
@@ -222,11 +232,10 @@ func _valid_snapshot(data: Dictionary) -> bool:
 		if typeof(data.get(key)) != TYPE_BOOL:
 			return false
 	for key in ["spoon", "bulb"]:
-		# The standalone kitchen (v2) always stored both purchases.
-		if data["version"] == 2 and not data.has(key):
-			return false
+		# Only the earliest kitchen saves predate both upgrades.
 		if (
-			typeof(data.get(key, false)) != TYPE_BOOL
+			(data["version"] != 1 and not data.has(key))
+			or typeof(data.get(key, false)) != TYPE_BOOL
 			or (data.get(key, false) and data["stage"] != AUTOMATED)
 		):
 			return false

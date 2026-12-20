@@ -147,3 +147,32 @@ func test_broken_save_is_rejected_atomically(_tree: SceneTree) -> bool:
 func _load_state(id: String) -> GameState:
 	var source := load(STATES + id + ".tres") as GameState
 	return source.duplicate(true) as GameState
+
+
+func test_migration_keeps_additional_data_and_requires_upgrade_flags_in_v2(
+	_tree: SceneTree
+) -> bool:
+	var original := _load_state("lamp_automated").snapshot()
+	var data := original.duplicate()
+	data.erase("spoon")
+	data["version"] = 2
+	var state := GameState.new()
+	if state.restore(data):
+		return false
+	data["version"] = 1
+	data["bulb"] = true
+	data["draft"] = ["lamp"]
+	data["saved_at_ms"] = 5000
+	if not state.restore(data) or not state.bulb or state.spoon:
+		return false
+	data["draft"].clear()
+	var updated := state.snapshot()
+	return (
+		not updated.has("saved_at_ms")
+		and updated["draft"] == ["lamp"]
+		and updated["version"] == GameState.SAVE_VERSION
+		and data["version"] == 1
+		and not data.has("spoon")
+		and state.restore(original)
+		and state.snapshot() == original
+	)
