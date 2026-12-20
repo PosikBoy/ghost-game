@@ -198,7 +198,13 @@ func _debug_session() -> bool:
 		return false
 	_game.debug_command("room", "kitchen")
 	_game.debug_command("time", "900000")
-	if _game.state.room != "kitchen" or not _game.state.letter or not _shows("game.letter_line"):
+	if (
+		_game.state.room != "kitchen"
+		or not _game.state.letter
+		or _shows("game.letter_line")
+		or _game.state.letter_read
+		or not _button("Journal").visible
+	):
 		return false
 	_game.debug_command("reset", "")
 	if _game.state.stage != 0 or _game.state.fear != 0 or _game.state.letter:

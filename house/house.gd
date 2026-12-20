@@ -112,6 +112,16 @@ func present(state: GameState) -> void:
 		item.text = tr("game." + room)
 		if active:
 			item.text = "◆ " + item.text
+		var unread := (
+			(state.letter and not state.letter_read)
+			if room == "kitchen"
+			else (state.radio_letter and not state.radio_letter_read)
+		)
+		if unread:
+			item.text += "  •"
+		item.add_theme_font_size_override(
+			"font_size", 16 if size.x <= 300 else get_theme_default_font_size()
+		)
 		Palette.button(item, Palette.MINT if active else Palette.PAPER, Palette.PLUM)
 	_buy.visible = not state.workshop_unlocked
 	var price := state.balance.workshop_cost

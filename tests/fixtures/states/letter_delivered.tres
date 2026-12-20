@@ -8,6 +8,7 @@ stage = 3
 solved = true
 echo = "kitchen"
 letter = true
+letter_at_ms = 906000
 elapsed_ms = 906000
 echo_ms = 900000
 fear = 1350.0

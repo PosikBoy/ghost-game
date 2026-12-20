@@ -411,3 +411,48 @@ msgstr "Не удалось сохранить настройки."
 
 msgid "radio.free"
 msgstr "Приём бесплатный"
+
+msgid "return.both"
+msgstr "Нина\nСемён"
+
+msgid "return.earned"
+msgstr "Дом заработал %s страха"
+
+msgid "return.cap"
+msgstr "Вне игры 8 ч"
+
+msgid "journal.title"
+msgstr "Журнал"
+
+msgid "journal.index"
+msgstr "Все записи"
+
+msgid "journal.nina"
+msgstr "От Нины"
+
+msgid "journal.semyon"
+msgstr "От Семёна"
+
+msgid "journal.new"
+msgstr "Новое"
+
+msgid "journal.read"
+msgstr "Прочитано"
+
+msgid "journal.echo"
+msgstr "Эхо · %s"
+
+msgid "journal.wait"
+msgstr "Пока нет письма"
+
+msgid "journal.empty"
+msgstr "Здесь останутся улики. Попробуй ответить Нине."
+
+msgid "journal.radio_letter"
+msgstr "Поймал женский голос. Просит позвать деда. Я сказал, тут одни покойники. Она сказала, что в курсе."
+
+msgid "journal.back_nina"
+msgstr "К ответу Нине"
+
+msgid "journal.back_semyon"
+msgstr "К ответу Семёну"
