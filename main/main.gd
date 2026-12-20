@@ -116,6 +116,7 @@ func _ready() -> void:
 	_shift.selected.connect(_buy_upgrade)
 	panel.add_child(_upgrades)
 	_upgrades.selected.connect(_buy_upgrade)
+	_upgrades.preview_changed.connect(refresh)
 	_shift.closed.connect(shift.bind(false))
 	var actions := HBoxContainer.new()
 	panel.add_child(actions)
@@ -205,6 +206,7 @@ func _bind_hold(button: ActionButton) -> void:
 func _release(button: ActionButton) -> void:
 	if _owner == button:
 		state.release()
+		_upgrades.blocked = false
 		_owner = null
 
 
@@ -213,8 +215,9 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner != null:
+	if _owner != null or _upgrades.busy():
 		return
+	_upgrades.blocked = true
 	_owner = button
 	if state.press():
 		if radiator:
@@ -362,6 +365,8 @@ func _present_warning() -> void:
 func _cancel() -> void:
 	_earnings.clear()
 	state.release()
+	_upgrades.blocked = false
+	_upgrades.dismiss()
 	_owner = null
 	for button: Node in find_children("*", "", true, false):
 		if button is ActionButton:
@@ -423,6 +428,7 @@ func advance(ms: int, active := true) -> void:
 	var greeting := _greeting_ms >= 900
 	if active and _focused and game.visible and not house.visible and state.room == "kitchen":
 		_greeting_ms += ms
+		_upgrades.advance(ms)
 		_intro.advance(ms, state, _owner != null)
 	state.advance(ms)
 	session.advance(state, ms, _now())
@@ -605,6 +611,7 @@ func _toggle_speech() -> void:
 
 func _present_dialogue(upstairs: bool, solved: bool) -> void:
 	var rules := _knock.rules
+	var preview := _upgrades.preview() if _upgrades.visible else ""
 	if _knock.visible:
 		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
 		if _pipe_invite and rules.draft.is_empty():
@@ -612,6 +619,8 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		hint.text = _knock.describe()
 	elif _shift.visible:
 		_present_shift(upstairs)
+	elif not preview.is_empty():
+		line.text = preview
 	elif session.original and state.letter and not upstairs:
 		line.text = tr("game.letter_line")
 	elif solved:

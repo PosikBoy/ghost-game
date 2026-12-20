@@ -318,6 +318,18 @@ msgstr "Buy"
 msgid "game.read"
 msgstr "Nina’s line"
 
+msgid "shelf.goal"
+msgstr "Saving for"
+
+msgid "shelf.spoon"
+msgstr "Spoon taps. Cat orders earplugs."
+
+msgid "shelf.bulb"
+msgstr "Two shadows for one cup. Both take no sugar."
+
+msgid "shelf.preview"
+msgstr "Left %d · income %s"
+
 msgid "upgrade.spoon"
 msgstr "Tapping Spoon"
 

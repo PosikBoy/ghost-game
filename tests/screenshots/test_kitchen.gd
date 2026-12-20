@@ -56,11 +56,19 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 		passed = false
 	game.options.reduced = true
 	game.options.large = true
-	game.advance(34000)
+	game.advance(32000)
+	var target := game.find_child("QuickBulb", true, false) as Button
+	var target_point := target.get_global_rect().get_center()
+	_touch(viewport, target_point, true)
+	_touch(viewport, target_point, false)
+	passed = await _frame(game, viewport, "shelf_goal_" + locale) and passed
+	game.advance(2000)
 	for item in ["QuickSpoon", "QuickBulb"]:
 		var control := game.find_child(item, true, false) as Button
 		var point := control.get_global_rect().get_center()
 		_touch(viewport, point, true)
+		if item == "QuickSpoon":
+			passed = await _frame(game, viewport, "shelf_buy_" + locale) and passed
 		_touch(viewport, point, false)
 		passed = await _frame(game, viewport, item.to_lower() + "_" + locale) and passed
 		game.advance(20000)

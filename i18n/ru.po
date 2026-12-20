@@ -319,6 +319,18 @@ msgstr "Купить"
 msgid "game.read"
 msgstr "Реплика Нины"
 
+msgid "shelf.goal"
+msgstr "Коплю"
+
+msgid "shelf.spoon"
+msgstr "Ложка стучит. Кот просит беруши."
+
+msgid "shelf.bulb"
+msgstr "У чашки будет две тени. Обе без сахара."
+
+msgid "shelf.preview"
+msgstr "Останется %d · доход %s"
+
 msgid "upgrade.spoon"
 msgstr "Ложка"
 
