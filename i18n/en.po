@@ -835,3 +835,84 @@ msgstr "Send to Semyon"
 
 msgid "tea.replay"
 msgstr "Another way to tea?"
+
+msgid "bells.undo"
+msgstr "Undo"
+
+msgid "bells.title"
+msgstr "Wake me twice"
+
+msgid "bells.switch"
+msgstr "What if we switch?"
+
+msgid "bells.again"
+msgstr "Swap order"
+
+msgid "bells.goal"
+msgstr "Two knocks, two doors. Pick a row and route the signal."
+
+msgid "bells.ring"
+msgstr "Ring both"
+
+msgid "bells.indicator"
+msgstr "Indicator"
+
+msgid "bells.order.slippers"
+msgstr "Semyon first, then Nina"
+
+msgid "bells.order.lawyer"
+msgstr "Nina first, then Semyon"
+
+msgid "bells.end.slippers"
+msgstr "Semyon opens first, then Nina. Slippers slide down the stairs. The feet are running late."
+
+msgid "bells.end.lawyer"
+msgstr "Nina opens first. Semyon catches the cat by the radio. The cat demands a lawyer."
+
+msgid "bells.slippers"
+msgstr "Slippers"
+
+msgid "bells.lawyer"
+msgstr "Cat"
+
+msgid "alarm.title"
+msgstr "A Dead Man’s Alarm"
+
+msgid "alarm.witness"
+msgstr "“Radio? We left it off!” — Nina\n“Knock, then light.” — Semyon"
+
+msgid "alarm.ask"
+msgstr "A fresh mark on the dial.\nDid the radio turn itself on?"
+
+msgid "alarm.tag"
+msgstr "Relay under repair"
+
+msgid "alarm.relay"
+msgstr "Relay → nightlight"
+
+msgid "alarm.indicator"
+msgstr "Photocell → indicator"
+
+msgid "alarm.spoon"
+msgstr "Photocell →\nspoon → nightlight"
+
+msgid "alarm.break.relay"
+msgstr "The relay is broken. No knock,\nso the nightlight stays dark."
+
+msgid "alarm.break.indicator"
+msgstr "The indicator lit up.\nWhere’s the knock on the pipe?"
+
+msgid "alarm.break.spoon"
+msgstr "Dawn turned on the radio!\nA spoon tap lit the nightlight."
+
+msgid "alarm.inscription"
+msgstr "Weekdays, except eternity"
+
+msgid "alarm.hint"
+msgstr "Hint"
+
+msgid "alarm.help"
+msgstr "The bass rattles the spoon.\nA tap turns on the nightlight."
+
+msgid "alarm.close"
+msgstr "Journal"

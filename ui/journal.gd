@@ -2,6 +2,7 @@ class_name Journal
 extends VBoxContainer
 
 signal closed
+signal case_changed
 signal read_letter(room: String)
 
 const INK := Palette.PLUM
@@ -24,7 +25,10 @@ var _semyon: ActionButton
 var _contents: ActionButton
 var _back: ActionButton
 var _replay: ActionButton
-var _trial: TeaPanel
+var _bells: ActionButton
+var _alarm: ActionButton
+var _activity: VBoxContainer
+var _update_activity: Callable
 var _heading := HBoxContainer.new()
 
 
@@ -51,6 +55,9 @@ func _ready() -> void:
 	_nina = _post("NinaLetter", "kitchen")
 	_semyon = _post("SemyonLetter", "workshop")
 	_replay = Palette.action(_index, "TeaReplay", "tea.replay", _try_route, Palette.MINT)
+	_bells = Palette.action(_index, "Bells", "bells.title", _open_bells, Palette.GOLD)
+	_alarm = Palette.action(_index, "Alarm", "alarm.title", _open_alarm, Palette.GOLD)
+	_bells.exclude_simultaneous_presses_with(_alarm)
 	var logbook := PanelContainer.new()
 	_index.add_child(logbook)
 	_paper(logbook, _clues)
@@ -118,8 +125,12 @@ func present(state: GameState) -> void:
 	_replay.visible = not state.tea.destination.is_empty()
 	if _replay.visible:
 		_replay.text = tr("tea.place." + state.tea.destination) + "\n" + tr("tea.replay")
-	if _trial:
-		_trial.present(false)
+	_bells.visible = _replay.visible
+	_alarm.visible = _replay.visible
+	_bells.text = tr("bells.title" if state.doors.first.is_empty() else "bells.switch")
+	_alarm.text = ("✓  " if state.alarm.solved else "") + tr("alarm.title")
+	if _activity:
+		_update_activity.call()
 	_present_post(_nina, "journal.nina", state.letter, state.letter_read, state.letter_at_ms)
 	_present_post(
 		_semyon,
@@ -174,7 +185,7 @@ func _present_post(
 
 
 func open_letter(room: String) -> void:
-	_end_trial()
+	_end_activity()
 	if not _state:
 		return
 	var nina := room == "kitchen"
@@ -191,7 +202,7 @@ func open_letter(room: String) -> void:
 
 
 func index_page() -> void:
-	_end_trial()
+	_end_activity()
 	_room = ""
 	_page.hide()
 	_contents.hide()
@@ -200,24 +211,55 @@ func index_page() -> void:
 
 
 func _try_route() -> void:
-	if _trial or _state.tea.destination.is_empty():
+	if not _available():
 		return
-	_trial = TeaPanel.new()
-	_trial.route = _state.tea.replay()
-	_trial.closed.connect(_end_trial)
-	_trial.changed.connect(_trial.present.bind(false))
+	var trial := TeaPanel.new()
+	trial.route = _state.tea.replay()
+	trial.closed.connect(_end_activity)
+	trial.changed.connect(trial.present.bind(false))
+	_show_activity(trial, trial.present.bind(false))
+
+
+func _open_bells() -> void:
+	if not _available():
+		return
+	var panel := DoorPanel.new()
+	panel.pair = _state.doors
+	panel.closed.connect(_end_activity)
+	panel.changed.connect(case_changed.emit)
+	_show_activity(panel, panel.present)
+
+
+func _open_alarm() -> void:
+	if not _available():
+		return
+	var panel := AlarmPanel.new()
+	panel.puzzle = _state.alarm
+	panel.closed.connect(_end_activity)
+	panel.changed.connect(case_changed.emit)
+	_show_activity(panel, panel.present)
+
+
+func _available() -> bool:
+	return not _activity and _index.is_visible_in_tree() and not _state.tea.destination.is_empty()
+
+
+func _show_activity(panel: VBoxContainer, update: Callable) -> void:
+	_activity = panel
+	_update_activity = update
 	_heading.hide()
 	_scroll.hide()
 	_back.hide()
-	add_child(_trial)
-	_trial.present(false)
+	add_child(panel)
+	update.call()
 
 
-func _end_trial() -> void:
-	if _trial:
-		_trial.hide()
-		_trial.queue_free()
-		_trial = null
+func _end_activity() -> void:
+	if _activity:
+		_activity.hide()
+		_activity.queue_free()
+		_activity = null
+		_update_activity = Callable()
 		_heading.show()
 		_scroll.show()
 		_back.show()

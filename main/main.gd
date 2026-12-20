@@ -953,11 +953,11 @@ func _setup_mail() -> void:
 	$Game/Header.add_child(_mail)
 	_mail.confirmed.connect(_open_journal)
 	_journal.name = "JournalView"
-	_journal.size_flags_vertical = SIZE_EXPAND_FILL
 	_journal.hide()
 	game.add_child(_journal)
 	_journal.closed.connect(_close_journal)
 	_journal.read_letter.connect(_read_letter)
+	_journal.case_changed.connect(_night_changed.bind(true))
 	$Game/Scene.add_child(_notice)
 	if session.saves and not session.blocked:
 		_notice.announce(session.saves.offline_gain)

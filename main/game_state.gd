@@ -37,6 +37,8 @@ const AUTOMATED := 3
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var doors := DoorPair.new()
+var alarm := AlarmCase.new()
 var tea := TeaRoute.new()
 var reels := Reels.new(balance)
 var flour := FlourTrail.new()
@@ -253,6 +255,8 @@ func _known_fields() -> Dictionary:
 		"radio_letter_read": radio_letter_read,
 		"sugar_used": sugar_used,
 		"answering": answering,
+		"doors": doors.snapshot(),
+		"alarm": alarm.snapshot(),
 		"tea": tea.snapshot(),
 		"reels": reels.snapshot(),
 		"flour": flour.snapshot(),
@@ -291,6 +295,8 @@ func restore(data: Dictionary) -> bool:
 	radio_letter_read = data.get("radio_letter_read", false)
 	sugar_used = data.get("sugar_used", false)
 	answering = data.get("answering", false)
+	doors.apply_snapshot(data.get("doors", {}))
+	alarm.apply_snapshot(data.get("alarm", {}))
 	tea.apply_snapshot(data.get("tea", {}))
 	reels.apply_snapshot(data.get("reels", {}))
 	flour.apply_snapshot(data.get("flour", {}))
@@ -374,6 +380,7 @@ func _valid_return(data: Dictionary) -> bool:
 	return (
 		(automated or not data.get("answering", false))
 		and tea.valid_snapshot(data.get("tea", {}), data.get("radio_solved", false))
+		and _valid_cases(data)
 		and (not data.has("flour") or flour.valid_snapshot(data["flour"], automated))
 		and nina.valid_snapshot(data.get("nina_reply", {}), automated)
 		and semyon.valid_snapshot(data.get("semyon_reply", {}), data["workshop_unlocked"])
@@ -381,6 +388,14 @@ func _valid_return(data: Dictionary) -> bool:
 		and data["echo_ms"] + data.get("radio_ms", 0) <= data["elapsed_ms"]
 		and _valid_delivery(data, "letter", int(data["echo_ms"]))
 		and _valid_delivery(data, "radio_letter", int(data.get("radio_ms", 0)))
+	)
+
+
+func _valid_cases(data: Dictionary) -> bool:
+	var available: bool = data.get("tea", {}).get("destination", "") != ""
+	return (
+		doors.valid_snapshot(data.get("doors", {}), available)
+		and alarm.valid_snapshot(data.get("alarm", {}), available)
 	)
 
 

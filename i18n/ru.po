@@ -837,3 +837,84 @@ msgstr "Передать Семёну"
 
 msgid "tea.replay"
 msgstr "Как ещё позвать на чай?"
+
+msgid "bells.undo"
+msgstr "Убрать"
+
+msgid "bells.title"
+msgstr "Разбудите меня дважды"
+
+msgid "bells.switch"
+msgstr "А если наоборот?"
+
+msgid "bells.again"
+msgstr "Поменять"
+
+msgid "bells.goal"
+msgstr "Два стука, две двери. Выбери строку и проведи сигнал."
+
+msgid "bells.ring"
+msgstr "Позвонить"
+
+msgid "bells.indicator"
+msgstr "Индикатор"
+
+msgid "bells.order.slippers"
+msgstr "Сначала Семён, затем Нина"
+
+msgid "bells.order.lawyer"
+msgstr "Сначала Нина, затем Семён"
+
+msgid "bells.end.slippers"
+msgstr "Семён открыл первым, Нина второй. По лестнице едут тапки. Ноги отстали."
+
+msgid "bells.end.lawyer"
+msgstr "Нина открыла первой. Семён поймал кота у приёмника. Кот требует адвоката."
+
+msgid "bells.slippers"
+msgstr "Тапки"
+
+msgid "bells.lawyer"
+msgstr "Кот"
+
+msgid "alarm.title"
+msgstr "Будильник покойника"
+
+msgid "alarm.witness"
+msgstr "«Радио не трогали!» — Нина\n«Стук, потом свет» — Семён"
+
+msgid "alarm.ask"
+msgstr "На шкале свежий след.\nРадио включилось само?"
+
+msgid "alarm.tag"
+msgstr "Реле · В ремонте"
+
+msgid "alarm.relay"
+msgstr "Реле → ночник"
+
+msgid "alarm.indicator"
+msgstr "Фотоэлемент → индикатор"
+
+msgid "alarm.spoon"
+msgstr "Фотоэлемент →\nложка → ночник"
+
+msgid "alarm.break.relay"
+msgstr "Реле сломано. Нет стука,\nночник не зажёгся."
+
+msgid "alarm.break.indicator"
+msgstr "Индикатор вспыхнул.\nА где стук по трубе?"
+
+msgid "alarm.break.spoon"
+msgstr "Рассвет включил радио!\nСтук ложки зажёг ночник."
+
+msgid "alarm.inscription"
+msgstr "По будням, кроме вечности"
+
+msgid "alarm.hint"
+msgstr "Подсказка"
+
+msgid "alarm.help"
+msgstr "От басов дрожит ложка.\nСтук включает ночник."
+
+msgid "alarm.close"
+msgstr "В журнал"
