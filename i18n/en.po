@@ -100,6 +100,9 @@ msgstr "Automatic"
 msgid "game.option_close"
 msgstr "Done"
 
+msgid "pipe.invite"
+msgstr "No musical talent required."
+
 msgid "knock.reverse"
 msgstr "Knock first, then check who’s there? Bold choice."
 

@@ -5,6 +5,7 @@ extends Control
 const CENTER := Vector2(80, 68)
 const SHADE := Vector2(80, 39)
 const RADIATOR := Vector2(134, 82)
+const MARKS := Vector2i(149, 32)
 const OUTGOING_MS := [0, 400]
 const INCOMING_MS := [1200, 1600, 2000]
 const TRAVEL_MS := 600
@@ -118,12 +119,13 @@ func lamp_size() -> Vector2:
 	return (Vector2(54, 52) * _zoom()).max(Vector2(48, 48))
 
 
-func mark_center(row := 44.5) -> Vector2:
-	return _origin() + Vector2(151, row) * _zoom()
+func has_marks() -> bool:
+	return _spoon and _reply_ms() >= REPLY_END_MS
 
 
-func mark_height() -> float:
-	return maxf(48, 30 * _zoom())
+func mark_bounds() -> Rect2:
+	var corner := Vector2(MARKS) - Vector2(6, 9)
+	return Rect2(_origin() + corner * _zoom(), Vector2(12, 19) * _zoom())
 
 
 func radiator_center() -> Vector2:
@@ -379,12 +381,15 @@ func _tapping_spoon() -> void:
 		for start: int in INCOMING_MS:
 			_pipe_wave(age - start, false)
 	else:
-		# Two brass and three mint bands recall the reply after a reload.
-		for i in 5:
-			var y := 33 + i * 4 + (4 if i > 1 else 0)
-			_block(146, y, 10, 3, INK)
-			_block(147, y, 8, 2, GOLD if i < 2 else MINT)
-			_block(148, y, 2, 1, LIGHT)
+		# The dents echo the two slots. Rivets recall the two outgoing and three return knocks.
+		for i in 2:
+			var y := MARKS.y - 9 + i * 10
+			_rounded(MARKS.x - 6, y, 12, 9, INK)
+			_rounded(MARKS.x - 5, y + 1, 10, 7, GOLD if i == 0 else MINT)
+			_block(MARKS.x - 4, y + 2, 8, 4, WINE)
+			for j in 2 + i:
+				_block(MARKS.x - 2 - i * 2 + j * 3, y + 3, 2, 2, LIGHT)
+		_spark(141, MARKS.y - 8, TEAL)
 	var tilt := 2 if hit else -1
 	for step in 6:
 		var x := 135 + step * tilt
@@ -623,14 +628,9 @@ func _cup_shadows() -> void:
 
 
 func _tea() -> void:
-	var answered := _spoon and _reply_ms() >= REPLY_END_MS
+	var answered := has_marks()
 	if _solved or answered:
-		_cup(30, true, _solved)
-	if _solved and answered:
-		_rounded(34, 91, 13, 10, INK)
-		_rounded(35, 92, 11, 8, MINT)
-		_block(36, 92, 9, 2, LIGHT)
-		_block(39, 96, 3, 2, TEAL)
+		_cup(30, true, _solved and answered)
 	if _bulb:
 		_cup_shadows()
 	_cup(52, false)
