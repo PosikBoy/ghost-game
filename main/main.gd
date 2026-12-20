@@ -415,7 +415,7 @@ func _exit_tree() -> void:
 
 
 func set_language(language: String) -> void:
-	_cancel()
+	_buy.cancel()
 	options.language = language
 	_change_options()
 
@@ -437,7 +437,7 @@ func advance(ms: int, active := true) -> void:
 	var greeting := _greeting_ms >= 900
 	var was_collapsed := _collapsed
 	if active and _focused and game.visible and not house.visible and state.room == "kitchen":
-		if _reading_ms > 0:
+		if state.stage != GameState.AUTOMATED and _reading_ms > 0:
 			_reading_ms = maxi(0, _reading_ms - ms)
 			if _reading_ms == 0:
 				_collapsed = true
