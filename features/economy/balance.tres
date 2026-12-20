@@ -15,3 +15,5 @@ radio_cost = 160
 radio_per_second = 4
 impulse_interval_ms = 500
 letter_delay_ms = 900000
+reel_costs = PackedInt32Array(360, 1440, 4800, 14400, 36000)
+reel_gains = PackedInt32Array(2, 4, 8, 16, 32)

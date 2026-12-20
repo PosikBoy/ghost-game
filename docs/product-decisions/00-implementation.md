@@ -166,3 +166,38 @@ Godot 4.8, обе комнаты, RU/EN, ширины 320, 360 и 430, круп�
 На `73a7379` второй палец мог потратить 120, пока первый удерживал огонёк или дверь. До исправления оба сценария на основной сцене открывали мастерскую и оставляли нулевой баланс. Теперь срабатывает первое касание. При росте с 119 до 120 [огонёк](../../tests/functional/test_reflection.gd) закрывает предложение. [Стук в дверь](../../tests/functional/test_workshop_door.gd) даёт бесплатный ответ Семёна. Отдельное нажатие открывает этаж за 120. Если сначала нажать на покупку, касание двери кухни другим пальцем не прерывает переход.
 
 Независимая приёмка 6/6. Godot 4.8, RU/EN, ширины 320, 360 и 430. В `make check` прошли 73 модульных, 75 функциональных и 13 визуальных сценариев, 414 кадров. Сборка запустилась на обоих языках. Касания воспроизведены событиями Godot, на физическом телефоне жесты не проверялись.
+
+### 20.12.2026 · R02 · Бобины Семёна
+
+На базе `adb4705` после второй улики открывается [полка](../../tests/screenshots/baselines/reel_start_ru_320x640.png). Если радио ручное, сначала доступен автоповтор за 160. При ставке 11,5/с [сравнение каналов](../../tests/screenshots/baselines/reel_prices_en_360x800.png) даёт 14,5/с и 13,5/с. Проверены [касания и прослушивание](../../tests/functional/test_reel_deck.gd), включая двойное нажатие, переход при подсветке и начисление 333 за две секунды на максимуме.
+
+[Прогон экономики](../../tests/unit/test_reels.gd) перебрал 252 порядка. Сумма покупок — 114 000. На максимуме одно нажатие даёт 41,625, пять дают 208,125. За десять часов отсутствия одна выплата 4 795 200 с учётом восьмичасового предела. К и М обозначают кухню и мастерскую. Ниже журнал в миллисекундах с остатками до и после оплаты и адресом эха.
+
+```text
+R02 transfer t=900000ms echo=workshop rate=14.0 fear=4200.0 workshop_ms=900000 letter=true
+R02 transfer t=900000ms echo=kitchen rate=13.5 fear=4050.0 workshop_ms=600000 letter=false
+R02 KMKMKMKMKM t=31305ms K1 price=360 fear=360.0075 -> 0.0075 rate=11.5 -> 14.5 bases=7/4 echo=kitchen next=1440/360
+R02 KMKMKMKMKM t=56133ms M1 price=360 fear=360.0135 -> 0.0135 rate=14.5 -> 16.5 bases=7/6 echo=kitchen next=1440/1440
+R02 KMKMKMKMKM t=143405ms K2 price=1440 fear=1440.0015 -> 0.0015 rate=16.5 -> 22.5 bases=11/6 echo=kitchen next=4800/1440
+R02 KMKMKMKMKM t=207405ms M2 price=1440 fear=1440.0015 -> 0.0015 rate=22.5 -> 26.5 bases=11/10 echo=kitchen next=4800/4800
+R02 KMKMKMKMKM t=388538ms K3 price=4800 fear=4800.026 -> 0.026 rate=26.5 -> 38.5 bases=19/10 echo=kitchen next=14400/4800
+R02 KMKMKMKMKM t=513213ms M3 price=4800 fear=4800.0135 -> 0.0135 rate=38.5 -> 46.5 bases=19/18 echo=kitchen next=14400/14400
+R02 KMKMKMKMKM t=822891ms K4 price=14400 fear=14400.0405 -> 0.0405 rate=46.5 -> 70.5 bases=35/18 echo=kitchen next=36000/14400
+R02 KMKMKMKMKM t=1027146ms M4 price=14400 fear=14400.018 -> 0.018 rate=70.5 -> 86.5 bases=35/34 echo=kitchen next=36000/36000
+R02 KMKMKMKMKM t=1443331ms K5 price=36000 fear=36000.0205 -> 0.0205 rate=86.5 -> 134.5 bases=67/34 echo=kitchen next=0/36000
+R02 KMKMKMKMKM t=1710989ms M5 price=36000 fear=36000.0215 -> 0.0215 rate=134.5 -> 166.5 bases=67/66 echo=kitchen next=0/0
+R02 KKKKKMMMMM t=31305ms K1 price=360 fear=360.0075 -> 0.0075 rate=11.5 -> 14.5 bases=7/4 echo=kitchen next=1440/360
+R02 KKKKKMMMMM t=130615ms K2 price=1440 fear=1440.0025 -> 0.0025 rate=14.5 -> 20.5 bases=11/4 echo=kitchen next=4800/360
+R02 KKKKKMMMMM t=364762ms K3 price=4800 fear=4800.016 -> 0.016 rate=20.5 -> 32.5 bases=19/4 echo=kitchen next=14400/360
+R02 KKKKKMMMMM t=807839ms K4 price=14400 fear=14400.0185 -> 0.0185 rate=32.5 -> 56.5 bases=35/4 echo=kitchen next=36000/360
+R02 KKKKKMMMMM t=1445007ms K5 price=36000 fear=36000.0105 -> 0.0105 rate=56.5 -> 104.5 bases=67/4 echo=kitchen next=0/360
+R02 KKKKKMMMMM t=1448452ms M1 price=360 fear=360.013 -> 0.013 rate=104.5 -> 106.5 bases=67/6 echo=kitchen next=0/1440
+R02 KKKKKMMMMM t=1461974ms M2 price=1440 fear=1440.106 -> 0.106 rate=106.5 -> 110.5 bases=67/10 echo=kitchen next=0/4800
+R02 KKKKKMMMMM t=1505412ms M3 price=4800 fear=4800.005 -> 0.005 rate=110.5 -> 118.5 bases=67/18 echo=kitchen next=0/14400
+R02 KKKKKMMMMM t=1626931ms M4 price=14400 fear=14400.0065 -> 0.0065 rate=118.5 -> 134.5 bases=67/34 echo=kitchen next=0/36000
+R02 KKKKKMMMMM t=1894589ms M5 price=36000 fear=36000.0075 -> 0.0075 rate=134.5 -> 166.5 bases=67/66 echo=kitchen next=0/0
+R02 best of 252: KMKMKMKMKM 1710989ms
+R02 absence 10h rate=166.5 credited=4795200.0 fear=4796211.5
+```
+
+Независимая приёмка — «Принято», 5/5. В `make check` прошли 82 модульных, 76 функциональных, 14 визуальных сценариев и 448 кадров на ширинах 320, 360 и 430. Сборка запустилась на RU и EN. Звуковое устройство в автотестах виртуальное. Наблюдений за игроками и проверки на физическом телефоне не было.

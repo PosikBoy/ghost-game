@@ -14,6 +14,14 @@ func present(state: GameState) -> void:
 	_rates.clear()
 	var balance := state.balance
 	var factor := 1.5 if state.echo == "kitchen" else 1.0
+	if state.reels.bonus("kitchen") + state.reels.bonus("workshop") > 0:
+		_add(tr("game.kitchen"), state.kitchen_base() * factor)
+		_add(
+			tr("game.workshop"), state.workshop_base() * (1.5 if state.echo == "workshop" else 1.0)
+		)
+		custom_minimum_size.y = ROW_HEIGHT * 3 + 10
+		queue_redraw()
+		return
 	_add(
 		tr("shop.lamp"),
 		balance.lamp_per_second * factor if state.stage == GameState.AUTOMATED else 0

@@ -45,6 +45,7 @@ var _house_button: ActionButton
 var _radio_buy: ActionButton
 var _flash: ActionButton
 var _shop: ActionButton
+var _night := NightPanel.new()
 var _shift := ShiftPanel.new()
 var _shift_button: ActionButton
 var _knock := KnockPanel.new()
@@ -79,8 +80,8 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		print("Ghost Game ready: ", state.room, " / ", tr("game.kitchen"))
 	theme = preload("res://ui/theme/game_theme.tres").duplicate()
-	_safe_area()
-	resized.connect(_safe_area)
+	SafeArea.apply(self)
+	resized.connect(SafeArea.apply.bind(self))
 	var settings := _settings_panel
 	settings.debug.connect(_show_debug)
 	$SettingsView.add_child(settings)
@@ -159,6 +160,15 @@ func _ready() -> void:
 	ShopTheme.button(_shift_button, ShopTheme.SEA)
 	ShopTheme.button(_reply, ShopTheme.SEA)
 	ShopTheme.button(_inspect)
+	_night.setup(game, panel, $Game/Scene)
+	_night.changed.connect(_night_changed)
+	refresh()
+
+
+func _night_changed(save: bool) -> void:
+	_cancel()
+	if save:
+		session.save(state, _now())
 	refresh()
 
 
@@ -421,24 +431,6 @@ func _purchase() -> void:
 	refresh()
 
 
-func _safe_area() -> void:
-	var insets := Vector4i(0, 0, 0, 0)
-	if OS.has_feature("mobile") and is_inside_tree():
-		var safe := DisplayServer.get_display_safe_area()
-		var screen := DisplayServer.screen_get_size()
-		var scale_factor := size / Vector2(screen)
-		insets = Vector4i(
-			ceili(safe.position.x * scale_factor.x),
-			ceili(safe.position.y * scale_factor.y),
-			ceili((screen.x - safe.end.x) * scale_factor.x),
-			ceili((screen.y - safe.end.y) * scale_factor.y)
-		)
-	for i in 4:
-		add_theme_constant_override(
-			"margin_" + ["left", "top", "right", "bottom"][i], insets[i] + (16 if i == 3 else 10)
-		)
-
-
 func _settings(open: bool) -> void:
 	_cancel()
 	if _debug:
@@ -570,7 +562,13 @@ func advance(ms: int, active := true) -> void:
 	var playing := active and _focused and game.visible
 	if playing and house.visible:
 		house.advance(ms)
-	elif playing and state.room == "kitchen" and not _shift.visible and not _journal.visible:
+	elif (
+		playing
+		and state.room == "kitchen"
+		and not _shift.visible
+		and not _journal.visible
+		and not _night.active()
+	):
 		if state.stage != GameState.AUTOMATED and _reading_ms > 0:
 			_reading_ms = maxi(0, _reading_ms - ms)
 			if _reading_ms == 0:
@@ -612,13 +610,16 @@ func _earned(amount: float) -> void:
 func _render() -> void:
 	if _journal.visible:
 		return
+	_night.render(state, options.reduced)
 	var automatic := state.stage == GameState.AUTOMATED
 	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 1000 < 350)
 	var origin := _lamp if state.room == "kitchen" else _receiver
 	var gain := float(state.balance.lamp_per_second) if automatic else 0.0
 	if state.room == "workshop":
-		gain = float(state.balance.radio_per_second) if state.radio else 0.0
-	_earnings.visible = (game.visible and not house.visible and not _knock.visible)
+		gain = float(state.workshop_base())
+	_earnings.visible = (
+		game.visible and not house.visible and not _knock.visible and not _night.active()
+	)
 	_earnings.present(
 		state,
 		options.reduced,
@@ -694,6 +695,7 @@ func _present_flour() -> void:
 
 func refresh() -> void:
 	if _observed != state:
+		_night.close()
 		if _observed:
 			_observed.manual_earned.disconnect(_earned)
 		_observed = state
@@ -710,6 +712,7 @@ func refresh() -> void:
 		and not _knock.visible
 		and not _shift.visible
 		and not _journal.visible
+		and not _night.active()
 		and not _flour.visible
 	)
 	var store_parent := $Game/Location if state.solved else $Game/Header
@@ -738,6 +741,15 @@ func refresh() -> void:
 	speech.visible = not house.visible
 	hint.visible = not house.visible
 	panel.visible = not house.visible and not _shift.visible and not _knock.visible
+	if _night.present(state, _inspecting):
+		$Game/Location.hide()
+		panel.hide()
+		speech.hide()
+		hint.hide()
+		_biscuit.hide()
+		_sieve.hide()
+		_render()
+		return
 	if house.visible:
 		_biscuit.hide()
 		house.present(state)
@@ -772,6 +784,10 @@ func refresh() -> void:
 		hint.hide()
 	else:
 		_present_first(automatic)
+	if _night.entry.visible and panel.visible:
+		$Game/Scene.custom_minimum_size.y = 112 if upstairs else 126
+		hint.hide()
+		line.custom_minimum_size.y = 0
 	_present_flour()
 	if session.original:
 		hint.show()
@@ -883,6 +899,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		shift(false)
 	elif event.is_action_pressed("ui_cancel") and _journal.visible:
 		_close_journal()
+	elif event.is_action_pressed("ui_cancel") and _night.active():
+		_night.close()
+		refresh()
 	elif event.is_action_pressed("ui_cancel") and _flour.visible:
 		_choose_flour(false)
 	elif event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
@@ -909,31 +928,8 @@ func debug_command(action: String, value: String) -> void:
 			session.original = state
 			state = GameState.new()
 			state.restore(session.original.snapshot())
-		match action:
-			"state", "reset":
-				var key := "new_game" if action == "reset" else value
-				if (
-					key
-					in [
-						"new_game",
-						"lamp_automated",
-						"first_request_solved",
-						"workshop_unlocked",
-						"letter_delivered"
-					]
-				):
-					var fixture := load("res://tests/fixtures/states/%s.tres" % key) as GameState
-					state = fixture.duplicate(true) as GameState
-			"room":
-				if not state.open_room(value) and value == "workshop":
-					state.stage = GameState.AUTOMATED
-					state.solved = true
-					state.workshop_unlocked = true
-					state.open_room(value)
-			"fear":
-				state.add_fear(value.to_int())
-			"time":
-				state.advance(value.to_int())
+		state = DebugPanel.apply_command(state, action, value)
+	_night.close()
 	_flour.hide()
 	_light_until = 0
 	_intro = FirstShift.new()

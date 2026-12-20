@@ -24,6 +24,8 @@ func _frames() -> bool:
 		await _tap("GoUp")
 		state.radio_solved = true
 		_game.refresh()
+		await _viewport.get_tree().process_frame
+		await _viewport.get_tree().process_frame
 		await _tap("Inspect")
 		passed = await _frame("tape_clue_" + locale) and passed
 		await _tap("Inspect")

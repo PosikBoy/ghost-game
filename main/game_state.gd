@@ -6,7 +6,10 @@ signal manual_earned(amount: float)
 const SAVE_VERSION := 3
 const AUTOMATED := 3
 
-@export var balance: EconomyBalance = preload("res://features/economy/balance.tres")
+@export var balance: EconomyBalance = preload("res://features/economy/balance.tres"):
+	set(value):
+		balance = value
+		reels.balance = value
 @export var fear: float:
 	get:
 		return float(_units) / Economy.UNITS_PER_POINT
@@ -34,6 +37,7 @@ const AUTOMATED := 3
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var reels := Reels.new(balance)
 var flour := FlourTrail.new()
 var nina := KnockRules.new(preload("res://rooms/kitchen/connection_check.tres"))
 var semyon := KnockRules.new(preload("res://rooms/workshop/wake_radio.tres"))
@@ -111,7 +115,31 @@ func kitchen_base() -> int:
 		base += balance.spoon_per_second
 	if bulb:
 		base += balance.bulb_per_second
-	return base
+	return base + reels.bonus("kitchen")
+
+
+func workshop_base() -> int:
+	return balance.radio_per_second + reels.bonus("workshop") if radio else 0
+
+
+func buy_reel(channel: String, expected_level: int) -> bool:
+	if not radio_solved or stage != AUTOMATED or not workshop_unlocked:
+		return false
+	if channel == "workshop" and not radio:
+		return false
+	if expected_level != reels.level(channel) or not _spend(reels.price(channel)):
+		return false
+	reels.install(channel)
+	return true
+
+
+func reel_forecast(channel: String) -> float:
+	if not radio_solved:
+		return income()
+	var gain := reels.next_gain(channel)
+	if channel == "workshop" and not radio:
+		gain = balance.radio_per_second
+	return income() + gain * (1.5 if echo == channel else 1.0)
 
 
 func wait_seconds(cost: int) -> int:
@@ -140,7 +168,7 @@ func buy(id: String) -> bool:
 				return true
 		"radio":
 			if (
-				room == "workshop"
+				(room == "workshop" or radio_solved)
 				and workshop_unlocked
 				and not radio
 				and _spend(balance.radio_cost)
@@ -204,6 +232,7 @@ func _known_fields() -> Dictionary:
 		"radio_letter_read": radio_letter_read,
 		"sugar_used": sugar_used,
 		"answering": answering,
+		"reels": reels.snapshot(),
 		"flour": flour.snapshot(),
 		"nina_reply": nina.snapshot(),
 		"semyon_reply": semyon.snapshot(),
@@ -239,6 +268,7 @@ func restore(data: Dictionary) -> bool:
 	radio_letter_read = data.get("radio_letter_read", false)
 	sugar_used = data.get("sugar_used", false)
 	answering = data.get("answering", false)
+	reels.apply_snapshot(data.get("reels", {}))
 	flour.apply_snapshot(data.get("flour", {}))
 	nina.apply_snapshot(data.get("nina_reply", {}))
 	semyon.apply_snapshot(data.get("semyon_reply", {}))
@@ -277,6 +307,12 @@ func _valid_snapshot(data: Dictionary) -> bool:
 		and data["stage"] <= AUTOMATED
 		and _valid_workshop(data)
 		and _valid_return(data)
+		and (
+			not data.has("reels")
+			or reels.valid_snapshot(
+				data["reels"], data.get("radio_solved", false), data.get("radio", false)
+			)
+		)
 		and data.get("echo", "") in ["", "kitchen", "workshop"]
 		and (data.get("echo", "") == "" or data["solved"])
 		and data.get("room") in ["kitchen", "workshop"]
@@ -343,9 +379,7 @@ func _spend(cost: int) -> bool:
 
 func _rate() -> int:
 	var kitchen := Economy.income_units_per_ms(kitchen_base(), echo == "kitchen")
-	var workshop := Economy.income_units_per_ms(
-		balance.radio_per_second if radio else 0, echo == "workshop"
-	)
+	var workshop := Economy.income_units_per_ms(workshop_base(), echo == "workshop")
 	return kitchen + workshop
 
 

@@ -252,7 +252,7 @@ func _present_info() -> void:
 	var solved := _state.radio_solved if upstairs else _state.solved
 	var active := _state.echo == _state.room
 	var kitchen := _state.kitchen_base()
-	var radio := _state.balance.radio_per_second if _state.radio else 0
+	var radio := _state.workshop_base()
 	_addresses.visible = solved
 	_other.visible = _state.radio_solved
 	_stamp.visible = not _state.radio_solved
@@ -296,7 +296,7 @@ func _address(item: ActionButton, room: String) -> void:
 
 
 func _total(room: String) -> float:
-	var radio := _state.balance.radio_per_second if _state.radio else 0
+	var radio := _state.workshop_base()
 	var kitchen := Economy.income_units_per_ms(_state.kitchen_base(), room == "kitchen")
 	var workshop := Economy.income_units_per_ms(radio, room == "workshop")
 	return (kitchen + workshop) * 1000.0 / Economy.UNITS_PER_POINT

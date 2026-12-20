@@ -587,3 +587,42 @@ msgstr "Sign %d. %s"
 
 msgid "knock.close_help"
 msgstr "Close hint"
+
+msgid "reel.title"
+msgstr "Reels"
+
+msgid "reel.listen"
+msgstr "Listen"
+
+msgid "reel.radio"
+msgstr "Auto radio"
+
+msgid "reel.kitchen.1"
+msgstr "Pull cord"
+
+msgid "reel.kitchen.2"
+msgstr "Teapot"
+
+msgid "reel.kitchen.3"
+msgstr "Cup"
+
+msgid "reel.kitchen.4"
+msgstr "Cup shadows"
+
+msgid "reel.kitchen.5"
+msgstr "Orchestra"
+
+msgid "reel.workshop.1"
+msgstr "Dial"
+
+msgid "reel.workshop.2"
+msgstr "Screwdrivers"
+
+msgid "reel.workshop.3"
+msgstr "Paper snake"
+
+msgid "reel.workshop.4"
+msgstr "Bulbs"
+
+msgid "reel.workshop.5"
+msgstr "Conductor"

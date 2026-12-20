@@ -133,3 +133,32 @@ func _button(parent: Container, key: String, action: String, value: String = "")
 	if not key.is_empty():
 		_translations[key] = button
 	return button
+
+
+static func apply_command(state: GameState, action: String, value: String) -> GameState:
+	match action:
+		"state", "reset":
+			var key := "new_game" if action == "reset" else value
+			if (
+				key
+				in [
+					"new_game",
+					"lamp_automated",
+					"first_request_solved",
+					"workshop_unlocked",
+					"letter_delivered"
+				]
+			):
+				var fixture := load("res://tests/fixtures/states/%s.tres" % key) as GameState
+				state = fixture.duplicate(true) as GameState
+		"room":
+			if not state.open_room(value) and value == "workshop":
+				state.stage = GameState.AUTOMATED
+				state.solved = true
+				state.workshop_unlocked = true
+				state.open_room(value)
+		"fear":
+			state.add_fear(value.to_int())
+		"time":
+			state.advance(value.to_int())
+	return state

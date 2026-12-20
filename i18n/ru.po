@@ -588,3 +588,42 @@ msgstr "Знак %d. %s"
 
 msgid "knock.close_help"
 msgstr "Закрыть подсказку"
+
+msgid "reel.title"
+msgstr "Бобины"
+
+msgid "reel.listen"
+msgstr "Прослушать"
+
+msgid "reel.radio"
+msgstr "Автоповтор"
+
+msgid "reel.kitchen.1"
+msgstr "Шнурок"
+
+msgid "reel.kitchen.2"
+msgstr "Заварник"
+
+msgid "reel.kitchen.3"
+msgstr "Чашка"
+
+msgid "reel.kitchen.4"
+msgstr "Тени кружек"
+
+msgid "reel.kitchen.5"
+msgstr "Оркестр"
+
+msgid "reel.workshop.1"
+msgstr "Стрелка"
+
+msgid "reel.workshop.2"
+msgstr "Отвёртки"
+
+msgid "reel.workshop.3"
+msgstr "Змейка"
+
+msgid "reel.workshop.4"
+msgstr "Лампочки"
+
+msgid "reel.workshop.5"
+msgstr "Дирижёр"
