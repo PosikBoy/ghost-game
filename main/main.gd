@@ -7,6 +7,7 @@ var replay_input := false
 var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
 var session := Profile.new()
+var _biscuit := BiscuitPanel.new()
 var _flour := FlourPanel.new()
 var _flour_art := FlourArt.new()
 var _sieve := ActionButton.new()
@@ -165,10 +166,33 @@ func _setup_flour() -> void:
 	kitchen.add_child(_sieve)
 	_position_sieve()
 	_sieve.confirmed.connect(_choose_flour.bind(true))
+	_biscuit.hide()
+	game.add_child(_biscuit)
+	game.move_child(_biscuit, panel.get_index())
+	_biscuit.leave.connect(_change_biscuit.bind("leave"))
+	_biscuit.take.connect(_change_biscuit.bind("take"))
+	_biscuit.restart.connect(_change_biscuit.bind("again"))
 	_flour.hide()
 	game.add_child(_flour)
 	_flour.selected.connect(_place_flour)
 	_flour.closed.connect(_choose_flour.bind(false))
+
+
+func _change_biscuit(action: String) -> void:
+	if not _biscuit.is_visible_in_tree():
+		return
+	var changed := false
+	match action:
+		"leave":
+			changed = state.flour.leave_biscuit()
+		"take":
+			changed = state.flour.take_biscuit()
+		"again":
+			changed = state.flour.again()
+	if changed:
+		_cancel()
+		session.save(state, _now())
+		refresh()
 
 
 func _position_sieve() -> void:
@@ -180,6 +204,8 @@ func _position_sieve() -> void:
 func _choose_flour(open: bool) -> void:
 	_cancel()
 	_flour.visible = open
+	if open:
+		_inspecting = false
 	refresh()
 
 
@@ -500,6 +526,7 @@ func _process(delta: float) -> void:
 func advance(ms: int, active := true) -> void:
 	if ms <= 0 or session.blocked:
 		return
+	var new_print := false
 	var previous := state.fear
 	var delivered := state.letter
 	var upstairs_mail := state.radio_letter
@@ -523,11 +550,10 @@ func advance(ms: int, active := true) -> void:
 		if _flour_art.is_visible_in_tree():
 			# Count period boundaries before advance, including frames spanning multiple blinks.
 			var blinks := floori((state.elapsed_ms % 1000 + ms) / 1000.0)
-			if blinks > 0 and state.flour.blink(blinks):
-				_flour_art.present(state.flour.place, state.flour.prints)
+			new_print = blinks > 0 and state.flour.blink(blinks)
 	state.advance(ms)
 	session.advance(state, ms, _now())
-	if delivered != state.letter or upstairs_mail != state.radio_letter:
+	if new_print or delivered != state.letter or upstairs_mail != state.radio_letter:
 		session.save(state, _now())
 		refresh()
 		return
@@ -608,11 +634,23 @@ func _render() -> void:
 func _present_flour() -> void:
 	var enabled := options.flour and state.room == "kitchen" and state.stage == GameState.AUTOMATED
 	_flour_art.visible = enabled and not _knock.visible and not _shift.visible
-	_sieve.visible = _flour_art.visible and not _flour.visible
+	var trail := state.flour
+	_sieve.visible = _flour_art.visible and not _flour.visible and trail.biscuit.is_empty()
+	_biscuit.visible = (
+		_flour_art.visible
+		and not _flour.visible
+		and trail.prints == FlourTrail.MAX_PRINTS
+		and not _inspecting
+		and _upgrades.preview().is_empty()
+	)
 	if not _flour_art.visible:
 		_flour.hide()
 		return
-	_flour_art.present(state.flour.place, state.flour.prints)
+	_flour_art.present(trail.place, trail.prints, trail.biscuit)
+	if _biscuit.visible:
+		var can_save := session.status in [Profile.Status.READY, Profile.Status.RESTORED]
+		_biscuit.present(trail, can_save and not session.original)
+		speech.hide()
 	_sieve.accessibility_name = tr("flour.sieve")
 	if _flour.visible:
 		_flour.present(state.flour.place)
@@ -663,6 +701,7 @@ func refresh() -> void:
 	hint.visible = not house.visible
 	panel.visible = not house.visible and not _shift.visible and not _knock.visible
 	if house.visible:
+		_biscuit.hide()
 		house.present(state)
 		return
 	speech.get_node("Text/Name").text = tr("game.semyon" if upstairs else "game.nina")

@@ -474,3 +474,30 @@ msgstr "У стены"
 
 msgid "flour.cancel"
 msgstr "Отмена"
+
+msgid "flour.leave"
+msgstr "Оставить печенье"
+
+msgid "flour.take"
+msgstr "Забрать"
+
+msgid "flour.again"
+msgstr "Ещё раз"
+
+msgid "flour.wait"
+msgstr "Загляни в следующий раз"
+
+msgid "flour.crumbs"
+msgstr "На блюдце лапка и крошки!"
+
+msgid "flour.hand"
+msgstr "Полпеченья и ладошка!"
+
+msgid "flour.paws"
+msgstr "Кто оставил лапки?"
+
+msgid "flour.boots"
+msgstr "По стене в ботинках?!"
+
+msgid "flour.unsaved"
+msgstr "Для угощения нужно сохранение"

@@ -7,6 +7,8 @@ const PAINT := {
 	"s": Kitchen.WINE,
 	"r": Kitchen.CORAL,
 	"g": Kitchen.GOLD,
+	"y": Kitchen.BUTTER,
+	"c": Kitchen.WOOD,
 	"o": Kitchen.LIGHT,
 	"b": Kitchen.ICE,
 	"t": Kitchen.TEAL,
@@ -50,6 +52,68 @@ const BOWL := [
 	" ##################",
 	"  ssssssssssssssss",
 ]
+const SAUCER := [
+	"     ##########",
+	"  ###bbbbbbbbbb###",
+	" #bboooooooooooobb#",
+	"#bboooooooooooooobb#",
+	"#boooooooooooooooob#",
+	"#boooooooooooooooob#",
+	"#boooooooooooooooob#",
+	"#bboooooooooooooobb#",
+	" #bboooooooooooobb#",
+	"  #bbbbbbbbbbbbbb#",
+	"   ##############",
+	"     ssssssssss",
+]
+const CRUMBS := [
+	"       ## ##",
+	" s     ## ##  gg",
+	" gg  ##      ##s",
+	" sc  ## #### ##",
+	"       ######   s",
+	" g    ######## gg",
+	"  sg  ###  ###  c",
+]
+const BISCUIT := [
+	"    #####",
+	"  ##yyygg##",
+	" #yoygggssg#",
+	" #oyggggssg#",
+	"#yyg##gggggc#",
+	"#ggg##gggygc#",
+	"#gyggggg##gc#",
+	"#ggggsgg##gc#",
+	" #ggggggggc#",
+	" #ccgggccc#",
+	"  ##ccccc##",
+	"    #####",
+]
+const HALF_BISCUIT := [
+	"  ##   ##  #",
+	"##yy###yy##g#",
+	"#ggggggg##gc#",
+	"#gyggsgg##gc#",
+	" #ggggggggc#",
+	" #ccgggccc#",
+	"  ##ccccc##",
+	"    #####",
+]
+const HAND := [
+	"      ##",
+	"   ## #r# ##",
+	" # #r##r##r#",
+	"#r##r##r##r#",
+	"#r##r##r##r#",
+	" #rrrrrrrr#",
+	" #rrgrrrrr# ##",
+	" #rrggrrrr##r#",
+	" #rrrrrrrrrr#",
+	"  #rrrrrrrr#",
+	"  #rrrrrrr#",
+	"   #rrrrr#",
+	"    #####",
+]
 const PAW := [
 	"   ##",
 	"   ##  ##",
@@ -81,13 +145,15 @@ const BOOT := [
 
 var _place := ""
 var _prints := 0
+var _biscuit := ""
 
 
-func present(place: String, prints: int) -> void:
-	if _place == place and _prints == prints:
+func present(place: String, prints: int, biscuit: String) -> void:
+	if _place == place and _prints == prints and _biscuit == biscuit:
 		return
 	_place = place
 	_prints = clampi(prints, 0, 3)
+	_biscuit = biscuit
 	queue_redraw()
 
 
@@ -98,22 +164,32 @@ func sieve_rect() -> Rect2:
 func _draw() -> void:
 	var corner := sieve_rect().position
 	draw_set_transform(corner, 0.0, Vector2(2, 2))
-	_stamp(SIEVE, 0, 1)
+	if _biscuit.is_empty():
+		_stamp(SIEVE, 0, 1)
 	if _place == "wall":
 		_wall()
+	elif _place == "bowl":
+		_bowl()
 	else:
 		_stamp(BOWL, -59, 12)
-		if _place == "bowl":
-			_bowl()
 
 
 func _bowl() -> void:
+	_stamp(BOWL, -59, 12 if _biscuit.is_empty() else 3)
 	for i in 3:
 		var x := -9 - i * 12
 		var y := 16 - i % 2 * 3
 		_flour(x, y)
 		if i < _prints:
 			_stamp(PAW, x - 5, y - 5)
+
+	if _biscuit.is_empty():
+		return
+	_stamp(SAUCER, -59, 12)
+	if _biscuit == "waiting":
+		_stamp(BISCUIT, -55, 10)
+	elif _biscuit == "answered":
+		_stamp(CRUMBS, -58, 14)
 
 
 func _wall() -> void:
@@ -133,6 +209,17 @@ func _wall() -> void:
 		_flour(point.x, point.y)
 		if i < _prints:
 			_stamp(BOOT, point.x - 4, point.y - 6, i == 1)
+
+	if _biscuit.is_empty():
+		return
+	# Stay in the strip left of the sixth light, even in the closest view.
+	var top := maxf(0, floorf(size.y / 2) - 80)
+	draw_set_transform(Vector2(0, top), 0.0, Vector2(2, 2))
+	if _biscuit == "waiting":
+		_stamp(BISCUIT, 1, 10)
+	elif _biscuit == "answered":
+		_stamp(HAND, 0, 0)
+		_stamp(HALF_BISCUIT, 1, 14)
 
 
 func _flour(x: int, y: int) -> void:

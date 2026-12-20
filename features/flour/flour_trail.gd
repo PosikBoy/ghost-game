@@ -6,10 +6,11 @@ const MAX_PRINTS := 3
 
 var place := ""
 var prints := 0
+var biscuit := ""
 
 
 func choose(id: String) -> bool:
-	if id == place or id not in PLACES:
+	if not biscuit.is_empty() or id == place or id not in PLACES:
 		return false
 	place = id
 	prints = 0
@@ -23,8 +24,41 @@ func blink(count: int) -> bool:
 	return true
 
 
+func leave_biscuit() -> bool:
+	if prints != MAX_PRINTS or not biscuit.is_empty():
+		return false
+	biscuit = "waiting"
+	return true
+
+
+func take_biscuit() -> bool:
+	if biscuit != "waiting":
+		return false
+	biscuit = ""
+	return true
+
+
+func answer_biscuit() -> bool:
+	if biscuit != "waiting":
+		return false
+	biscuit = "answered"
+	return true
+
+
+func again() -> bool:
+	if biscuit != "answered":
+		return false
+	place = ""
+	prints = 0
+	biscuit = ""
+	return true
+
+
 func snapshot() -> Dictionary:
-	return {"place": place, "prints": prints}
+	var data := {"place": place, "prints": prints}
+	if not biscuit.is_empty():
+		data["biscuit"] = biscuit
+	return data
 
 
 func valid_snapshot(data: Variant, available: bool) -> bool:
@@ -36,9 +70,15 @@ func valid_snapshot(data: Variant, available: bool) -> bool:
 		return false
 	if not is_finite(count) or count < 0 or count > MAX_PRINTS or int(count) != count:
 		return false
+	var status: Variant = data.get("biscuit", "")
+	if typeof(status) != TYPE_STRING or status not in ["", "waiting", "answered"]:
+		return false
+	if status != "" and count != MAX_PRINTS:
+		return false
 	return count == 0 if id == "" else available and id in PLACES
 
 
 func apply_snapshot(data: Dictionary) -> void:
 	place = data.get("place", "")
 	prints = int(data.get("prints", 0))
+	biscuit = data.get("biscuit", "")

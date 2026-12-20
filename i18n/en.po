@@ -473,3 +473,30 @@ msgstr "By the wall"
 
 msgid "flour.cancel"
 msgstr "Cancel"
+
+msgid "flour.leave"
+msgstr "Leave a biscuit"
+
+msgid "flour.take"
+msgstr "Take back"
+
+msgid "flour.again"
+msgstr "Again"
+
+msgid "flour.wait"
+msgstr "Check on your next visit"
+
+msgid "flour.crumbs"
+msgstr "Crumbs and a paw print!"
+
+msgid "flour.hand"
+msgstr "Half a biscuit and a handprint!"
+
+msgid "flour.paws"
+msgstr "Whose paws are these?"
+
+msgid "flour.boots"
+msgstr "Boots on the wall?!"
+
+msgid "flour.unsaved"
+msgstr "Saving is needed to leave a biscuit"

@@ -33,8 +33,9 @@ func load_into(state: GameState, unix_ms: int) -> bool:
 	clock.pause(timestamp)
 	var before := restored.fear
 	restored.advance(clock.resume(unix_ms))
-	# Commit the check-in before exposing its rewards. Never rewind the watermark.
-	if recovered or unix_ms > timestamp:
+	var answered := restored.flour.answer_biscuit()
+	# Commit even on an immediate restart, before exposing the answer or offline rewards.
+	if answered or recovered or unix_ms > timestamp:
 		if not _write(restored, maxi(timestamp, unix_ms), data):
 			return false
 	if not state.restore(restored.snapshot()):
