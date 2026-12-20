@@ -1,6 +1,49 @@
-extends RefCounted
+extends "res://tests/functional/episode_case.gd"
 
 var _path := "user://test_progress_%s_%s.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+
+
+func test_repeated_pause_keeps_first_offline_timestamp(tree: SceneTree) -> bool:
+	return await _restart_while_paused(tree, Node.NOTIFICATION_APPLICATION_PAUSED)
+
+
+func test_close_during_pause_keeps_first_offline_timestamp(tree: SceneTree) -> bool:
+	return await _restart_while_paused(tree, Node.NOTIFICATION_WM_CLOSE_REQUEST)
+
+
+func _restart_while_paused(tree: SceneTree, second_event: int) -> bool:
+	var original := TranslationServer.get_locale()
+	_viewport = SubViewport.new()
+	_viewport.size = Vector2i(320, 640)
+	tree.root.add_child(_viewport)
+	_open_game(1000)
+	await tree.process_frame
+	await tree.process_frame
+	_game.state.add_fear(12)
+	_game.refresh()
+	await tree.process_frame
+	await _tap("BuyLamp")
+	var ok := _game.state.income() == 1 and _game.state.fear == 0
+	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_game.time_source = func() -> int: return 61000
+	_game.notification(second_event)
+	_game.free()
+	for expected_gain in [120, 0]:
+		_open_game(121000)
+		ok = ok and _game.state.fear == 120 and _game.session.saves.offline_gain == expected_gain
+		_game.free()
+	_viewport.free()
+	_cleanup()
+	TranslationServer.set_locale(original)
+	return ok
+
+
+func _open_game(now: int) -> void:
+	_game = MAIN.instantiate() as Main
+	_game.profile = _path.get_basename()
+	_game.time_source = func() -> int: return now
+	_viewport.add_child(_game)
+	_game.set_process(false)
 
 
 func test_offline_credit_survives_relaunch_once(_tree: SceneTree) -> bool:
@@ -73,6 +116,9 @@ func _cleanup() -> void:
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		if FileAccess.file_exists(_path + suffix):
 			DirAccess.remove_absolute(_path + suffix)
+	var settings := _path.get_basename() + ".cfg"
+	if FileAccess.file_exists(settings):
+		DirAccess.remove_absolute(settings)
 
 
 func test_kitchen_profile_with_both_upgrades_migrates_once(_tree: SceneTree) -> bool:

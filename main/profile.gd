@@ -59,7 +59,9 @@ func save(state: GameState, now: int) -> void:
 	if saves == null or blocked or status == Status.TEMPORARY:
 		return
 	_unsaved = 0
-	if not saves.save(original if original else state, now):
+	# While paused, the snapshot still represents the start of the absence.
+	var timestamp := clock.paused_at_ms if clock.paused_at_ms >= 0 else now
+	if not saves.save(original if original else state, timestamp):
 		if status != Status.UNSAVED:
 			status = Status.WRITE_FAILED
 		return
