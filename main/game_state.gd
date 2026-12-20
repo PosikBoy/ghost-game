@@ -1,6 +1,8 @@
 class_name GameState
 extends Resource
 
+signal manual_earned(amount: float)
+
 const SAVE_VERSION := 1
 const AUTOMATED := 3
 
@@ -37,15 +39,14 @@ func press() -> bool:
 	if _held or (room != "kitchen" and not (room == "workshop" and workshop_unlocked)):
 		return false
 	_held = true
-	if _cooldown_ms > 0:
-		return false
-	_credit_impulses(1)
 	_cooldown_ms = balance.impulse_interval_ms
+	_credit_impulses(1)
 	return true
 
 
 func release() -> void:
 	_held = false
+	_cooldown_ms = 0
 
 
 func advance(ms: int) -> void:
@@ -60,12 +61,13 @@ func advance(ms: int) -> void:
 		radio_ms = mini(radio_ms + ms, balance.letter_delay_ms)
 		radio_letter = radio_ms == balance.letter_delay_ms
 	# Pay for [start, end). At exactly six seconds release still leaves 12 impulses.
+	if not _held:
+		return
 	_cooldown_ms -= ms
-	if _held and _cooldown_ms < 0:
+	if _cooldown_ms < 0:
 		var count := ceili(float(-_cooldown_ms) / balance.impulse_interval_ms)
-		_credit_impulses(count)
 		_cooldown_ms += count * balance.impulse_interval_ms
-	_cooldown_ms = maxi(0, _cooldown_ms)
+		_credit_impulses(count)
 
 
 func submit() -> bool:
@@ -273,6 +275,8 @@ func _rate() -> int:
 
 
 func _credit_impulses(count: int) -> void:
-	_units += count * Economy.impulse_units(_rate())
+	var earned := count * Economy.impulse_units(_rate())
+	_units += earned
 	if stage < 2:
 		stage = mini(stage + count, 2)
+	manual_earned.emit(float(earned) / Economy.UNITS_PER_POINT)

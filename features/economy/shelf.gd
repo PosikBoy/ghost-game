@@ -39,6 +39,9 @@ func _draw() -> void:
 	draw_rect(Rect2(12, size.y - 14, (size.x - 24) * _fraction, 7), fill)
 	draw_lamp(self, Vector2(29, 36))
 	if not disabled:
+		for i in 6:
+			var w := mini(i + 1, 8 - i)
+			draw_rect(Rect2(size.x - 25 - w, 16 + i * 2, w * 2, 2), Palette.PLUM)
 		draw_string(
 			get_theme_default_font(),
 			Vector2(18, 64),

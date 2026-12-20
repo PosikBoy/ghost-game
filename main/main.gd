@@ -12,6 +12,8 @@ var _settings_panel := SettingsPanel.new()
 var _debug: DebugPanel
 var _read: ActionButton
 var _light_until := 0
+var _earnings := Earnings.new()
+var _observed: GameState
 var _owner: ActionButton
 var _lamp := ActionButton.new()
 var _buy := Shelf.new()
@@ -75,8 +77,9 @@ func _ready() -> void:
 	_rail.self_modulate.a = 0.0
 	_rail.size = Vector2(56, 60)
 	kitchen.add_child(_rail)
-	_rail.confirmed.connect(_choose.bind("knock"))
+	_bind_hold(_rail)
 	_setup_house()
+	add_child(_earnings)
 	_knock.visible = false
 	_knock.rules = state.nina
 	game.add_child(_knock)
@@ -121,7 +124,7 @@ func _setup_house() -> void:
 		workshop.add_child(item)
 	workshop.resized.connect(_position_items)
 	_bind_hold(_receiver)
-	_pipe.confirmed.connect(_choose.bind("knock"))
+	_bind_hold(_pipe)
 
 
 func overview() -> void:
@@ -136,7 +139,8 @@ func _unlock() -> void:
 
 
 func _buy_radio() -> void:
-	state.buy("radio")
+	if state.buy("radio"):
+		_earnings.clear()
 	refresh()
 
 
@@ -146,6 +150,7 @@ func enter(id: String) -> void:
 	_cancel()
 	_inspecting = false
 	_sequence.clear()
+	_earnings.clear()
 	_light_until = 0
 	house.visible = false
 	refresh()
@@ -171,18 +176,20 @@ func _release(button: ActionButton) -> void:
 
 
 func _press(button: ActionButton) -> void:
+	var radiator := button == _rail or button == _pipe
 	if _knock.visible:
-		_choose("radio" if state.room == "workshop" else "light")
+		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
 	if _owner != null:
 		return
 	_owner = button
 	if state.press():
+		if radiator:
+			_play(PackedStringArray(["knock"]))
 		if state.stage == 1:
 			_speech_until = state.elapsed_ms + 2500
 		elif state.stage == 2 and state.elapsed_ms < _speech_until:
 			_speech_until = 0
-		_light_until = state.elapsed_ms + 300
 	refresh()
 
 
@@ -202,16 +209,9 @@ func shift(open: bool) -> void:
 
 
 func _choose(id: String) -> void:
-	if _knock.visible:
-		if _knock.rules.choose(id):
-			_play(PackedStringArray([id]))
-		refresh()
-	else:
+	if _knock.visible and _knock.rules.choose(id):
 		_play(PackedStringArray([id]))
-		if _owner == null:
-			state.press()
-			state.release()
-			refresh()
+	refresh()
 
 
 func _play(signs: PackedStringArray) -> void:
@@ -237,6 +237,7 @@ func _inspect_clue() -> void:
 
 func _purchase() -> void:
 	if _owner == null and state.buy_lamp():
+		_earnings.clear()
 		session.save(state, _now())
 		_light_until = state.elapsed_ms + 400
 	refresh()
@@ -276,6 +277,7 @@ func _change_options() -> void:
 
 
 func _cancel() -> void:
+	_earnings.clear()
 	state.release()
 	_owner = null
 	for button: Node in find_children("*", "", true, false):
@@ -329,8 +331,6 @@ func advance(ms: int) -> void:
 	var talking := state.elapsed_ms < _speech_until
 	state.advance(ms)
 	session.advance(state, ms, _now())
-	if state.fear - previous > state.income() * ms / 1000.0 + 0.5:
-		_light_until = state.elapsed_ms + 260
 	_render()
 	if (
 		talking != (state.elapsed_ms < _speech_until)
@@ -340,9 +340,29 @@ func advance(ms: int) -> void:
 		refresh()
 
 
+func _earned(amount: float) -> void:
+	var source := _owner if _owner else (_rail if state.room == "kitchen" else _pipe)
+	var point := source.get_global_rect().get_center()
+	if source == _flash:
+		point = source.global_position + Vector2(source.size.x - 31, 12)
+	_earnings.credit(state.elapsed_ms, amount, point - _earnings.global_position, source == _flash)
+	_light_until = state.elapsed_ms + 400
+
+
 func _render() -> void:
 	var automatic := state.stage == GameState.AUTOMATED
 	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 1000 < 350)
+	var origin := _lamp if state.room == "kitchen" else _receiver
+	var gain := float(state.balance.lamp_per_second) if automatic else 0.0
+	if state.room == "workshop":
+		gain = float(state.balance.radio_per_second) if state.radio else 0.0
+	_earnings.visible = (game.visible and not house.visible and not _knock.visible)
+	_earnings.present(
+		state,
+		options.reduced,
+		origin.get_global_rect().get_center() - _earnings.global_position,
+		gain * (1.5 if state.echo == state.room else 1.0)
+	)
 	var index := floori((state.elapsed_ms - _signal_start) / 460.0)
 	var sign_id := _sequence[index] if index >= 0 and index < _sequence.size() else ""
 	if state.room == "workshop":
@@ -354,6 +374,10 @@ func _render() -> void:
 			3 if state.radio else 0, tuning, state.radio_solved, state.radio_letter, options.reduced
 		)
 		return
+	var level := clampf((_light_until - state.elapsed_ms) / 400.0, 0.0, 1.0)
+	kitchen.feedback(
+		_earnings.manual.visible, not automatic and state.fear >= state.lamp_cost(), level
+	)
 	kitchen.knock = (
 		sign_id == "knock"
 		or (state.spoon and not options.reduced and state.elapsed_ms % 2000 > 1500)
@@ -371,6 +395,13 @@ func _render() -> void:
 
 
 func refresh() -> void:
+	if _observed != state:
+		if _observed:
+			_observed.manual_earned.disconnect(_earned)
+		_observed = state
+		state.manual_earned.connect(_earned)
+		_earnings.clear()
+	_earnings.visible = false
 	theme.default_font_size = 19 if options.large else 16
 	line.custom_minimum_size.y = 75 if options.large else 64
 	$Game/Header/Balance.points = floori(state.fear)

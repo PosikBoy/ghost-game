@@ -52,6 +52,9 @@ static func check(viewport: SubViewport, label: String, blended := false) -> boo
 	actual.convert(Image.FORMAT_RGBA8)
 	var name := "%s_%dx%d" % [label, viewport.size.x, viewport.size.y]
 	var path := BASELINES.path_join(name + ".png")
+	if "--preview" in OS.get_cmdline_user_args():
+		DirAccess.make_dir_recursive_absolute(OUTPUT)
+		return actual.save_png(OUTPUT.path_join(name + ".actual.png")) == OK
 	if "--update" in OS.get_cmdline_user_args():
 		print("Recording ", path)
 		return actual.save_png(path) == OK

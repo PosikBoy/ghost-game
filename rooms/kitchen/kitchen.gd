@@ -37,6 +37,9 @@ var _spoon := false
 var _echo := false
 var _stage := 0
 var _lit := false
+var _manual := false
+var _ready_to_buy := false
+var _heat := 0.0
 var _solved := false
 var _letter := false
 var _reduced := false
@@ -55,6 +58,16 @@ func present(stage: int, lit: bool, solved: bool, letter: bool, reduced: bool) -
 	if reduced:
 		_tick = 0
 		_elapsed = 0.0
+	queue_redraw()
+
+
+func feedback(manual: bool, ready_to_buy: bool, level: float) -> void:
+	var heat := snappedf(clampf(level, 0.0, 1.0), 0.05)
+	if _manual == manual and _ready_to_buy == ready_to_buy and _heat == heat:
+		return
+	_manual = manual
+	_ready_to_buy = ready_to_buy
+	_heat = heat
 	queue_redraw()
 
 
@@ -110,11 +123,6 @@ func _draw() -> void:
 	_table()
 	_tea()
 	_cat()
-	if _bulb:
-		_block(64, 42, 2, 4, INK)
-		_rounded(60, 45, 10, 10, WINE)
-		_rounded(61, 46, 8, 8, BUTTER)
-		_spark(65, 50, LIGHT)
 	if _spoon:
 		_block(138, 64, 2, 18, INK)
 		_rounded(135, 59, 8, 10, WINE)
@@ -288,11 +296,19 @@ func _radiator() -> void:
 			_block(146, y - rise + 2, 10, 2, LIGHT)
 
 
+func _warmth() -> float:
+	if _reduced:
+		return 1.0 if _manual else 0.0
+	return _heat
+
+
 func _lamp(extra: int) -> void:
-	var bright := _lit or _stage >= 3
-	var glow := Color("#ffd05988") if _lit else Color("#ffcd5844")
+	var bright := _lit or _manual or _stage >= 3
+	var warmth := _warmth()
+	var glow := Color("#ffd05988") if _lit or _manual else Color("#ffcd5844")
+	glow = glow.lerp(Color("#ffb53dc4"), warmth)
 	for step in range(14):
-		var radius := 19 + step + (step if _lit else 0)
+		var radius := 19 + step + (step if _lit or _manual else 0) + roundi(step * warmth * 0.4)
 		_block(80 - radius, 42 + step * 3, radius * 2, 3, glow)
 		_block(69 - step, 42 + step * 3, 22 + step * 2, 3, Color("#fff9d862"))
 	_block(78, -extra, 4, 21 + extra, INK)
@@ -300,6 +316,10 @@ func _lamp(extra: int) -> void:
 	_rounded(69, -extra, 22, 6, WINE)
 	_rounded(73, 3 - extra, 14, 5, WOOD)
 	_block(71, 1 - extra, 18, 2, GOLD)
+	# The ceiling mount and hit target stay fixed while the shade gives under a tap.
+	var dip := 2 if _manual and not _reduced else 0
+	if dip > 0:
+		draw_set_transform(_origin() + Vector2.DOWN * dip * _zoom(), 0.0, Vector2.ONE * _zoom())
 	_rounded(73, 14, 14, 10, INK)
 	_block(75, 16, 10, 4, GOLD)
 	_block(76, 16, 3, 4, LIGHT)
@@ -308,11 +328,23 @@ func _lamp(extra: int) -> void:
 	_block(75, 45, 10, 2, LIGHT)
 	_pull_switch()
 	_shade(bright)
+	if _bulb:
+		_block(64, 42, 2, 4, INK)
+		_rounded(60, 45, 10, 10, WINE)
+		_rounded(61, 46, 8, 8, BUTTER)
+		_spark(65, 50, LIGHT)
 	_block(79, 51, 2, 5, GOLD)
 	for offset in 3:
 		_block(72 - offset, 50 + offset, 2, 2, GOLD)
 		_block(86 + offset, 50 + offset, 2, 2, GOLD)
-	if _lit:
+	if _manual:
+		_block(94, 64, 2, 4, INK)
+		for i in 3:
+			_block(89 - i, 62 + i, 2, 2, INK)
+			_block(100 + i, 62 + i, 2, 2, INK)
+	if dip > 0:
+		draw_set_transform(_origin(), 0.0, Vector2.ONE * _zoom())
+	if _lit or _manual:
 		_spark(59, 22, RED)
 		_spark(99, 22, RED)
 		_spark(75, 61, LIGHT)
@@ -342,7 +374,7 @@ func _shade(bright: bool) -> void:
 
 
 func _pull_switch() -> void:
-	var y := 51 if not _lit or _reduced else 53
+	var y := 51 if not _lit or _reduced or _manual else 53
 	_block(94, 40, 3, y - 38, INK)
 	for step in range(43, y, 3):
 		_block(94, step, 2, 1, GOLD)
@@ -432,7 +464,10 @@ func _face(y: int, surprise: bool) -> void:
 		_block(x + 2, y + (5 if surprise else 6), 4, 1, INK)
 		_rounded(x, y + 8, 9, 8, INK)
 		_rounded(x + 1, y + 9, 7, 6, LIGHT)
-		if _tick % 28 == 21:
+		if surprise:
+			_block(x + 4, y + 9, 3, 3, INK)
+			_block(x + 4, y + 9, 1, 1, LIGHT)
+		elif _tick % 28 == 21:
 			_block(x + 2, y + 12, 5, 1, INK)
 		else:
 			var gaze_y := y + 9 if _stage == 0 else y + 10
@@ -464,11 +499,13 @@ func _table() -> void:
 		_rounded(x, 105, 8, 6, WINE)
 		_rounded(x, 104, 8, 6, PAPER)
 		_block(x + 3, 106, 2, 2, ROSE)
-	var radius := 44 if _lit else 33
-	_rounded(80 - radius, 83, radius * 2, 10, GOLD)
-	_rounded(84 - radius, 81, radius * 2 - 8, 14, GOLD)
-	_rounded(88 - radius, 83, radius * 2 - 16, 10, BUTTER)
-	if _lit:
+	var warmth := _warmth()
+	var radius := (44 if _lit or _manual else 33) + roundi(5 * warmth)
+	var rim := GOLD.lerp(PEACH, warmth)
+	_rounded(80 - radius, 83, radius * 2, 10, rim)
+	_rounded(84 - radius, 81, radius * 2 - 8, 14, rim)
+	_rounded(88 - radius, 83, radius * 2 - 16, 10, BUTTER.lerp(LIGHT, warmth))
+	if _lit or _manual:
 		_rounded(54, 85, 52, 6, LIGHT)
 		_spark(45, 84, LIGHT)
 		_spark(117, 91, LIGHT)
@@ -483,7 +520,7 @@ func _tea() -> void:
 		_block(61, 70, 2, 7, INK)
 		_block(60, 68, 4, 4, WOOD)
 		_spark(67, 71, LIGHT)
-	elif _lit:
+	elif _lit or _manual:
 		_block(61, 81, 9, 1, INK)
 		_block(68, 80, 4, 2, WOOD)
 	else:
@@ -548,7 +585,12 @@ func _cat() -> void:
 	_block(99, 107, 2, 3, CORAL)
 	_block(112, 107, 2, 3, CORAL)
 	for x in [100, 109]:
-		if _lit or knock:
+		if _ready_to_buy:
+			_block(x, 115, 4, 1, GOLD)
+			if x == 109:
+				_block(x - 1, 114, 6, 3, BUTTER)
+				_block(x, 115, 2, 2, INK)
+		elif _lit or knock:
 			_block(x, 113, 4, 4, BUTTER)
 			_block(x + 1, 113, 1, 3, INK)
 		else:

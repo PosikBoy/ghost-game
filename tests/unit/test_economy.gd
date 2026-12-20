@@ -16,31 +16,53 @@ func test_six_seconds_and_first_two_reactions(_tree: SceneTree) -> bool:
 	return state.fear == 12.0 and state.stage == 2 and state.elapsed_ms == 8000
 
 
-func test_rapid_taps_share_the_hold_limit(_tree: SceneTree) -> bool:
+func test_independent_taps_each_pay_once(_tree: SceneTree) -> bool:
+	var state := GameState.new()
+	for i in 4:
+		if i > 0:
+			state.advance(150)
+		if not state.press() or state.press() or state.fear != i + 1:
+			return false
+		state.release()
+	state.advance(5000)
+	return state.fear == 4.0 and state.stage == 2
+
+
+func test_new_hold_starts_its_own_repeat_interval(_tree: SceneTree) -> bool:
 	var state := GameState.new()
 	state.press()
-	state.release()
 	state.advance(499)
-	if state.press():
+	state.release()
+	if not state.press():
+		return false
+	state.advance(499)
+	if state.fear != 2:
 		return false
 	state.advance(2)
 	state.release()
-	return state.fear == 2.0 and state.stage == 2
-
-
-func test_cancel_releases_hold_without_resetting_limit(_tree: SceneTree) -> bool:
-	var state := GameState.new()
-	state.press()
-	state.release()
-	if state.press():
-		return false
-	state.release()
-	state.advance(500)
-	if not state.press():
-		return false
-	state.release()
 	state.advance(6000)
-	return state.fear == 2.0
+	return state.fear == 3.0
+
+
+func test_manual_signal_excludes_passive_income_and_batches_repeats(_tree: SceneTree) -> bool:
+	var state := _load_state("first_request_solved")
+	var amounts: Array[float] = []
+	state.manual_earned.connect(func(amount: float) -> void: amounts.append(amount))
+	state.add_fear(36)
+	if not state.buy("spoon") or state.income() != 4.5:
+		return false
+	state.press()
+	state.advance(1500)
+	state.release()
+	state.advance(1000)
+	return amounts == [1.125, 2.25] and state.fear == 14.625
+
+
+func test_legacy_cooldown_never_blocks_a_new_tap(_tree: SceneTree) -> bool:
+	var state := GameState.new()
+	var saved := state.snapshot()
+	saved["cooldown_ms"] = 499
+	return state.restore(saved) and state.press() and state.fear == 1
 
 
 func test_purchase_boundary_and_repeated_purchase(_tree: SceneTree) -> bool:

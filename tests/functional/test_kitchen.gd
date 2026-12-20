@@ -40,17 +40,14 @@ func _buy_after_language_change() -> bool:
 	_touch(lamp, true)
 	_touch(lamp, false)
 	var first_line := _label("Line")
+	_game.advance(150)
 	await _tap("Flash")
-	if _game.state.fear != 1:
-		printerr("Lamp and Flash must share a cooldown")
+	if _label("Line") == first_line or _game.state.fear != 2:
+		printerr("Expected Nina to react to the second quick tap")
 		return false
-	_game.advance(500)
 	lamp = _lamp()
 	_touch(lamp, true)
-	if _label("Line") == first_line or _game.state.fear != 2:
-		printerr("Expected Nina to react to the second tap")
-		return false
-	_game.advance(5000)
+	_game.advance(4500)
 	_touch(lamp, false)
 	await _tap("BuyLamp")
 	if _game.state.fear != 11 or _game.state.income() != 0:

@@ -102,7 +102,7 @@ func _mistakes_and_hint() -> bool:
 	return _game.state.solved and _game.state.fear == 0 and _button("Inspect").is_visible_in_tree()
 
 
-func test_double_radiator_tap_stops_income(tree: SceneTree) -> bool:
+func test_two_radiator_taps_pay_twice_without_sticking(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _double_tap)
 
 
@@ -115,4 +115,4 @@ func _double_tap() -> bool:
 		_touch(point, false)
 		_game.advance(100)
 	_game.advance(2000)
-	return _game.state.fear == 3.2
+	return _game.state.fear == 4.2
