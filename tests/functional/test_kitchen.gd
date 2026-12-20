@@ -68,7 +68,8 @@ func _purchase_in_english() -> bool:
 	if (
 		_game.state.fear != 11
 		or _label("Line") == russian_line
-		or not _label("Line").contains("Vera")
+		or not russian_line.contains("чашку")
+		or not _label("Line").contains("cup")
 		or price == russian_price
 		or not price.contains("12")
 		or not russian_price.contains("12")

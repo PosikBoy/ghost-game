@@ -4,6 +4,7 @@ extends RefCounted
 const OFFLINE_LIMIT_MS := 8 * 60 * 60 * 1000
 
 var paused_at_ms: int = -1
+var credited_through_ms: int = 0
 var _fraction_ms: float = 0.0
 
 
@@ -18,12 +19,13 @@ func tick(delta: float) -> int:
 
 func pause(unix_ms: int) -> void:
 	if paused_at_ms < 0 and unix_ms >= 0:
-		paused_at_ms = unix_ms
+		paused_at_ms = maxi(unix_ms, credited_through_ms)
 
 
 func resume(unix_ms: int) -> int:
 	if paused_at_ms < 0:
 		return 0
 	var interval := clampi(unix_ms - paused_at_ms, 0, OFFLINE_LIMIT_MS)
+	credited_through_ms = maxi(unix_ms, paused_at_ms)
 	paused_at_ms = -1
 	return interval

@@ -20,7 +20,7 @@ msgid "game.first_line"
 msgstr "Опять проводка. Или Вера. Вера, если это ты, моргни ещё раз."
 
 msgid "game.second_line"
-msgstr "Так и знала! Садись. Я тебе тоже налила."
+msgstr "Так и знала! Садись. Подвинула тебе чашку."
 
 msgid "game.idle_line"
 msgstr "Чай остывает. А я всё жду, когда ты подашь знак."
@@ -243,3 +243,75 @@ msgstr "Дом с эхом здесь  ·  %s"
 
 msgid "radio.found"
 msgstr "Вера, узнал твой голос! На ленте отметка «03:17. Этаж 6»."
+
+msgid "debug.title"
+msgstr "Отладка"
+
+msgid "debug.close"
+msgstr "Закрыть"
+
+msgid "debug.test"
+msgstr "Тестовый профиль"
+
+msgid "debug.normal"
+msgstr "Обычный профиль"
+
+msgid "debug.fear"
+msgstr "Добавить страх"
+
+msgid "debug.amount"
+msgstr "+{amount}"
+
+msgid "debug.time"
+msgstr "Перемотать время"
+
+msgid "debug.minute"
+msgstr "+1 мин"
+
+msgid "debug.quarter"
+msgstr "+15 мин"
+
+msgid "debug.night"
+msgstr "+8 ч"
+
+msgid "debug.room"
+msgstr "Перейти в комнату"
+
+msgid "debug.kitchen"
+msgstr "Кухня"
+
+msgid "debug.workshop"
+msgstr "Мастерская"
+
+msgid "debug.state"
+msgstr "Загрузить сценарий"
+
+msgid "debug.new_game"
+msgstr "Новая игра"
+
+msgid "debug.lamp_automated"
+msgstr "Лампа мигает сама"
+
+msgid "debug.first_request_solved"
+msgstr "Первая просьба выполнена"
+
+msgid "debug.workshop_unlocked"
+msgstr "Мастерская открыта"
+
+msgid "debug.letter_delivered"
+msgstr "Письмо доставлено"
+
+msgid "debug.snapshot"
+msgstr "Состояние игры"
+
+msgid "debug.reset"
+msgstr "Сбросить тестовый профиль"
+
+msgid "debug.exit"
+msgstr "Вернуться в обычный профиль"
+
+msgid "game.ready"
+msgstr "Купить"
+
+msgid "game.read"
+msgstr "Реплика Нины"

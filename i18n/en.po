@@ -242,3 +242,75 @@ msgstr "With echo here  ·  %s"
 
 msgid "radio.found"
 msgstr "Vera, I know that voice! The strip says “03:17. Floor 6.”"
+
+msgid "debug.title"
+msgstr "Debug"
+
+msgid "debug.close"
+msgstr "Close"
+
+msgid "debug.test"
+msgstr "Test profile"
+
+msgid "debug.normal"
+msgstr "Player profile"
+
+msgid "debug.fear"
+msgstr "Add fear"
+
+msgid "debug.amount"
+msgstr "+{amount}"
+
+msgid "debug.time"
+msgstr "Advance time"
+
+msgid "debug.minute"
+msgstr "+1 min"
+
+msgid "debug.quarter"
+msgstr "+15 min"
+
+msgid "debug.night"
+msgstr "+8 h"
+
+msgid "debug.room"
+msgstr "Switch room"
+
+msgid "debug.kitchen"
+msgstr "Kitchen"
+
+msgid "debug.workshop"
+msgstr "Workshop"
+
+msgid "debug.state"
+msgstr "Load scenario"
+
+msgid "debug.new_game"
+msgstr "New game"
+
+msgid "debug.lamp_automated"
+msgstr "Lamp automated"
+
+msgid "debug.first_request_solved"
+msgstr "First request solved"
+
+msgid "debug.workshop_unlocked"
+msgstr "Workshop unlocked"
+
+msgid "debug.letter_delivered"
+msgstr "Letter delivered"
+
+msgid "debug.snapshot"
+msgstr "Game state"
+
+msgid "debug.reset"
+msgstr "Reset test profile"
+
+msgid "debug.exit"
+msgstr "Return to player profile"
+
+msgid "game.ready"
+msgstr "Buy"
+
+msgid "game.read"
+msgstr "Nina’s line"

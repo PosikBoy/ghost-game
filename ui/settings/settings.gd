@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal changed
 signal closed
+signal debug
 
 var _options: Preferences
 var _items: Dictionary[String, ActionButton] = {}
@@ -22,6 +23,8 @@ func setup(options: Preferences) -> void:
 	_add(column, "English", "English", "en")
 	_add(column, "Large", "game.large_text", "large")
 	_add(column, "Reduced", "game.reduced", "reduced")
+	if OS.is_debug_build():
+		Palette.action(column, "Debug", "game.debug", debug.emit)
 	Palette.action(column, "Back", "game.option_close", closed.emit, Palette.GOLD)
 	_refresh()
 

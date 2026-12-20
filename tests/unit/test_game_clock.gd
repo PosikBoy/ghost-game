@@ -30,6 +30,7 @@ func test_offline_credit_is_claimed_only_once(_tree: SceneTree) -> bool:
 func test_negative_time_and_offline_limit(_tree: SceneTree) -> bool:
 	var clock := GameClock.new()
 	for interval in [-1000, 0, 120000, 900000, 28800000, 36000000]:
+		clock = GameClock.new()
 		clock.pause(10000)
 		if clock.resume(10000 + interval) != clampi(interval, 0, 28800000):
 			return false
@@ -44,3 +45,18 @@ func test_pause_is_explicit_and_never_credits_manual_income(_tree: SceneTree) ->
 	clock.pause(0)
 	state.advance(clock.resume(36000000))
 	return state.elapsed_ms == 28800000 and state.fear == 1.0
+
+
+func test_repeat_interval_after_clock_rollback(_tree: SceneTree) -> bool:
+	var clock := GameClock.new()
+	clock.pause(1000)
+	if clock.resume(2000) != 1000:
+		return false
+	clock.pause(1000)
+	if clock.resume(2000) != 0:
+		return false
+	clock.pause(3000)
+	if clock.resume(1500) != 0:
+		return false
+	clock.pause(1500)
+	return clock.resume(3500) == 500

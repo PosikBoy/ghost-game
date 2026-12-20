@@ -2,13 +2,19 @@ class_name Main
 extends MarginContainer
 
 var state := GameState.new()
-var profile := "user://episode"
+var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
-var _clock := GameClock.new()
+var session := Profile.new()
+var _clock := session.clock
+var _speech_until := 0
+var _collapsed := false
+var _settings_panel := SettingsPanel.new()
+var _debug: DebugPanel
+var _read: ActionButton
 var _light_until := 0
 var _owner: ActionButton
 var _lamp := ActionButton.new()
-var _buy: ActionButton
+var _buy := Shelf.new()
 var _reply: ActionButton
 var _inspect: ActionButton
 var _rail := ActionButton.new()
@@ -25,6 +31,7 @@ var _sequence := PackedStringArray()
 var _signal_start := 0
 var _warning := ""
 
+@onready var speech: PanelContainer = $Game/Speech
 @onready var workshop: Workshop = $Game/Scene/Workshop
 @onready var house: House = $Game/Overview
 @onready var game: VBoxContainer = $Game
@@ -35,11 +42,20 @@ var _warning := ""
 
 
 func _ready() -> void:
-	options = Preferences.new(profile + ".cfg" if profile != "" else "")
+	var config := "user://settings.cfg" if profile == "user://progress" else profile + ".cfg"
+	options = Preferences.new(config if profile != "" else "")
+	var args := OS.get_cmdline_user_args()
+	if profile == "" and not args.is_empty() and args[0] in ["ru", "en"]:
+		options.language = args[0]
+		options.apply()
+	session.start(profile + ".json" if profile != "" else "", state, _now())
+	if get_tree().current_scene == self:
+		print("Ghost Game ready: ", state.room, " / ", tr("game.kitchen"))
 	theme = preload("res://ui/theme/game_theme.tres").duplicate()
 	_safe_area()
 	resized.connect(_safe_area)
-	var settings := SettingsPanel.new()
+	var settings := _settings_panel
+	settings.debug.connect(_show_debug)
 	$SettingsView.add_child(settings)
 	settings.setup(options)
 	settings.changed.connect(_change_options)
@@ -49,6 +65,7 @@ func _ready() -> void:
 	gear.tooltip_text = "game.options"
 	gear.add_theme_font_size_override("font_size", 23)
 	$Game/Speech.add_theme_stylebox_override("panel", Palette.box(Palette.PAPER, 14, 12))
+	_lamp.name = "Lamp"
 	_lamp.self_modulate.a = 0.0
 	_lamp.size = Vector2(94, 70)
 	_lamp.focus_mode = FOCUS_NONE
@@ -75,9 +92,15 @@ func _ready() -> void:
 	panel.add_child(actions)
 	_flash = Palette.action(actions, "Flash", "game.flash", Callable(), Palette.GOLD)
 	_bind_hold(_flash)
+	_flash.draw.connect(_draw_switch)
+	_read = Palette.action(actions, "Read", "…", _toggle_speech)
+	_read.tooltip_text = "game.read"
+	_read.size_flags_horizontal = SIZE_SHRINK_END
 	_shift_button = Palette.action(actions, "Shift", "shift.start", shift.bind(true), Palette.MINT)
 	_shift_button.size_flags_stretch_ratio = 1.3
-	_buy = Palette.action(panel, "BuyLamp", "", _purchase, Palette.MINT)
+	_buy.name = "BuyLamp"
+	panel.add_child(_buy)
+	_buy.confirmed.connect(_purchase)
 	_radio_buy = Palette.action(panel, "BuyRadio", "", _buy_radio, Palette.MINT)
 	var row := HBoxContainer.new()
 	row.name = "Conversation"
@@ -132,6 +155,7 @@ func _position_items() -> void:
 	_receiver.position = workshop.lamp_center() - _receiver.size / 2
 	_pipe.position = workshop.radiator_center() - _pipe.size / 2
 	_rail.position = kitchen.radiator_center() - _rail.size / 2
+	_lamp.size = kitchen.lamp_size()
 	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
 
 
@@ -154,6 +178,10 @@ func _press(button: ActionButton) -> void:
 		return
 	_owner = button
 	if state.press():
+		if state.stage == 1:
+			_speech_until = state.elapsed_ms + 2500
+		elif state.stage == 2 and state.elapsed_ms < _speech_until:
+			_speech_until = 0
 		_light_until = state.elapsed_ms + 300
 	refresh()
 
@@ -208,7 +236,8 @@ func _inspect_clue() -> void:
 
 
 func _purchase() -> void:
-	if state.buy_lamp():
+	if _owner == null and state.buy_lamp():
+		session.save(state, _now())
 		_light_until = state.elapsed_ms + 400
 	refresh()
 
@@ -233,6 +262,9 @@ func _safe_area() -> void:
 
 func _settings(open: bool) -> void:
 	_cancel()
+	if _debug:
+		_debug.hide()
+	_settings_panel.visible = true
 	game.visible = not open
 	$SettingsView.visible = open
 	refresh()
@@ -251,12 +283,39 @@ func _cancel() -> void:
 			button.cancel()
 
 
+func _now() -> int:
+	return int(Time.get_unix_time_from_system() * 1000)
+
+
 func _notification(what: int) -> void:
-	if (
-		what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]
-		and is_node_ready()
-	):
-		_cancel()
+	if not is_node_ready():
+		return
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_cancel()
+		NOTIFICATION_APPLICATION_PAUSED:
+			_cancel()
+			_clock.pause(_now())
+			session.save(state, _now())
+		NOTIFICATION_APPLICATION_RESUMED:
+			advance(_clock.resume(_now()))
+			session.save(state, _now())
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			session.save(state, _now())
+
+
+func _exit_tree() -> void:
+	if _clock.paused_at_ms < 0:
+		session.save(state, _now())
+
+
+func set_language(language: String) -> void:
+	options.language = language
+	_change_options()
+
+
+func cancel_input() -> void:
+	_cancel()
 
 
 func _process(delta: float) -> void:
@@ -264,18 +323,26 @@ func _process(delta: float) -> void:
 
 
 func advance(ms: int) -> void:
+	if ms <= 0:
+		return
 	var previous := state.fear
+	var talking := state.elapsed_ms < _speech_until
 	state.advance(ms)
+	session.advance(state, ms, _now())
 	if state.fear - previous > state.income() * ms / 1000.0 + 0.5:
 		_light_until = state.elapsed_ms + 260
 	_render()
-	if floori(previous) != floori(state.fear) or (_shift.visible and state.elapsed_ms % 1000 < ms):
+	if (
+		talking != (state.elapsed_ms < _speech_until)
+		or floori(previous) != floori(state.fear)
+		or (_shift.visible and state.elapsed_ms % 1000 < ms)
+	):
 		refresh()
 
 
 func _render() -> void:
 	var automatic := state.stage == GameState.AUTOMATED
-	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 2000 < 550)
+	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 1000 < 350)
 	var index := floori((state.elapsed_ms - _signal_start) / 460.0)
 	var sign_id := _sequence[index] if index >= 0 and index < _sequence.size() else ""
 	if state.room == "workshop":
@@ -306,7 +373,9 @@ func _render() -> void:
 func refresh() -> void:
 	theme.default_font_size = 19 if options.large else 16
 	line.custom_minimum_size.y = 75 if options.large else 64
-	$Game/Header/Balance.text = "%s  %d" % [tr("game.fear"), floori(state.fear)]
+	$Game/Header/Balance.points = floori(state.fear)
+	$Game/Header/Balance.large = options.large
+	$Game/Header/Balance.queue_redraw()
 	$Game/Header/Rate.text = GameText.rate(state.income())
 	var upstairs := state.room == "workshop"
 	var solved := state.radio_solved if upstairs else state.solved
@@ -320,13 +389,13 @@ func refresh() -> void:
 	$Game/Location/Street.visible = not state.solved or house.visible
 	_house_button.visible = state.solved and not house.visible
 	$Game/Scene.visible = not house.visible
-	$Game/Speech.visible = not house.visible
+	speech.visible = not house.visible
 	hint.visible = not house.visible
 	panel.visible = not house.visible and not _shift.visible and not _knock.visible
 	if house.visible:
 		house.present(state)
 		return
-	$Game/Speech/Text/Name.text = tr("game.semyon" if upstairs else "game.nina")
+	speech.get_node("Text/Name").text = tr("game.semyon" if upstairs else "game.nina")
 	_rail.visible = automatic
 	_buy.visible = not automatic
 	_flash.text = tr("radio.tap" if upstairs else "game.flash")
@@ -345,14 +414,56 @@ func refresh() -> void:
 	_inspect.text = tr("knock.leave" if _inspecting else "knock.inspect")
 	_shift_button.visible = solved
 	_present_dialogue(upstairs, solved)
-	if _warning != "":
-		hint.text = tr(_warning)
-	_buy.disabled = automatic or state.fear < state.lamp_cost()
-	_buy.text = (
-		"%s  ·  %d   (%s)"
-		% [tr("game.buy_lamp"), state.lamp_cost(), GameText.rate(state.balance.lamp_per_second)]
-	)
+	_present_first(automatic)
+	if session.original:
+		hint.show()
+		hint.text = tr("game.debug_mode")
+	if _warning != "" or session.warning != "":
+		hint.show()
+		hint.text = tr(_warning if _warning != "" else session.warning)
 	_render()
+
+
+func _present_first(automatic: bool) -> void:
+	_read.visible = not automatic
+	_flash.custom_minimum_size.y = 48 if automatic else 64
+	if automatic:
+		_flash.remove_theme_font_size_override("font_size")
+		if speech.get_parent() != game:
+			speech.reparent(game, false)
+			game.move_child(speech, $Game/Scene.get_index() + 1)
+		return
+	$Game/Location.hide()
+	hint.hide()
+	_flash.text = tr("game.flash") + "   +1"
+	_flash.add_theme_font_size_override("font_size", 22)
+	_read.text = "…" if _collapsed or state.stage == 0 else "×"
+	_buy.present(state)
+	if speech.get_parent() == game:
+		speech.reparent($Game/Scene, false)
+	speech.visible = state.stage != 0 and not _collapsed
+	line.custom_minimum_size.y = 0
+	speech.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
+	speech.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	speech.offset_left = 6
+	speech.offset_right = -6
+	speech.offset_bottom = -6
+	speech.offset_top = -6
+
+
+func _draw_switch() -> void:
+	if state.stage < 3:
+		Shelf.draw_lamp(_flash, Vector2(29, 34))
+
+
+func _toggle_speech() -> void:
+	if state.stage == 0:
+		_collapsed = false
+		speech.visible = not speech.visible
+		_read.text = "×" if speech.visible else "…"
+	else:
+		_collapsed = not _collapsed
+		refresh()
 
 
 func _present_dialogue(upstairs: bool, solved: bool) -> void:
@@ -362,6 +473,8 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		hint.text = _knock.describe()
 	elif _shift.visible:
 		_present_shift(upstairs)
+	elif session.original and state.letter and not upstairs:
+		line.text = tr("game.letter_line")
 	elif solved:
 		line.text = tr(
 			(
@@ -376,7 +489,12 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		hint.text = tr("radio.diagram")
 	else:
 		line.text = tr(
-			["game.idle_line", "game.hint_next", "game.first_line", "game.auto_line"][state.stage]
+			[
+				"game.idle_line",
+				"game.first_line",
+				"game.first_line" if state.elapsed_ms < _speech_until else "game.second_line",
+				"game.auto_line"
+			][state.stage]
 		)
 		hint.text = tr("game.auto_hint" if state.stage == 3 else "game.hold_hint")
 
@@ -384,7 +502,7 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 func _present_shift(upstairs: bool) -> void:
 	line.custom_minimum_size.y = 0
 	_shift.present(state)
-	$Game/Speech/Text/Name.text = (
+	speech.get_node("Text/Name").text = (
 		tr("shift.none") if state.echo == "" else tr("house.on") % tr("game." + state.echo)
 	)
 	var progress := state.radio_ms if upstairs else state.echo_ms
@@ -402,3 +520,79 @@ func _present_shift(upstairs: bool) -> void:
 			tr("shift.total")
 			% GameText.rate(total + (radio_base if upstairs else state.kitchen_base()) * 0.5)
 		)
+
+
+func _show_debug() -> void:
+	if not OS.is_debug_build():
+		return
+	_settings(true)
+	_settings_panel.hide()
+	if not _debug:
+		_debug = DebugPanel.new()
+		$SettingsView.add_child(_debug)
+		_debug.command.connect(debug_command)
+	_debug.custom_minimum_size = size - Vector2(32, 56)
+	_debug.show()
+	_debug.refresh(state, session.original != null)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and $SettingsView.visible:
+		_settings(false)
+	elif event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
+		if _debug and _debug.is_visible_in_tree():
+			_settings(false)
+		else:
+			_show_debug()
+
+
+func debug_command(action: String, value: String) -> void:
+	if not OS.is_debug_build():
+		return
+	_cancel()
+	if action == "close":
+		_settings(false)
+		return
+	if action == "exit":
+		if session.original:
+			state = session.original
+			session.original = null
+		_settings(false)
+	else:
+		if not session.original:
+			session.original = state
+			state = GameState.new()
+			state.restore(session.original.snapshot())
+		match action:
+			"state", "reset":
+				var key := "new_game" if action == "reset" else value
+				if (
+					key
+					in [
+						"new_game",
+						"lamp_automated",
+						"first_request_solved",
+						"workshop_unlocked",
+						"letter_delivered"
+					]
+				):
+					var fixture := load("res://tests/fixtures/states/%s.tres" % key) as GameState
+					state = fixture.duplicate(true) as GameState
+			"room":
+				if not state.open_room(value) and value == "workshop":
+					state.stage = GameState.AUTOMATED
+					state.solved = true
+					state.workshop_unlocked = true
+					state.open_room(value)
+			"fear":
+				state.add_fear(value.to_int())
+			"time":
+				state.advance(value.to_int())
+	_light_until = 0
+	_speech_until = 0
+	_knock.hide()
+	_shift.hide()
+	house.hide()
+	refresh()
+	if _debug:
+		_debug.refresh(state, session.original != null)

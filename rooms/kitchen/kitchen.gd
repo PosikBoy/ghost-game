@@ -3,7 +3,7 @@ extends Control
 
 # Everything is measured in source pixels from a fixed point above the table.
 const CENTER := Vector2(80, 68)
-const SHADE := Vector2(80, 32)
+const SHADE := Vector2(80, 39)
 const RADIATOR := Vector2(134, 82)
 const INK := Color("#483464")
 const WINE := Color("#833e59")
@@ -70,6 +70,10 @@ func lamp_center() -> Vector2:
 	return _origin() + SHADE * _zoom()
 
 
+func lamp_size() -> Vector2:
+	return (Vector2(54, 52) * _zoom()).max(Vector2(48, 48))
+
+
 func radiator_center() -> Vector2:
 	return _origin() + RADIATOR * _zoom()
 
@@ -107,10 +111,10 @@ func _draw() -> void:
 	_tea()
 	_cat()
 	if _bulb:
-		_block(95, 42, 2, 4, INK)
-		_rounded(91, 45, 10, 10, WINE)
-		_rounded(92, 46, 8, 8, BUTTER)
-		_spark(96, 50, LIGHT)
+		_block(64, 42, 2, 4, INK)
+		_rounded(60, 45, 10, 10, WINE)
+		_rounded(61, 46, 8, 8, BUTTER)
+		_spark(65, 50, LIGHT)
 	if _spoon:
 		_block(138, 64, 2, 18, INK)
 		_rounded(135, 59, 8, 10, WINE)
@@ -286,42 +290,70 @@ func _radiator() -> void:
 
 func _lamp(extra: int) -> void:
 	var bright := _lit or _stage >= 3
-	var glow := Color("#ffda6755") if _lit else Color("#ffdf7828")
-	for step in range(17):
-		var radius := 13 + step + (step if _lit else 0)
+	var glow := Color("#ffd05988") if _lit else Color("#ffcd5844")
+	for step in range(14):
+		var radius := 19 + step + (step if _lit else 0)
 		_block(80 - radius, 42 + step * 3, radius * 2, 3, glow)
-	_block(78, -extra, 4, 24 + extra, INK)
-	_block(79, -extra, 1, 23 + extra, WOOD)
-	_rounded(74, 17, 12, 11, WINE)
-	_block(75, 19, 10, 3, GOLD)
-	_block(76, 19, 3, 3, LIGHT)
-	_block(94, 39, 1, 14, WOOD)
-	_rounded(92, 50, 5, 6, WINE)
-	_block(93, 51, 3, 3, CORAL)
-	_rounded(74, 36, 12, 10, WINE)
-	_rounded(75, 37, 10, 8, LIGHT if bright else BUTTER)
-	# Symmetric enamel dome with rolled brass rim.
-	var widths: Array[int] = [8, 12, 15, 17, 18, 19, 19]
-	for i in range(widths.size()):
-		var w := widths[i]
-		var y := 23 + i * 2
-		_block(80 - w, y, w * 2, 4, WINE)
-		_block(82 - w, y + 1, w * 2 - 4, 3, RED)
-		_block(82 - w, y + 1, w * 2 - 8, 3, CORAL)
-		_block(84 - w, y + 1, 4, 2, PEACH)
-	_block(71, 27, 4, 2, LIGHT)
-	_block(68, 29, 3, 2, LIGHT)
-	_rounded(58, 36, 44, 6, WINE)
-	_block(59, 37, 42, 2, PEACH)
-	_block(61, 39, 38, 2, LIGHT if bright else GOLD)
-	_block(62, 37, 8, 2, LIGHT)
-	if bright:
-		_spark(70, 50, GOLD)
-		_spark(86, 54, GOLD)
-		_block(79, 48, 2, 5, GOLD)
-		if _lit:
-			_spark(57, 28, RED)
-			_spark(101, 24, RED)
+		_block(69 - step, 42 + step * 3, 22 + step * 2, 3, Color("#fff9d862"))
+	_block(78, -extra, 4, 21 + extra, INK)
+	_block(79, -extra, 1, 21 + extra, WOOD)
+	_rounded(69, -extra, 22, 6, WINE)
+	_rounded(73, 3 - extra, 14, 5, WOOD)
+	_block(71, 1 - extra, 18, 2, GOLD)
+	_rounded(73, 14, 14, 10, INK)
+	_block(75, 16, 10, 4, GOLD)
+	_block(76, 16, 3, 4, LIGHT)
+	_rounded(72, 36, 16, 13, WINE)
+	_rounded(73, 37, 14, 11, LIGHT if bright else BUTTER)
+	_block(75, 45, 10, 2, LIGHT)
+	_pull_switch()
+	_shade(bright)
+	_block(79, 51, 2, 5, GOLD)
+	for offset in 3:
+		_block(72 - offset, 50 + offset, 2, 2, GOLD)
+		_block(86 + offset, 50 + offset, 2, 2, GOLD)
+	if _lit:
+		_spark(59, 22, RED)
+		_spark(99, 22, RED)
+		_spark(75, 61, LIGHT)
+		_spark(88, 66, LIGHT)
+
+
+func _shade(bright: bool) -> void:
+	# Stacked bands keep the enamel continuous from cap to rolled rim.
+	const WIDTHS := [9, 13, 16, 18, 20, 21, 22, 22, 23]
+	for i in WIDTHS.size():
+		var w: int = WIDTHS[i]
+		_block(80 - w, 20 + i * 2, 2 * w, 2, INK)
+	for i in WIDTHS.size():
+		var w: int = WIDTHS[i]
+		var y := 21 + i * 2
+		_block(82 - w, y, 2 * w - 4, 2, RED)
+		_block(82 - w, y, 2 * w - 7, 2, CORAL)
+		_block(84 - w, y, 4, 2, PEACH)
+	_block(71, 23, 5, 2, LIGHT)
+	_block(67, 25, 4, 2, LIGHT)
+	_block(65, 27, 3, 3, LIGHT)
+	_rounded(55, 36, 50, 7, INK)
+	_block(57, 37, 46, 4, RED)
+	_block(58, 37, 42, 2, PEACH)
+	_block(60, 40, 40, 2, LIGHT if bright else GOLD)
+	_block(60, 37, 10, 2, LIGHT)
+
+
+func _pull_switch() -> void:
+	var y := 51 if not _lit or _reduced else 53
+	_block(94, 40, 3, y - 38, INK)
+	for step in range(43, y, 3):
+		_block(94, step, 2, 1, GOLD)
+		_block(95, step + 1, 2, 1, GOLD)
+	_rounded(89, y - 1, 13, 13, INK)
+	_rounded(90, y, 11, 10, RED)
+	_rounded(90, y, 11, 8, CORAL)
+	_block(92, y, 7, 1, PEACH)
+	for i in 3:
+		_block(92 + i, y + 3 + i, 2, 2, LIGHT)
+		_block(97 - i, y + 3 + i, 2, 2, LIGHT)
 
 
 func _ghost() -> void:
@@ -400,7 +432,12 @@ func _face(y: int, surprise: bool) -> void:
 		_block(x + 2, y + (5 if surprise else 6), 4, 1, INK)
 		_rounded(x, y + 8, 9, 8, INK)
 		_rounded(x + 1, y + 9, 7, 6, LIGHT)
-		_block(x + 5, y + 9, 2, 1 if _tick % 28 == 21 else 4, INK)
+		if _tick % 28 == 21:
+			_block(x + 2, y + 12, 5, 1, INK)
+		else:
+			var gaze_y := y + 9 if _stage == 0 else y + 10
+			_block(x + 5, gaze_y, 3, 4, INK)
+			_block(x + 5, gaze_y, 1, 1, LIGHT)
 	_block(49, y + 14, 3, 2, PEACH)
 	_block(50, y + 15, 3, 1, RED)
 	_block(49, y + 18, 3, 2 if surprise else 1, INK)
@@ -427,10 +464,14 @@ func _table() -> void:
 		_rounded(x, 105, 8, 6, WINE)
 		_rounded(x, 104, 8, 6, PAPER)
 		_block(x + 3, 106, 2, 2, ROSE)
-	var radius := 38 if _lit else 27
-	var halo := BUTTER if _lit else GOLD
-	_rounded(80 - radius, 83, radius * 2, 10, halo)
-	_rounded(84 - radius, 81, radius * 2 - 8, 14, halo)
+	var radius := 44 if _lit else 33
+	_rounded(80 - radius, 83, radius * 2, 10, GOLD)
+	_rounded(84 - radius, 81, radius * 2 - 8, 14, GOLD)
+	_rounded(88 - radius, 83, radius * 2 - 16, 10, BUTTER)
+	if _lit:
+		_rounded(54, 85, 52, 6, LIGHT)
+		_spark(45, 84, LIGHT)
+		_spark(117, 91, LIGHT)
 
 
 func _tea() -> void:

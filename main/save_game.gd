@@ -2,6 +2,7 @@ class_name SaveGame
 extends RefCounted
 
 var recovered: bool = false
+var saved_at_ms: int = 0
 var _path: String
 
 
@@ -24,6 +25,7 @@ func load_into(state: GameState, unix_ms: int) -> bool:
 	if not restored.restore(data):
 		return false
 	var timestamp := int(data["saved_at_ms"])
+	saved_at_ms = timestamp
 	var clock := GameClock.new()
 	clock.pause(timestamp)
 	restored.advance(clock.resume(unix_ms))
@@ -78,7 +80,10 @@ func _write(state: GameState, unix_ms: int, previous: Dictionary) -> bool:
 			return false
 		if DirAccess.rename_absolute(backup + ".tmp", backup) != OK:
 			return false
-	return DirAccess.rename_absolute(_path + ".tmp", _path) == OK
+	if DirAccess.rename_absolute(_path + ".tmp", _path) != OK:
+		return false
+	saved_at_ms = unix_ms
+	return true
 
 
 func _store_temp(path: String, data: Dictionary) -> bool:
