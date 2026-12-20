@@ -91,7 +91,15 @@ func test_workshop_save_round_trip_and_old_defaults(_tree: SceneTree) -> bool:
 	var restored := GameState.new()
 	if not restored.restore(saved) or restored.snapshot() != state.snapshot():
 		return false
-	for key in ["radio", "radio_solved", "radio_ms", "radio_letter"]:
+	for key in [
+		"radio",
+		"radio_solved",
+		"radio_ms",
+		"radio_letter",
+		"radio_letter_at_ms",
+		"radio_letter_read",
+		"semyon_reply"
+	]:
 		saved.erase(key)
 	saved["echo"] = ""
 	return (

@@ -386,3 +386,48 @@ msgstr "Couldn’t save your settings."
 
 msgid "radio.free"
 msgstr "Free reception"
+
+msgid "return.both"
+msgstr "Nina\nSemyon"
+
+msgid "return.earned"
+msgstr "The house earned %s Fear"
+
+msgid "return.cap"
+msgstr "8h offline"
+
+msgid "journal.title"
+msgstr "Logbook"
+
+msgid "journal.index"
+msgstr "All entries"
+
+msgid "journal.nina"
+msgstr "From Nina"
+
+msgid "journal.semyon"
+msgstr "From Semyon"
+
+msgid "journal.new"
+msgstr "New"
+
+msgid "journal.read"
+msgstr "Read"
+
+msgid "journal.echo"
+msgstr "Echo · %s"
+
+msgid "journal.wait"
+msgstr "No letter yet"
+
+msgid "journal.empty"
+msgstr "Clues will go here. Try replying to Nina."
+
+msgid "journal.radio_letter"
+msgstr "Picked up a woman’s voice. She asked for her granddad. I told her everyone here was dead. She said she knew."
+
+msgid "journal.back_nina"
+msgstr "Back to Nina’s reply"
+
+msgid "journal.back_semyon"
+msgstr "Back to Semyon’s reply"

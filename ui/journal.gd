@@ -1,0 +1,188 @@
+class_name Journal
+extends VBoxContainer
+
+signal closed
+signal read_letter(room: String)
+
+const INK := Palette.PLUM
+const STAMP := Color("#913c54")
+
+var _state: GameState
+var _room := ""
+var _scroll := ScrollContainer.new()
+var _index := VBoxContainer.new()
+var _page := PanelContainer.new()
+var _author := Label.new()
+var _stamp := Label.new()
+var _body := Label.new()
+var _clues := VBoxContainer.new()
+var _window := Label.new()
+var _tape := Label.new()
+var _empty := Label.new()
+var _nina: ActionButton
+var _semyon: ActionButton
+var _contents: ActionButton
+var _back: ActionButton
+
+
+func _ready() -> void:
+	size_flags_vertical = SIZE_EXPAND_FILL
+	var heading := HBoxContainer.new()
+	add_child(heading)
+	var title := Label.new()
+	title.text = "journal.title"
+	title.theme_type_variation = "Title"
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	heading.add_child(title)
+	var address := Label.new()
+	address.text = "game.address"
+	address.add_theme_color_override("font_color", Palette.LILAC)
+	heading.add_child(address)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	add_child(_scroll)
+	var pages := VBoxContainer.new()
+	pages.size_flags_horizontal = SIZE_EXPAND_FILL
+	_scroll.add_child(pages)
+	pages.add_child(_index)
+	_nina = _post("NinaLetter", "kitchen")
+	_semyon = _post("SemyonLetter", "workshop")
+	var logbook := PanelContainer.new()
+	_index.add_child(logbook)
+	_paper(logbook, _clues)
+	_text(_clues, _empty, "EmptyLog", INK)
+	_text(_clues, _window, "WindowClue", INK)
+	_text(_clues, _tape, "RadioClue", INK)
+	pages.add_child(_page)
+	var note := VBoxContainer.new()
+	_paper(_page, note)
+	_text(note, _author, "LetterAuthor", STAMP)
+	_author.theme_type_variation = "Title"
+	_text(note, _stamp, "LetterStamp", INK)
+	_text(note, _body, "LetterBody", Palette.NIGHT)
+	_body.add_theme_constant_override("line_spacing", 4)
+	_contents = Palette.action(self, "JournalIndex", "journal.index", index_page)
+	_back = Palette.action(self, "JournalBack", "", closed.emit, Palette.GOLD)
+	index_page()
+
+
+func _paper(panel: PanelContainer, column: VBoxContainer) -> void:
+	panel.add_theme_stylebox_override("panel", Palette.box(Palette.PAPER, 8, 16))
+	panel.add_child(column)
+	var seam := Control.new()
+	seam.custom_minimum_size.y = 5
+	seam.mouse_filter = MOUSE_FILTER_IGNORE
+	column.add_child(seam)
+	seam.draw.connect(_perforate.bind(seam))
+
+
+func _perforate(seam: Control) -> void:
+	for x in range(0, floori(seam.size.x) - 5, 12):
+		seam.draw_rect(Rect2(x, 0, 5, 5), Color("#ce9376"))
+
+
+func _text(parent: Container, label: Label, id: String, ink: Color) -> void:
+	label.name = id
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", ink)
+	parent.add_child(label)
+
+
+func _post(id: String, room: String) -> ActionButton:
+	var item := Palette.action(_index, id, "", open_letter.bind(room))
+	item.custom_minimum_size.y = 68
+	item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item.draw.connect(_envelope.bind(item))
+	return item
+
+
+func _envelope(item: Button) -> void:
+	var pos := Vector2(12, floorf(item.size.y * 0.5) - 11)
+	item.draw_rect(Rect2(pos, Vector2(34, 24)), Palette.NIGHT)
+	item.draw_rect(Rect2(pos + Vector2(2, 2), Vector2(30, 20)), Palette.PAPER)
+	for i in 7:
+		item.draw_rect(Rect2(pos + Vector2(3 + 2 * i, 3 + i), Vector2(2, 3)), INK)
+		item.draw_rect(Rect2(pos + Vector2(29 - 2 * i, 3 + i), Vector2(2, 3)), INK)
+	if not item.disabled:
+		item.draw_rect(Rect2(pos + Vector2(13, 10), Vector2(8, 8)), STAMP)
+		item.draw_rect(Rect2(pos + Vector2(14, 11), Vector2(6, 4)), Palette.CORAL)
+
+
+func present(state: GameState) -> void:
+	_state = state
+	_present_post(_nina, "journal.nina", state.letter, state.letter_read, state.letter_at_ms)
+	_present_post(
+		_semyon,
+		"journal.semyon",
+		state.radio_letter,
+		state.radio_letter_read,
+		state.radio_letter_at_ms
+	)
+	_window.visible = state.solved
+	_tape.visible = state.radio_solved
+	_empty.visible = not state.solved
+	_empty.text = tr("journal.empty")
+	_window.text = tr("knock.stamp") + "\n" + tr("knock.clue")
+	_tape.text = tr("radio.stamp") + "\n" + tr("radio.clue")
+	_back.text = tr("game.close")
+	if state.answering:
+		_back.text = tr("journal.back_nina" if state.room == "kitchen" else "journal.back_semyon")
+	if _room != "":
+		var nina := _room == "kitchen"
+		_author.text = tr("game.nina" if nina else "game.semyon")
+		_stamp.text = _when(state.letter_at_ms if nina else state.radio_letter_at_ms)
+		_body.text = tr("game.letter_line" if nina else "journal.radio_letter")
+
+
+func _when(ms: int) -> String:
+	var seconds := floori(ms / 1000.0)
+	var time := (
+		"%02d:%02d:%02d" % [floori(seconds / 3600.0), floori(seconds / 60.0) % 60, seconds % 60]
+	)
+	return tr("journal.echo") % time
+
+
+func _present_post(
+	item: ActionButton, sender: String, delivered: bool, read: bool, ms: int
+) -> void:
+	item.disabled = not delivered
+	var summary := tr("journal.read" if read else "journal.new")
+	item.text = (
+		tr(sender) + " · " + summary + "\n" + _when(ms)
+		if delivered
+		else tr(sender) + "\n" + tr("journal.wait")
+	)
+	var unread := delivered and not read
+	if item.get_meta("unread", -1) == int(unread):
+		return
+	item.set_meta("unread", int(unread))
+	Palette.button(
+		item, Palette.MINT if unread else Palette.PLUM, Palette.NIGHT if unread else Palette.PAPER
+	)
+	for style in ["normal", "hover", "pressed", "disabled"]:
+		item.get_theme_stylebox(style).content_margin_left = 56
+
+
+func open_letter(room: String) -> void:
+	if not _state:
+		return
+	var nina := room == "kitchen"
+	if not ((nina and _state.letter) or (room == "workshop" and _state.radio_letter)):
+		return
+	_room = room
+	_index.hide()
+	_page.show()
+	_contents.show()
+	_scroll.scroll_vertical = 0
+	if not (_state.letter_read if nina else _state.radio_letter_read):
+		read_letter.emit(room)
+	present(_state)
+
+
+func index_page() -> void:
+	_room = ""
+	_page.hide()
+	_contents.hide()
+	_index.show()
+	_scroll.scroll_vertical = 0

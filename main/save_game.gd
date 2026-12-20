@@ -3,6 +3,7 @@ extends RefCounted
 
 var recovered: bool = false
 var requires_update := false
+var offline_gain := 0.0
 var saved_at_ms: int = 0
 var _path: String
 
@@ -19,6 +20,7 @@ func save(state: GameState, unix_ms: int) -> bool:
 
 
 func load_into(state: GameState, unix_ms: int) -> bool:
+	offline_gain = 0.0
 	var data := _select_save()
 	if data.is_empty():
 		return not _has_progress()
@@ -29,12 +31,16 @@ func load_into(state: GameState, unix_ms: int) -> bool:
 	saved_at_ms = timestamp
 	var clock := GameClock.new()
 	clock.pause(timestamp)
+	var before := restored.fear
 	restored.advance(clock.resume(unix_ms))
 	# Commit the check-in before exposing its rewards. Never rewind the watermark.
 	if recovered or unix_ms > timestamp:
 		if not _write(restored, maxi(timestamp, unix_ms), data):
 			return false
-	return state.restore(restored.snapshot())
+	if not state.restore(restored.snapshot()):
+		return false
+	offline_gain = snappedf(state.fear - before, 0.0001)
+	return true
 
 
 func _has_progress() -> bool:

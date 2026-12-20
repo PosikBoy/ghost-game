@@ -7,6 +7,12 @@ var replay_input := false
 var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
 var session := Profile.new()
+var _mail := MailButton.new()
+var _journal := Journal.new()
+var _notice := ReturnNotice.new()
+var _cap := Label.new()
+var _return_house := false
+var _return_shift := false
 var _focused := true
 var _clock := session.clock
 var _intro := FirstShift.new()
@@ -73,6 +79,7 @@ func _ready() -> void:
 	settings.setup(options)
 	settings.changed.connect(_change_options)
 	settings.closed.connect(_settings.bind(false))
+	_setup_mail()
 	var gear := Palette.action($Game/Header, "Settings", "⚙", _settings.bind(true))
 	gear.size_flags_horizontal = SIZE_SHRINK_END
 	gear.tooltip_text = "game.options"
@@ -103,7 +110,7 @@ func _ready() -> void:
 	_save_warning.temporary.connect(session.play_without_saving)
 	_save_warning.dismissed.connect(_dismiss_warning)
 	session.status_changed.connect(_present_warning)
-	_knock.visible = false
+	_knock.visible = state.answering
 	_knock.rules = state.nina
 	game.add_child(_knock)
 	_knock.selected.connect(_choose)
@@ -248,6 +255,7 @@ func answer(open: bool, from_pipe := false) -> void:
 	_cancel()
 	_pipe_invite = from_pipe and state.nina.draft.is_empty() and state.nina.feedback.is_empty()
 	_inspecting = false
+	state.answering = open
 	_knock.visible = open
 	panel.visible = not open
 	refresh()
@@ -346,7 +354,11 @@ func _change_options() -> void:
 
 
 func _retry_save() -> void:
+	var loading := session.blocked
 	session.retry(state, _now())
+	if loading and not session.blocked:
+		_knock.visible = state.answering
+		_notice.announce(session.saves.offline_gain)
 	refresh()
 
 
@@ -401,7 +413,11 @@ func _notification(what: int) -> void:
 			_clock.pause(_now())
 			session.save(state, _now())
 		NOTIFICATION_APPLICATION_RESUMED:
+			if _clock.paused_at_ms < 0:
+				return
+			var before := state.fear
 			advance(_clock.resume(_now()), false)
+			_notice.announce(snappedf(state.fear - before, 0.0001))
 			session.save(state, _now())
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			session.save(state, _now())
@@ -430,6 +446,10 @@ func advance(ms: int, active := true) -> void:
 	if ms <= 0 or session.blocked:
 		return
 	var previous := state.fear
+	var delivered := state.letter
+	var upstairs_mail := state.radio_letter
+	if active and game.visible and not house.visible and not _journal.visible:
+		_notice.tick(ms)
 	var prior := _intro.dialogue(state.stage)
 	var nudge := _intro.nudge
 	var greeting := _greeting_ms >= 900
@@ -438,6 +458,10 @@ func advance(ms: int, active := true) -> void:
 		_intro.advance(ms, state, _owner != null)
 	state.advance(ms)
 	session.advance(state, ms, _now())
+	if delivered != state.letter or upstairs_mail != state.radio_letter:
+		session.save(state, _now())
+		refresh()
+		return
 	_render()
 	if (
 		prior != _intro.dialogue(state.stage)
@@ -459,6 +483,8 @@ func _earned(amount: float) -> void:
 
 
 func _render() -> void:
+	if _journal.visible:
+		return
 	var automatic := state.stage == GameState.AUTOMATED
 	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 1000 < 350)
 	var origin := _lamp if state.room == "kitchen" else _receiver
@@ -499,6 +525,7 @@ func _render() -> void:
 		state.letter,
 		options.reduced
 	)
+	kitchen.sugar(state.sugar_used)
 	_marks.visible = kitchen.has_marks()
 	var rate := _earnings.passive
 	if _marks.visible and rate.get_global_rect().intersects(_marks.get_global_rect()):
@@ -523,6 +550,17 @@ func refresh() -> void:
 	$Game/Header/Balance.large = options.large
 	$Game/Header/Balance.queue_redraw()
 	$Game/Header/Rate.text = GameText.rate(state.income())
+	_cap.visible = state.income() > 0 and session.status == Profile.Status.READY
+	_cap.text = tr("return.cap")
+	if _cap.visible:
+		$Game/Header/Rate.custom_minimum_size.x = _cap.get_combined_minimum_size().x + 2
+		$Game/Header/Rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mail.visible = state.solved and not _journal.visible
+	_mail.present(state, options.large)
+	_notice.present()
+	if _journal.visible:
+		_journal.present(state)
+		return
 	var upstairs := state.room == "workshop"
 	var solved := state.radio_solved if upstairs else state.solved
 	var automatic := state.stage == GameState.AUTOMATED
@@ -623,8 +661,6 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		hint.text = _knock.describe()
 	elif _shift.visible:
 		_present_shift(upstairs)
-	elif session.original and state.letter and not upstairs:
-		line.text = tr("game.letter_line")
 	elif solved:
 		line.text = tr(
 			(
@@ -686,6 +722,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") and $SettingsView.visible:
 		_settings(false)
+	elif event.is_action_pressed("ui_cancel") and _journal.visible:
+		_close_journal()
 	elif event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
 		if _debug and _debug.is_visible_in_tree():
 			_settings(false)
@@ -738,9 +776,68 @@ func debug_command(action: String, value: String) -> void:
 	_light_until = 0
 	_intro = FirstShift.new()
 	_greeting_ms = 0
-	_knock.hide()
+	_journal.hide()
+	_knock.visible = state.answering
 	_shift.hide()
 	house.hide()
 	refresh()
 	if _debug:
 		_debug.refresh(state, session.original != null)
+
+
+func _setup_mail() -> void:
+	$Game/Header.add_child(_mail)
+	_mail.confirmed.connect(_open_journal)
+	_journal.name = "JournalView"
+	_journal.size_flags_vertical = SIZE_EXPAND_FILL
+	_journal.hide()
+	game.add_child(_journal)
+	_journal.closed.connect(_close_journal)
+	_journal.read_letter.connect(_read_letter)
+	$Game/Scene.add_child(_notice)
+	if session.saves and not session.blocked:
+		_notice.announce(session.saves.offline_gain)
+	_cap.name = "OfflineCap"
+	_cap.add_theme_font_size_override("font_size", 12)
+	_cap.add_theme_color_override("font_color", Palette.LILAC)
+	_cap.mouse_filter = MOUSE_FILTER_IGNORE
+	$Game/Header/Rate.add_child(_cap)
+	_cap.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	_cap.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_cap.grow_vertical = Control.GROW_DIRECTION_END
+	_cap.offset_top = -1
+	_cap.offset_bottom = 15
+
+
+func _open_journal() -> void:
+	_cancel()
+	_return_house = house.visible
+	_return_shift = _shift.visible
+	for item: Node in game.get_children():
+		if item != $Game/Header and item is Control:
+			item.hide()
+	_journal.show()
+	_journal.present(state)
+	if _mail.target.is_empty():
+		_journal.index_page()
+	else:
+		_journal.open_letter(_mail.target)
+	refresh()
+
+
+func _close_journal() -> void:
+	_journal.hide()
+	house.visible = _return_house
+	_shift.visible = _return_shift
+	_knock.visible = state.answering
+	refresh()
+
+
+func _read_letter(room: String) -> void:
+	if room == "kitchen" and state.letter:
+		state.letter_read = true
+	elif room == "workshop" and state.radio_letter:
+		state.radio_letter_read = true
+	else:
+		return
+	session.save(state, _now())
