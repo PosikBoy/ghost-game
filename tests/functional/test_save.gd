@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MAIN := preload("res://main/main.tscn")
+
 var _path := "user://test_progress_%s_%s.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 
@@ -73,3 +75,33 @@ func _cleanup() -> void:
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		if FileAccess.file_exists(_path + suffix):
 			DirAccess.remove_absolute(_path + suffix)
+
+
+func test_main_reopens_offer_after_language_change(tree: SceneTree) -> bool:
+	var original := TranslationServer.get_locale()
+	var game := MAIN.instantiate() as GameMain
+	game.manual = true
+	tree.root.add_child(game)
+	game.set_language("ru")
+	game.state.press()
+	game.state.advance(5500)
+	game.state.release()
+	game.set_language("en")
+	var ok := SaveGame.new(_path).save(game.state, 500)
+	game.free()
+	game = MAIN.instantiate() as GameMain
+	game.manual = true
+	ok = ok and SaveGame.new(_path).load_into(game.state, 500)
+	tree.root.add_child(game)
+	game.set_language("en")
+	var button := game.get_node("%Controls/Buy") as ActionButton
+	ok = (
+		ok
+		and game.state.fear == 11
+		and button.disabled
+		and button.accessibility_name.contains("11/12")
+	)
+	game.free()
+	_cleanup()
+	TranslationServer.set_locale(original)
+	return ok

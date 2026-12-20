@@ -23,10 +23,10 @@ msgid "game.second_line"
 msgstr "Так и знала! Садись. Я тебе тоже налила."
 
 msgid "game.idle_line"
-msgstr "Чай остывает. А я всё жду, когда ты подашь знак."
+msgstr "Привидение? Заходи. Дверь я для приличия открою."
 
 msgid "game.auto_line"
-msgstr "Слышишь? Сверху стучат. Сначала дай свет, потом стукни."
+msgstr "Лампа сама мигает! А ты теперь кто, начальство?"
 
 msgid "game.solved_line"
 msgstr "Связь есть! А дом-то у нас пятиэтажный…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "Снял ручку громкости. А оно всё шепчет."
 
 msgid "game.hold_hint"
-msgstr "Коснись лампы или удерживай кнопку"
+msgstr "Зажми лампу для серии"
 
 msgid "game.auto_hint"
 msgstr "Лампа мигает сама"
@@ -57,9 +57,6 @@ msgstr "+%s/с"
 
 msgid "game.buy_lamp"
 msgstr "Мигать самой"
-
-msgid "game.purchased"
-msgstr "Работает"
 
 msgid "game.options"
 msgstr "Настройки"
@@ -165,3 +162,45 @@ msgstr "Сбросить тестовый профиль"
 
 msgid "debug.exit"
 msgstr "Вернуться в обычный профиль"
+
+msgid "game.lamp_nudge"
+msgstr "Тронь лампу. Я сделаю вид, что испугалась."
+
+msgid "game.flash_gain"
+msgstr "+1 страх за вспышку"
+
+msgid "game.buy_hint"
+msgstr "«Мигать самой» даст +%d/с"
+
+msgid "game.extra_line"
+msgstr "Ого. Начальство тоже работает!"
+
+msgid "game.buy_now"
+msgstr "Купить"
+
+msgid "game.fold"
+msgstr "Свернуть реплику"
+
+msgid "game.read"
+msgstr "Прочитать реплику"
+
+msgid "game.shift_label"
+msgstr "Ночное дежурство"
+
+msgid "game.buy_preview"
+msgstr "Останется %d · Доход +%d/с"
+
+msgid "game.spoon"
+msgstr "Ложка"
+
+msgid "game.bulb"
+msgstr "Второй свет"
+
+msgid "game.owned"
+msgstr "Куплено"
+
+msgid "game.morse"
+msgstr "Сверху просили потише. Азбукой Морзе."
+
+msgid "game.complete"
+msgstr "Кухня работает сама!"

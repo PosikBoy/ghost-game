@@ -23,10 +23,10 @@ msgid "game.second_line"
 msgstr "I knew it! Sit down. I poured you a cup too."
 
 msgid "game.idle_line"
-msgstr "Tea’s getting cold. I’m still waiting for a sign."
+msgstr "A ghost! Come in. I’ll open the door to be polite."
 
 msgid "game.auto_line"
-msgstr "Hear that knock upstairs? Give them a light, then knock."
+msgstr "It blinks on its own! Does that make you the boss?"
 
 msgid "game.solved_line"
 msgstr "Connected! But we only have five floors…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "I removed the volume knob. It still whispers."
 
 msgid "game.hold_hint"
-msgstr "Tap the lamp or hold the button"
+msgstr "Hold the lamp to keep blinking"
 
 msgid "game.auto_hint"
 msgstr "The lamp blinks on its own"
@@ -57,9 +57,6 @@ msgstr "+%s/s"
 
 msgid "game.buy_lamp"
 msgstr "Auto blink"
-
-msgid "game.purchased"
-msgstr "Active"
 
 msgid "game.options"
 msgstr "Settings"
@@ -165,3 +162,45 @@ msgstr "Reset test profile"
 
 msgid "debug.exit"
 msgstr "Return to player profile"
+
+msgid "game.lamp_nudge"
+msgstr "Tap the lamp. I’ll pretend to be scared."
+
+msgid "game.flash_gain"
+msgstr "+1 Fear per blink"
+
+msgid "game.buy_hint"
+msgstr "Auto blink earns +%d/s"
+
+msgid "game.extra_line"
+msgstr "Well, well. The boss works too!"
+
+msgid "game.buy_now"
+msgstr "Buy"
+
+msgid "game.fold"
+msgstr "Hide dialogue"
+
+msgid "game.read"
+msgstr "Read dialogue"
+
+msgid "game.shift_label"
+msgstr "Night shift"
+
+msgid "game.buy_preview"
+msgstr "%d left · Income +%d/s"
+
+msgid "game.spoon"
+msgstr "Tapping Spoon"
+
+msgid "game.bulb"
+msgstr "Second Light"
+
+msgid "game.owned"
+msgstr "Owned"
+
+msgid "game.morse"
+msgstr "Upstairs asked us to keep it down. In Morse code."
+
+msgid "game.complete"
+msgstr "The kitchen runs itself!"

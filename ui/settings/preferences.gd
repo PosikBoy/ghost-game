@@ -2,12 +2,17 @@ class_name Preferences
 extends RefCounted
 
 var language := "system"
+var device_language := OS.get_locale_language()
 var reduced := false
 var large := false
 var _path: String
 
 
 func _init(path: String = "") -> void:
+	load_from(path)
+
+
+func load_from(path: String) -> void:
 	_path = path
 	var config := ConfigFile.new()
 	if path != "" and config.load(path) == OK:
@@ -26,7 +31,7 @@ static func resolve(choice: String, device: String) -> String:
 
 
 func apply() -> void:
-	TranslationServer.set_locale(resolve(language, OS.get_locale_language()))
+	TranslationServer.set_locale(resolve(language, device_language))
 
 
 func store() -> bool:
