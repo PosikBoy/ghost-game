@@ -15,7 +15,14 @@ func _ready() -> void:
 	_echo = Palette.action(self, "Assign", "", _assign, Palette.MINT)
 	_spoon = Palette.action(self, "Spoon", "", selected.emit.bind("spoon"), Palette.GOLD)
 	_bulb = Palette.action(self, "Bulb", "", selected.emit.bind("bulb"), Palette.GOLD)
+	_spoon.started.connect(_begin_purchase.bind(_spoon, _bulb))
+	_bulb.started.connect(_begin_purchase.bind(_bulb, _spoon))
 	Palette.action(self, "Done", "knock.leave", closed.emit)
+
+
+func _begin_purchase(item: ActionButton, other: ActionButton) -> void:
+	if other.is_held():
+		item.cancel()
 
 
 func present(state: GameState) -> void:

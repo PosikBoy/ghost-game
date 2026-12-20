@@ -139,6 +139,7 @@ func _ready() -> void:
 	_shift_button.size_flags_stretch_ratio = 1.3
 	_buy.name = "BuyLamp"
 	panel.add_child(_buy)
+	_buy.started.connect(_begin_lamp_purchase)
 	_buy.confirmed.connect(_purchase)
 	_radio_buy = Palette.action(panel, "BuyRadio", "", _buy_radio, Palette.MINT)
 	var row := HBoxContainer.new()
@@ -237,7 +238,7 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner != null or _upgrades.busy():
+	if _owner != null or _buy.is_held() or _upgrades.busy():
 		return
 	_upgrades.blocked = true
 	_owner = button
@@ -309,6 +310,11 @@ func _buy_upgrade(id: String) -> void:
 	_earnings.clear()
 	session.save(state, _now())
 	refresh()
+
+
+func _begin_lamp_purchase() -> void:
+	if _owner != null:
+		_buy.cancel()
 
 
 func _purchase() -> void:
