@@ -73,3 +73,43 @@ func _cleanup() -> void:
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		if FileAccess.file_exists(_path + suffix):
 			DirAccess.remove_absolute(_path + suffix)
+
+
+func test_kitchen_profile_with_both_upgrades_migrates_once(_tree: SceneTree) -> bool:
+	var kitchen := {
+		"version": 2,
+		"saved_at_ms": 1000,
+		"stage": 3,
+		"room": "kitchen",
+		"fear": 2.125,
+		"spoon": true,
+		"bulb": true,
+		"solved": false,
+		"workshop_unlocked": false,
+		"letter": false,
+		"elapsed_ms": 62000,
+		"echo_ms": 0,
+		"cooldown_ms": 125,
+	}
+	var state := GameState.new()
+	var save := SaveGame.new(_path)
+	var baseline := JSON.stringify(kitchen)
+	var ok := (
+		_replace_primary(baseline)
+		and save.load_into(state, 6000)
+		and state.fear == 27.125
+		and state.income() == 5
+		and not state.buy_lamp()
+		and not state.buy("spoon")
+		and not state.buy("bulb")
+		and _same_data(_path + ".bak", baseline)
+		and save.load_into(state, 6000)
+		and state.fear == 27.125
+		and state.echo.is_empty()
+	)
+	_cleanup()
+	return ok
+
+
+func _same_data(path: String, expected: String) -> bool:
+	return JSON.parse_string(FileAccess.get_file_as_string(path)) == JSON.parse_string(expected)
