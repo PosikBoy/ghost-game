@@ -16,31 +16,28 @@ func test_six_seconds_and_first_two_reactions(_tree: SceneTree) -> bool:
 	return state.fear == 12.0 and state.stage == 2 and state.elapsed_ms == 8000
 
 
-func test_rapid_taps_share_the_hold_limit(_tree: SceneTree) -> bool:
+func test_taps_do_not_share_the_hold_interval(_tree: SceneTree) -> bool:
+	var state := GameState.new()
+	for i in range(4):
+		if not state.press() or state.press():
+			return false
+		state.release()
+		state.advance(150)
+	return state.fear == 4.0
+
+
+func test_new_hold_starts_its_own_repeat_interval(_tree: SceneTree) -> bool:
 	var state := GameState.new()
 	state.press()
 	state.release()
 	state.advance(499)
-	if state.press():
-		return false
-	state.advance(2)
-	state.release()
-	return state.fear == 2.0 and state.stage == 2
-
-
-func test_cancel_releases_hold_without_resetting_limit(_tree: SceneTree) -> bool:
-	var state := GameState.new()
 	state.press()
-	state.release()
-	if state.press():
-		return false
-	state.release()
 	state.advance(500)
-	if not state.press():
-		return false
+	var before := state.fear
+	state.advance(1)
 	state.release()
 	state.advance(6000)
-	return state.fear == 2.0
+	return before == 2.0 and state.fear == 3.0
 
 
 func test_purchase_boundary_and_repeated_purchase(_tree: SceneTree) -> bool:
@@ -106,12 +103,130 @@ func test_round_trip_does_not_resume_a_held_finger(_tree: SceneTree) -> bool:
 func test_broken_save_is_rejected_atomically(_tree: SceneTree) -> bool:
 	var state := _load_state("lamp_automated")
 	var original := state.snapshot()
-	for invalid in [{"version": 2}, {"fear": -1}, {"stage": 1.5}, {"room": "workshop"}]:
+	for invalid in [
+		{"version": GameState.SAVE_VERSION + 1},
+		{"spoon": 1},
+		{"bulb": "true"},
+		{"stage": 2, "spoon": true},
+		{"fear": -1},
+		{"stage": 1.5},
+		{"room": "workshop"}
+	]:
 		var data := original.duplicate()
 		data.merge(invalid, true)
 		if state.restore(data) or state.snapshot() != original:
 			return false
 	return not state.restore({})
+
+
+func test_migration_keeps_additional_data_and_requires_upgrade_flags_in_v2(
+	_tree: SceneTree
+) -> bool:
+	var original := _load_state("lamp_automated").snapshot()
+	var data := original.duplicate()
+	data.erase("spoon")
+	var state := GameState.new()
+	if state.restore(data):
+		return false
+	data["version"] = 1
+	data["bulb"] = true
+	data["draft"] = ["lamp"]
+	data["saved_at_ms"] = 5000
+	if not state.restore(data) or not state.bulb or state.spoon:
+		return false
+	var updated := state.snapshot()
+	return (
+		not updated.has("saved_at_ms")
+		and updated["draft"] == ["lamp"]
+		and updated["version"] == GameState.SAVE_VERSION
+		and data["version"] == 1
+		and not data.has("spoon")
+		and state.restore(original)
+		and state.snapshot() == original
+	)
+
+
+func test_exact_and_excess_prices_do_not_allow_two_charges(_tree: SceneTree) -> bool:
+	var prices := {"lamp": 12, "spoon": 36, "bulb": 60}
+	for id: String in prices:
+		for extra: float in [-1.0, 0.0, 100.125]:
+			var state := GameState.new() if id == "lamp" else _load_state("lamp_automated")
+			state.fear = prices[id] + extra
+			var before := state.snapshot()
+			var bought := state.buy_lamp() if id == "lamp" else state.buy(id)
+			if extra < 0:
+				if bought or state.snapshot() != before:
+					return false
+				continue
+			if not bought or state.fear != extra:
+				return false
+			var after := state.snapshot()
+			var repeated := state.buy_lamp() if id == "lamp" else state.buy(id)
+			if repeated or state.snapshot() != after:
+				return false
+	return true
+
+
+func test_upgrades_require_automated_kitchen(_tree: SceneTree) -> bool:
+	for fixture in ["new_game", "workshop_unlocked"]:
+		var state := _load_state(fixture)
+		state.add_fear(500)
+		var before := state.snapshot()
+		if state.buy("spoon") or state.buy("bulb") or state.snapshot() != before:
+			return false
+	var kitchen := _load_state("lamp_automated")
+	kitchen.add_fear(500)
+	return not kitchen.buy("missing") and kitchen.fear == 500.0
+
+
+func test_upgrade_orders_and_echo_rates(_tree: SceneTree) -> bool:
+	for echo in [false, true]:
+		for first in ["spoon", "bulb"]:
+			var state := _load_state("first_request_solved" if echo else "lamp_automated")
+			state.add_fear(96)
+			if not _check_rate(state, 1.5 if echo else 1.0):
+				return false
+			if not state.buy(first) or not _check_rate(state, 4.5 if echo else 3.0):
+				return false
+			var second := "bulb" if first == "spoon" else "spoon"
+			if not state.buy(second) or not _check_rate(state, 7.5 if echo else 5.0):
+				return false
+			var before := state.fear
+			var manual := 1.875 if echo else 1.25
+			if state.impulse() != manual or not state.press() or state.fear != before + manual:
+				return false
+	return true
+
+
+func _check_rate(state: GameState, expected: float) -> bool:
+	var before := state.fear
+	state.advance(5000)
+	return state.income() == expected and state.fear == before + expected * 5
+
+
+func test_first_minute_idle_and_held_routes(_tree: SceneTree) -> bool:
+	for held in [false, true]:
+		var state := GameState.new()
+		state.press()
+		state.advance(6000)
+		state.release()
+		if not state.buy_lamp():
+			return false
+		if held:
+			state.press()
+		state.advance(12000 if held else 36000)
+		state.release()
+		if state.fear != 36.0 or not state.buy("spoon"):
+			return false
+		if held:
+			state.press()
+		state.advance(12000 if held else 20000)
+		state.release()
+		if state.fear != 60.0 or not state.buy("bulb"):
+			return false
+		if state.fear != 0.0 or state.elapsed_ms != (30000 if held else 62000):
+			return false
+	return true
 
 
 func _load_state(id: String) -> GameState:
