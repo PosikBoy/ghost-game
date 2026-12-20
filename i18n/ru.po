@@ -23,7 +23,7 @@ msgid "game.second_line"
 msgstr "Так и знала! Садись. Я тебе тоже налила."
 
 msgid "game.idle_line"
-msgstr "Чай остывает. А я всё жду, когда ты подашь знак."
+msgstr "Привидение? Заходи. Дверь я для приличия открою."
 
 msgid "game.auto_line"
 msgstr "Лампа сама мигает! А ты теперь кто, начальство?"
@@ -171,3 +171,15 @@ msgstr "Свернуть реплику"
 
 msgid "game.read"
 msgstr "Прочитать реплику"
+
+msgid "game.lamp_nudge"
+msgstr "Тронь лампу. Я сделаю вид, что испугалась."
+
+msgid "game.flash_gain"
+msgstr "+1 страх за вспышку"
+
+msgid "game.buy_hint"
+msgstr "«Мигать самой» даст +%d/с"
+
+msgid "game.extra_line"
+msgstr "Ого. Начальство тоже работает!"

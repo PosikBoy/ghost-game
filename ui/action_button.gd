@@ -11,6 +11,10 @@ var _pointer := NONE
 var _start := Vector2.ZERO
 
 
+func contact() -> Vector2:
+	return global_position + _start
+
+
 func cancel() -> void:
 	if _pointer != NONE:
 		_pointer = NONE

@@ -23,7 +23,7 @@ msgid "game.second_line"
 msgstr "I knew it! Sit down. I poured you a cup too."
 
 msgid "game.idle_line"
-msgstr "Tea’s getting cold. I’m still waiting for a sign."
+msgstr "A ghost! Come in. I’ll open the door to be polite."
 
 msgid "game.auto_line"
 msgstr "It blinks on its own! Does that make you the boss?"
@@ -171,3 +171,15 @@ msgstr "Hide dialogue"
 
 msgid "game.read"
 msgstr "Read dialogue"
+
+msgid "game.lamp_nudge"
+msgstr "Tap the lamp. I’ll pretend to be scared."
+
+msgid "game.flash_gain"
+msgstr "+1 Fear per blink"
+
+msgid "game.buy_hint"
+msgstr "Auto blink earns +%d/s"
+
+msgid "game.extra_line"
+msgstr "Well, well. The boss works too!"

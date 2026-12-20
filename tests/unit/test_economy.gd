@@ -16,31 +16,28 @@ func test_six_seconds_and_first_two_reactions(_tree: SceneTree) -> bool:
 	return state.fear == 12.0 and state.stage == 2 and state.elapsed_ms == 8000
 
 
-func test_rapid_taps_share_the_hold_limit(_tree: SceneTree) -> bool:
+func test_taps_do_not_share_the_hold_interval(_tree: SceneTree) -> bool:
+	var state := GameState.new()
+	for i in range(4):
+		if not state.press() or state.press():
+			return false
+		state.release()
+		state.advance(150)
+	return state.fear == 4.0
+
+
+func test_new_hold_starts_its_own_repeat_interval(_tree: SceneTree) -> bool:
 	var state := GameState.new()
 	state.press()
 	state.release()
 	state.advance(499)
-	if state.press():
-		return false
-	state.advance(2)
-	state.release()
-	return state.fear == 2.0 and state.stage == 2
-
-
-func test_cancel_releases_hold_without_resetting_limit(_tree: SceneTree) -> bool:
-	var state := GameState.new()
 	state.press()
-	state.release()
-	if state.press():
-		return false
-	state.release()
 	state.advance(500)
-	if not state.press():
-		return false
+	var before := state.fear
+	state.advance(1)
 	state.release()
 	state.advance(6000)
-	return state.fear == 2.0
+	return before == 2.0 and state.fear == 3.0
 
 
 func test_purchase_boundary_and_repeated_purchase(_tree: SceneTree) -> bool:

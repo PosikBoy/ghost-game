@@ -84,7 +84,7 @@ func test_main_reopens_offer_after_language_change(tree: SceneTree) -> bool:
 	tree.root.add_child(game)
 	game.set_language("ru")
 	game.state.press()
-	game.advance(5500)
+	game.state.advance(5500)
 	game.state.release()
 	game.set_language("en")
 	var ok := SaveGame.new(_path).save(game.state, 500)

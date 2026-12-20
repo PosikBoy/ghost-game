@@ -7,6 +7,7 @@ const HONEY := Color("#ffe39a")
 var _large := false
 var _rate := ""
 var _price := ""
+var _impulse := ""
 var _progress := 0.0
 var _pressed := false
 
@@ -33,12 +34,10 @@ func present(state: GameState, large: bool) -> void:
 	var amount := "%d/%d" % [floori(state.fear), cost] if _buy.disabled else str(cost)
 	_price = "%s %s" % [amount, tr("game.fear")]
 	var rate := state.income() if owned else float(state.balance.lamp_per_second)
-	var income := str(int(rate)) if rate == int(rate) else str(rate)
-	if TranslationServer.get_locale().begins_with("ru"):
-		income = income.replace(".", ",")
-	_rate = tr("game.per_second") % income
+	_rate = tr("game.per_second") % Economy.number(rate)
 	_buy.accessibility_name = "%s %s · %s" % [tr("game.buy_lamp"), _rate, _price]
-	_flash.accessibility_name = tr("game.flash") + " +1"
+	_impulse = "+" + Economy.number(state.impulse())
+	_flash.accessibility_name = tr("game.flash") + " " + _impulse
 	queue_redraw()
 
 
@@ -68,7 +67,7 @@ func _draw_switch() -> void:
 	for x in [14, 66]:
 		draw_rect(Rect2(x, y + 14, 4, 4), WINE)
 	_lamp(42, y + 14, false)
-	_text("+1", 10, y + 76, 64, 26, Palette.NIGHT, true)
+	_text(_impulse, 10, y + 76, 64, 26, Palette.NIGHT, true)
 
 
 func _draw_offer(width: float) -> void:
@@ -85,6 +84,10 @@ func _draw_offer(width: float) -> void:
 		font.get_string_size(_price, HORIZONTAL_ALIGNMENT_LEFT, -1, 16 if _large else 14).x
 	)
 	var price_x := width - 12 - price_width
+	if available:
+		_plate(price_x - 26, 62, 24, 24, Palette.NIGHT)
+		for edge in [price_x - 24, price_x - 6]:
+			draw_rect(Rect2(edge, 66, 2, 4), Palette.LIGHT)
 	_drop(price_x - 20, 66)
 	_text(_price, price_x, 80, price_width, 14, ink)
 	if available:

@@ -27,11 +27,25 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	game.set_language(locale)
 	var passed := await _frame(game, viewport, "kitchen_" + locale)
 	game.prefs.large = true
-	game.state.press()
-	game.state.release()
-	game.render_state()
+	game.advance(5000)
+	if not await _frame(game, viewport, "lamp_nudge_" + locale):
+		passed = false
+	_tap_lamp(viewport, game)
 	if not await _frame(game, viewport, "nina_large_" + locale):
 		passed = false
+	for i in range(3):
+		game.advance(150)
+		_tap_lamp(viewport, game)
+	if not await _frame(game, viewport, "burst_" + locale):
+		passed = false
+	game.advance(5000)
+	if not await _frame(game, viewport, "hold_hint_" + locale):
+		passed = false
+	game.state.fear = 11
+	_tap_lamp(viewport, game, "%Controls/Flash")
+	if not await _frame(game, viewport, "switch_" + locale):
+		passed = false
+	game.advance(500)
 	for points in [7, 11, 12]:
 		game.state.stage = 2
 		game.state.fear = points
@@ -42,6 +56,7 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 		if not await _frame(game, viewport, "offer%d_%s" % [points, locale]):
 			passed = false
 	game.prefs.large = false
+	game.cancel_input()
 	game.state = load("res://tests/fixtures/states/lamp_automated.tres").duplicate(true)
 	game.render_state()
 	if not await _frame(game, viewport, "automated_" + locale):
@@ -49,8 +64,22 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	if not await _auto_blink(game, viewport):
 		printerr("No automatic lamp pulse on ", size, " / ", locale)
 		passed = false
+	game.prefs.reduced = true
+	game.prefs.large = true
+	_tap_lamp(viewport, game)
+	if not await _frame(game, viewport, "extra_" + locale):
+		passed = false
 	viewport.free()
 	return passed
+
+
+func _tap_lamp(viewport: SubViewport, game: GameMain, path := "%Lamp") -> void:
+	var point := (game.get_node(path) as Control).get_global_rect().get_center()
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = point
+		event.pressed = down
+		viewport.push_input(event, true)
 
 
 func _auto_blink(game: GameMain, viewport: SubViewport) -> bool:

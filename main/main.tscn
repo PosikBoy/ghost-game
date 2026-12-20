@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://rooms/kitchen/kitchen.tscn" id="6"]
 [ext_resource type="Theme" path="res://ui/theme/game_theme.tres" id="7"]
 
+[ext_resource type="Script" path="res://ui/gain_label.gd" id="8"]
+
 [node name="Main" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -90,6 +92,14 @@ theme_override_font_sizes/font_size = 14
 
 [node name="Controls" parent="Safe/Body/Tray/Stack" instance=ExtResource("3")]
 unique_name_in_owner = true
+
+[node name="AutoGain" type="Label" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8")
+
+[node name="ManualGain" type="Label" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8")
 
 [node name="Overlay" type="ColorRect" parent="Safe"]
 unique_name_in_owner = true

@@ -55,10 +55,7 @@ func _draw() -> void:
 
 
 func _rate_text() -> String:
-	var number := str(int(rate)) if rate == int(rate) else str(rate)
-	if TranslationServer.get_locale().begins_with("ru"):
-		number = number.replace(".", ",")
-	return tr("game.per_second") % number
+	return tr("game.per_second") % Economy.number(rate)
 
 
 func _width(font: Font, value: String, pixels: int) -> float:

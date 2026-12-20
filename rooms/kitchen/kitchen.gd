@@ -24,6 +24,10 @@ const TEAL := Color("#389493")
 
 var _stage := 0
 var _lit := false
+var _manual_lit := false
+var _ready_to_buy := false
+var _intensity := 0
+var _from_switch := false
 var _solved := false
 var _letter := false
 var _reduced := false
@@ -42,6 +46,23 @@ func present(stage: int, lit: bool, solved: bool, letter: bool, reduced: bool) -
 	if reduced:
 		_tick = 0
 		_elapsed = 0.0
+	queue_redraw()
+
+
+func feedback(
+	manual_lit: bool, ready_to_buy: bool, intensity: int, from_switch: bool = false
+) -> void:
+	if (
+		_manual_lit == manual_lit
+		and _ready_to_buy == ready_to_buy
+		and _intensity == intensity
+		and _from_switch == from_switch
+	):
+		return
+	_manual_lit = manual_lit
+	_ready_to_buy = ready_to_buy
+	_intensity = intensity
+	_from_switch = from_switch
 	queue_redraw()
 
 
@@ -304,46 +325,66 @@ func _radiator(top: int, pipe_x: int) -> void:
 
 
 func _lamp(extra: int) -> void:
-	var bright := _lit or _stage >= 3
+	var dip := 2 if _manual_lit and not _reduced else 0
 	var glow := Color("#ffda6755") if _lit else Color("#ffdf7828")
+	if _manual_lit:
+		glow = glow.lerp(Color("#ffb54099"), _intensity / 4.0)
 	for step in range(17):
 		var radius := 13 + step + (step if _lit else 0)
-		_block(80 - radius, 42 + step * 3, radius * 2, 3, glow)
+		_block(80 - radius, 42 + dip + step * 3, radius * 2, 3, glow)
 	_block(78, -extra, 4, 24 + extra, INK)
 	_block(79, -extra, 1, 23 + extra, WOOD)
-	_rounded(74, 17, 12, 11, WINE)
-	_block(75, 19, 10, 3, GOLD)
-	_block(76, 19, 3, 3, LIGHT)
-	for i in range(7):
-		_block(93 + i % 2, 39 + 2 * i, 2, 2, WINE)
-		_block(94 + i % 2, 39 + 2 * i, 1, 1, GOLD)
-	_rounded(90, 51, 10, 10, INK)
-	_rounded(91, 52, 8, 7, CORAL)
-	_block(93, 53, 4, 2, LIGHT)
-	_rounded(74, 36, 12, 10, WINE)
-	_rounded(75, 37, 10, 8, LIGHT if bright else BUTTER)
+	var automatic := _stage >= 3 and _lit and not _manual_lit
+	_pull_cord(dip, automatic)
+	_shade(dip, _lit or _stage >= 3)
+	if _manual_lit:
+		for x in [53, 102]:
+			_block(x, 36 + dip, 5, 2, RED)
+			_block(x + 1, 31 + dip, 3, 2, CORAL)
+	elif automatic:
+		_spark(57, 28, RED)
+		_spark(101, 24, RED)
+
+
+func _pull_cord(dip: int, automatic: bool) -> void:
+	var tug := 1 if automatic and not _reduced else 0
+	for i in range(7 + tug):
+		var y := 39 + dip + 2 * i
+		_block(93 + i % 2, y, 2, 2, WINE)
+		_block(94 + i % 2, y, 1, 1, GOLD)
+	var handle := 51 + dip + tug * 2
+	_rounded(90, handle, 10, 10, INK)
+	_rounded(91, handle + 1, 8, 7, GOLD if automatic else CORAL)
+	_block(93, handle + 2, 4, 2, LIGHT)
+	if automatic:
+		_block(93, handle + 5, 4, 1, WINE)
+
+
+func _shade(dip: int, bright: bool) -> void:
+	_rounded(74, 17 + dip, 12, 11, WINE)
+	_block(75, 19 + dip, 10, 3, GOLD)
+	_block(76, 19 + dip, 3, 3, LIGHT)
+	_rounded(74, 36 + dip, 12, 10, WINE)
+	_rounded(75, 37 + dip, 10, 8, LIGHT if bright else BUTTER)
 	# Symmetric enamel dome with rolled brass rim.
 	var widths: Array[int] = [8, 12, 15, 17, 18, 19, 19]
 	for i in range(widths.size()):
 		var w := widths[i]
-		var y := 23 + i * 2
+		var y := 23 + dip + i * 2
 		_block(80 - w, y, w * 2, 4, WINE)
 		_block(82 - w, y + 1, w * 2 - 4, 3, RED)
 		_block(82 - w, y + 1, w * 2 - 8, 3, CORAL)
 		_block(84 - w, y + 1, 4, 2, PEACH)
-	_block(71, 27, 4, 2, LIGHT)
-	_block(68, 29, 3, 2, LIGHT)
-	_rounded(58, 36, 44, 6, WINE)
-	_block(59, 37, 42, 2, PEACH)
-	_block(61, 39, 38, 2, LIGHT if bright else GOLD)
-	_block(62, 37, 8, 2, LIGHT)
+	_block(71, 27 + dip, 4, 2, LIGHT)
+	_block(68, 29 + dip, 3, 2, LIGHT)
+	_rounded(58, 36 + dip, 44, 6, WINE)
+	_block(59, 37 + dip, 42, 2, PEACH)
+	_block(61, 39 + dip, 38, 2, LIGHT if bright else GOLD)
+	_block(62, 37 + dip, 8, 2, LIGHT)
 	if bright:
-		_spark(70, 50, GOLD)
-		_spark(86, 54, GOLD)
-		_block(79, 48, 2, 5, GOLD)
-		if _lit:
-			_spark(57, 28, RED)
-			_spark(101, 24, RED)
+		_spark(70, 50 + dip, GOLD)
+		_spark(86, 54 + dip, GOLD)
+		_block(79, 48 + dip, 2, 5, GOLD)
 
 
 func _ghost() -> void:
@@ -422,7 +463,12 @@ func _face(y: int, surprise: bool) -> void:
 		_block(x + 2, y + (5 if surprise else 6), 4, 1, INK)
 		_rounded(x, y + 8, 9, 8, INK)
 		_rounded(x + 1, y + 9, 7, 6, LIGHT)
-		_block(x + 5, y + 9, 2, 1 if _tick % 28 == 21 else 4, INK)
+		if surprise:
+			var gaze := y + (12 if _from_switch else 9)
+			_block(x + 4, gaze, 3, 3, INK)
+			_block(x + 5, gaze, 1, 1, GOLD)
+		else:
+			_block(x + 5, y + 9, 2, 1 if _tick % 28 == 21 else 4, INK)
 	_block(49, y + 14, 3, 2, PEACH)
 	_block(50, y + 15, 3, 1, RED)
 	_block(49, y + 18, 3, 2 if surprise else 1, INK)
@@ -451,6 +497,9 @@ func _table() -> void:
 		_block(x + 3, 106, 2, 2, ROSE)
 	var radius := 38 if _lit else 27
 	var halo := BUTTER if _lit else GOLD
+	if _manual_lit:
+		radius += 2 * _intensity
+		halo = BUTTER.lerp(LIGHT, _intensity / 4.0)
 	_rounded(80 - radius, 83, radius * 2, 10, halo)
 	_rounded(84 - radius, 81, radius * 2 - 8, 14, halo)
 
@@ -458,7 +507,7 @@ func _table() -> void:
 func _tea() -> void:
 	_cup(52, false)
 	_cup(75 if _stage >= 2 else 88, true)
-	if _lit:
+	if _lit and not _reduced:
 		_block(61, 81, 9, 1, INK)
 		_block(68, 80, 4, 2, WOOD)
 	else:
@@ -515,7 +564,13 @@ func _cat() -> void:
 	_block(108, 107, 4, 5, INK)
 	_block(99, 107, 2, 3, CORAL)
 	_block(112, 107, 2, 3, CORAL)
-	_block(100, 115, 4, 1, GOLD)
+	if _ready_to_buy:
+		_block(99, 114, 6, 3, GOLD)
+		_block(100, 113, 4, 5, GOLD)
+		_block(100, 115, 2, 3, INK)
+		_block(103, 114, 1, 1, LIGHT)
+	else:
+		_block(100, 115, 4, 1, GOLD)
 	_block(109, 115, 4, 1, GOLD)
 	_block(105, 117, 3, 1, ROSE)
 	for x in [99, 109]:

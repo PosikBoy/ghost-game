@@ -13,3 +13,8 @@ static func income_units_per_ms(balance: EconomyBalance, automated: bool, echo: 
 
 static func impulse_units(rate_units_per_ms: int) -> int:
 	return maxi(UNITS_PER_POINT, rate_units_per_ms * 250)
+
+
+static func number(value: float) -> String:
+	var result := str(int(value)) if value == int(value) else str(value)
+	return result.replace(".", ",") if TranslationServer.get_locale().begins_with("ru") else result

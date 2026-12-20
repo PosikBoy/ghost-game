@@ -20,7 +20,13 @@ var _holding: ActionButton
 var _status := ""
 var _auto_save := 0
 var _lit_until := -1
-var _speech_until := -1
+var _original_shift: FirstShift
+var _shift := FirstShift.new()
+var _focused := true
+var _from_switch := false
+var _auto_elapsed := 0
+@onready var _manual_gain: GainLabel = %ManualGain
+@onready var _auto_gain: GainLabel = %AutoGain
 
 @onready var _flash: ActionButton = %Controls/Flash
 @onready var _buy: ActionButton = %Controls/Buy
@@ -93,27 +99,40 @@ func _process(delta: float) -> void:
 		advance(_clock.tick(delta))
 
 
-func advance(ms: int) -> void:
+func advance(ms: int, offline := false) -> void:
 	if ms <= 0:
 		return
 	var before := floori(state.fear)
 	var stage := state.stage
 	var lit := _lit()
+	var manual_lit := state.elapsed_ms < _lit_until
 	var letter := state.letter
-	var talking := state.elapsed_ms < _speech_until
-	if not %Overlay.visible:
-		_bubble.advance(ms)
-	state.advance(ms)
+	var talking := _shift.speech_left_ms > 0
+	var nudge := _shift.nudge
+	var pulses := state.advance(ms)
+	_manual_gain.advance(ms, prefs.reduced)
+	_auto_gain.advance(ms, prefs.reduced)
 	if _original != null:
 		_original.advance(ms)
-	if _holding and before != floori(state.fear):
-		_lit_until = state.elapsed_ms + 220
+	if _focused and not offline and not %Overlay.visible:
+		_shift.advance(ms, state, _holding != null)
+		_bubble.advance(ms)
+		if state.room == "kitchen" and state.income() > 0:
+			_auto_elapsed += ms
+			if _auto_elapsed >= 1000:
+				_auto_elapsed %= 1000
+				var point := _lamp.global_position + Vector2(_lamp.size.x + 38, 10)
+				_auto_gain.show_gain(state.income(), point, true)
+	if pulses > 0 and _holding:
+		_manual_feedback(pulses, true)
 	if (
 		before != floori(state.fear)
 		or stage != state.stage
 		or lit != _lit()
+		or manual_lit != (state.elapsed_ms < _lit_until)
 		or letter != state.letter
-		or talking != (state.elapsed_ms < _speech_until)
+		or talking != (_shift.speech_left_ms > 0)
+		or nudge != _shift.nudge
 	):
 		render_state()
 	_auto_save += ms
@@ -124,7 +143,7 @@ func advance(ms: int) -> void:
 func _lit() -> bool:
 	return (
 		state.elapsed_ms < _lit_until
-		or (state.stage == 3 and not prefs.reduced and state.elapsed_ms % 1000 < 350)
+		or (state.stage == GameState.AUTOMATED and _auto_elapsed < 350)
 	)
 
 
@@ -133,12 +152,23 @@ func _start(action: ActionButton) -> void:
 		return
 	_holding = action
 	if state.press():
-		_lit_until = state.elapsed_ms + 230
-		if state.stage == 1:
-			_speech_until = state.elapsed_ms + 2500
-		elif state.stage == 2:
-			_speech_until = -1
+		_manual_feedback(1, false)
 	render_state()
+
+
+func _manual_feedback(count: int, repeated: bool) -> void:
+	_lit_until = state.elapsed_ms + 230
+	_shift.on_flash(state, repeated)
+	_from_switch = _holding == _flash
+	var point := _holding.contact() - Vector2(0, 40)
+	if _from_switch:
+		point.y = _flash.global_position.y + 46
+		point.x = _flash.get_global_rect().get_center().x
+	else:
+		if state.stage == GameState.AUTOMATED:
+			point.x = minf(point.x, _lamp.get_global_rect().get_center().x - 8)
+		point.y = maxf(point.y, _header.get_global_rect().end.y + 42)
+	_manual_gain.show_gain(state.impulse() * count, point, false)
 
 
 func _end(action: ActionButton) -> void:
@@ -152,13 +182,23 @@ func cancel_input() -> void:
 	_flash.cancel()
 	_buy.cancel()
 	%Dialogue/Text/Toggle.cancel()
+	_clear_gains()
 	state.release()
+
+
+func _clear_gains() -> void:
+	_lit_until = -1
+	_auto_elapsed = 0
+	_auto_gain.clear()
+	_manual_gain.clear()
 
 
 func _purchase() -> void:
 	if _holding or %Overlay.visible or not state.buy_lamp():
 		return
+	_clear_gains()
 	_lit_until = state.elapsed_ms + 350
+	_shift.on_purchase()
 	_save()
 	render_state()
 
@@ -170,9 +210,21 @@ func _dialogue() -> String:
 		return "game.letter_line"
 	if state.solved:
 		return "game.solved_line"
-	if state.stage == 2 and state.elapsed_ms < _speech_until:
-		return "game.first_line"
-	return ["game.idle_line", "game.first_line", "game.second_line", "game.auto_line"][state.stage]
+	return _shift.dialogue(state.stage)
+
+
+func _hint() -> String:
+	if not _status.is_empty():
+		return tr(_status)
+	if _original:
+		return tr("game.debug_mode")
+	if state.room == "workshop":
+		return tr("game.workshop_hint")
+	if state.stage == GameState.AUTOMATED:
+		return tr("game.auto_hint")
+	if state.fear >= state.lamp_cost():
+		return tr("game.buy_hint") % state.balance.lamp_per_second
+	return tr("game.hold_hint" if _shift.nudge == "game.hold_hint" else "game.flash_gain")
 
 
 func render_state() -> void:
@@ -186,6 +238,13 @@ func render_state() -> void:
 		_workshop.visible = not kitchen
 	%Kitchen.visible = kitchen
 	%Kitchen.present(state.stage, _lit(), state.solved, state.letter, prefs.reduced)
+	var manual_lit := _manual_gain.visible and state.elapsed_ms < _lit_until
+	%Kitchen.feedback(
+		manual_lit,
+		not automated and state.fear >= state.lamp_cost(),
+		mini(4, int(_manual_gain.amount)) if manual_lit else 0,
+		_from_switch
+	)
 	if not kitchen:
 		_workshop.call("present", state.stage, false, state.solved, state.letter, prefs.reduced)
 	_lamp.visible = kitchen
@@ -196,12 +255,7 @@ func render_state() -> void:
 	_header.queue_redraw()
 	_bubble.present(_dialogue(), "game.nina" if kitchen else "game.semyon", prefs.large)
 	%Hint.add_theme_font_size_override("font_size", 17 if prefs.large else 14)
-	var hint := "game.auto_hint" if automated else "game.hold_hint"
-	if _original:
-		hint = "game.debug_mode"
-	if _status != "":
-		hint = _status
-	%Hint.text = tr(hint)
+	%Hint.text = _hint()
 	%Controls.visible = kitchen
 	%Controls.present(state, prefs.large)
 	if _debug and _debug.is_visible_in_tree():
@@ -274,10 +328,14 @@ func debug_command(action: String, value: String) -> void:
 		if _original:
 			state = _original
 			_original = null
+			_shift = _original_shift
+			_original_shift = null
 		_close()
 	else:
 		if not _original:
 			_original = state
+			_original_shift = _shift
+			_shift = FirstShift.new()
 			state = GameState.new()
 			state.restore(_original.snapshot())
 		match action:
@@ -285,6 +343,7 @@ func debug_command(action: String, value: String) -> void:
 				var key := "new_game" if action == "reset" else value
 				if key in SCENARIOS:
 					state = _scenario(key)
+					_shift = FirstShift.new()
 			"room":
 				if not state.open_room(value) and value == "workshop":
 					state.stage = GameState.AUTOMATED
@@ -296,7 +355,6 @@ func debug_command(action: String, value: String) -> void:
 			"time":
 				state.advance(value.to_int())
 	_lit_until = -1
-	_speech_until = -1
 	render_state()
 
 
@@ -317,18 +375,33 @@ func _save() -> void:
 		_clock.credited_through_ms = maxi(_clock.credited_through_ms, _saves.saved_at_ms)
 
 
+func set_application_focus(focused: bool) -> void:
+	_focused = focused
+	if not focused:
+		cancel_input()
+
+
 func _notification(what: int) -> void:
-	if not is_node_ready():
+	# Manual sessions supply their own elapsed time and focus changes.
+	if (
+		not is_node_ready()
+		or (
+			manual
+			and what not in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED]
+		)
+	):
 		return
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
-			cancel_input()
+			set_application_focus(false)
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			set_application_focus(true)
 		NOTIFICATION_APPLICATION_PAUSED:
 			cancel_input()
 			_clock.pause(_now())
 			_save()
 		NOTIFICATION_APPLICATION_RESUMED:
-			advance(_clock.resume(_now()))
+			advance(_clock.resume(_now()), true)
 			_save()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			_save()

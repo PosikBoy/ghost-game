@@ -28,8 +28,6 @@ func press() -> bool:
 	if room != "kitchen" or _held:
 		return false
 	_held = true
-	if _cooldown_ms > 0:
-		return false
 	_credit_impulses(1)
 	_cooldown_ms = balance.impulse_interval_ms
 	return true
@@ -39,21 +37,24 @@ func release() -> void:
 	_held = false
 
 
-func advance(ms: int) -> void:
+## Returns the number of manual pulses credited during this interval.
+func advance(ms: int) -> int:
 	if ms <= 0:
-		return
+		return 0
 	elapsed_ms += ms
 	_units += _rate() * ms
 	if solved and not letter:
 		echo_ms = mini(echo_ms + ms, balance.letter_delay_ms)
 		letter = echo_ms == balance.letter_delay_ms
 	# Pay for [start, end). At exactly six seconds release still leaves 12 impulses.
+	var count := 0
 	_cooldown_ms -= ms
 	if _held and _cooldown_ms < 0:
-		var count := ceili(float(-_cooldown_ms) / balance.impulse_interval_ms)
+		count = ceili(float(-_cooldown_ms) / balance.impulse_interval_ms)
 		_credit_impulses(count)
 		_cooldown_ms += count * balance.impulse_interval_ms
 	_cooldown_ms = maxi(0, _cooldown_ms)
+	return count
 
 
 func buy_lamp() -> bool:
@@ -67,6 +68,10 @@ func buy_lamp() -> bool:
 
 func lamp_cost() -> int:
 	return balance.lamp_cost
+
+
+func impulse() -> float:
+	return float(Economy.impulse_units(_rate())) / Economy.UNITS_PER_POINT
 
 
 func income() -> float:
