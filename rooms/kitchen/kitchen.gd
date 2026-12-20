@@ -8,6 +8,7 @@ const RADIATOR := Vector2(134, 82)
 const MARKS := Vector2i(149, 32)
 const OUTGOING_MS := [0, 400]
 const INCOMING_MS := [1200, 1600, 2000]
+const SUGAR_MS := 550
 const TRAVEL_MS := 600
 const REPLY_END_MS := 2600
 const INK := Color("#483464")
@@ -40,6 +41,8 @@ var _knock_tick := 0
 var _animation_ms := 0
 var _spoon_start_ms := -1
 var _preview := ""
+var _sugar_start_ms := -1
+var _sugar_used := false
 var _bulb := false
 var _spoon := false
 var _echo := false
@@ -64,6 +67,7 @@ func present(stage: int, lit: bool, solved: bool, letter: bool, reduced: bool) -
 	_letter = letter
 	_reduced = reduced
 	if reduced:
+		_sugar_start_ms = -1
 		_spoon_start_ms = -1
 		_tick = 0
 		_elapsed = 0.0
@@ -80,6 +84,14 @@ func feedback(manual: bool, ready_to_buy: bool, level: float) -> void:
 	queue_redraw()
 
 
+func sugar(used: bool) -> void:
+	if used == _sugar_used:
+		return
+	_sugar_used = used
+	_sugar_start_ms = _animation_ms if used and _manual and not _reduced else -1
+	queue_redraw()
+
+
 func start_spoon() -> void:
 	_spoon_start_ms = -1 if _reduced else _animation_ms
 	queue_redraw()
@@ -91,7 +103,10 @@ func animate_at(ms: int) -> void:
 	if _spoon_start_ms >= 0 and (ms < _spoon_start_ms or ms >= _spoon_start_ms + REPLY_END_MS):
 		_spoon_start_ms = -1
 		queue_redraw()
-	if moved and not _reduced and (_bulb or _spoon):
+	if _sugar_start_ms >= 0 and (ms < _sugar_start_ms or ms >= _sugar_start_ms + SUGAR_MS):
+		_sugar_start_ms = -1
+		queue_redraw()
+	if moved and not _reduced and (_bulb or _spoon or _sugar_start_ms >= 0):
 		queue_redraw()
 
 
@@ -662,11 +677,7 @@ func _tea() -> void:
 	if _stage >= 3:
 		_kettle()
 	if _letter:
-		_rounded(64, 91, 13, 5, TEAL)
-		_block(65, 92, 11, 2, ICE)
-		for x in [66, 70, 74]:
-			_block(x, 89, 3, 4, WOOD)
-			_block(x, 89, 3, 3, LIGHT)
+		_sugar_dish()
 		_rounded(85, 91, 23, 14, INK)
 		_rounded(86, 92, 21, 12, PAPER)
 		for i in range(5):
@@ -674,6 +685,23 @@ func _tea() -> void:
 			_block(104 - i * 2, 93 + i, 2, 1, TEAL)
 		_block(94, 97, 5, 4, RED)
 		_block(95, 97, 3, 2, CORAL)
+
+
+func _sugar_dish() -> void:
+	_rounded(64, 91, 14, 5, TEAL)
+	_block(65, 92, 12, 2, ICE)
+	for x in [66, 70]:
+		_block(x, 89, 3, 4, WOOD)
+		_block(x, 89, 3, 3, LIGHT)
+	var t := 1.0 if _sugar_used else 0.0
+	if _sugar_start_ms >= 0:
+		t = float(_animation_ms - _sugar_start_ms) / SUGAR_MS
+	if t == 1.0:
+		_block(77, 80, 9, 2, TEAL)
+	var cube_x := roundi(lerpf(74, 80, t))
+	var cube_y := roundi(lerpf(89, 78, t) - 64 * t * (1.0 - t))
+	_block(cube_x, cube_y, 3, 4, WOOD)
+	_block(cube_x, cube_y, 3, 3, LIGHT)
 
 
 func _cup(x: int, empty: bool, turned := false) -> void:

@@ -25,6 +25,12 @@ const AUTOMATED := 3
 @export var radio_ms: int = 0
 @export var radio_letter: bool = false
 @export var letter: bool = false
+@export var letter_at_ms: int = 0
+@export var radio_letter_at_ms: int = 0
+@export var letter_read: bool = false
+@export var radio_letter_read: bool = false
+@export var sugar_used: bool = false
+@export var answering: bool = false
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
@@ -37,7 +43,7 @@ var _cooldown_ms: int = 0
 
 
 func press() -> bool:
-	if _held or (room != "kitchen" and not (room == "workshop" and workshop_unlocked)):
+	if answering or _held or (room != "kitchen" and not (room == "workshop" and workshop_unlocked)):
 		return false
 	_held = true
 	_cooldown_ms = balance.impulse_interval_ms
@@ -56,11 +62,17 @@ func advance(ms: int) -> void:
 	elapsed_ms += ms
 	_units += _rate() * ms
 	if echo == "kitchen" and not letter:
-		echo_ms = mini(echo_ms + ms, balance.letter_delay_ms)
-		letter = echo_ms == balance.letter_delay_ms
+		var remaining := balance.letter_delay_ms - echo_ms
+		echo_ms += mini(ms, remaining)
+		if ms >= remaining:
+			letter = true
+			letter_at_ms = elapsed_ms - ms + remaining
 	elif echo == "workshop" and not radio_letter:
-		radio_ms = mini(radio_ms + ms, balance.letter_delay_ms)
-		radio_letter = radio_ms == balance.letter_delay_ms
+		var remaining := balance.letter_delay_ms - radio_ms
+		radio_ms += mini(ms, remaining)
+		if ms >= remaining:
+			radio_letter = true
+			radio_letter_at_ms = elapsed_ms - ms + remaining
 	# Pay for [start, end). At exactly six seconds release still leaves 12 impulses.
 	if not _held:
 		return
@@ -185,6 +197,14 @@ func _known_fields() -> Dictionary:
 		"radio_ms": radio_ms,
 		"radio_letter": radio_letter,
 		"letter": letter,
+		"letter_at_ms": letter_at_ms,
+		"radio_letter_at_ms": radio_letter_at_ms,
+		"letter_read": letter_read,
+		"radio_letter_read": radio_letter_read,
+		"sugar_used": sugar_used,
+		"answering": answering,
+		"nina_reply": nina.snapshot(),
+		"semyon_reply": semyon.snapshot(),
 		"elapsed_ms": elapsed_ms,
 		"echo_ms": echo_ms,
 		"cooldown_ms": _cooldown_ms,
@@ -209,7 +229,17 @@ func restore(data: Dictionary) -> bool:
 	radio_letter = data.get("radio_letter", false)
 	letter = data["letter"]
 	elapsed_ms = int(data["elapsed_ms"])
-	echo_ms = mini(int(data["echo_ms"]), balance.letter_delay_ms)
+	echo_ms = int(data["echo_ms"])
+	# Older saves only identify when the delivered letter was last observed.
+	letter_at_ms = int(data.get("letter_at_ms", elapsed_ms if letter else 0))
+	radio_letter_at_ms = int(data.get("radio_letter_at_ms", elapsed_ms if radio_letter else 0))
+	letter_read = data.get("letter_read", false)
+	radio_letter_read = data.get("radio_letter_read", false)
+	sugar_used = data.get("sugar_used", false)
+	answering = data.get("answering", false)
+	nina.apply_snapshot(data.get("nina_reply", {}))
+	semyon.apply_snapshot(data.get("semyon_reply", {}))
+
 	_cooldown_ms = mini(int(data["cooldown_ms"]), balance.impulse_interval_ms)
 	# Retain optional fields from other builds. SaveGame owns the timestamp.
 	_extra_fields = data.duplicate(true)
@@ -243,6 +273,7 @@ func _valid_snapshot(data: Dictionary) -> bool:
 		int(data["version"]) in [1, 2, SAVE_VERSION]
 		and data["stage"] <= AUTOMATED
 		and _valid_workshop(data)
+		and _valid_return(data)
 		and data.get("echo", "") in ["", "kitchen", "workshop"]
 		and (data.get("echo", "") == "" or data["solved"])
 		and data.get("room") in ["kitchen", "workshop"]
@@ -270,6 +301,34 @@ func _valid_workshop(data: Dictionary) -> bool:
 	)
 
 
+func _valid_return(data: Dictionary) -> bool:
+	for key in ["answering", "letter_read", "radio_letter_read", "sugar_used"]:
+		if typeof(data.get(key, false)) != TYPE_BOOL:
+			return false
+	var automated: bool = data["stage"] == AUTOMATED
+	return (
+		(automated or not data.get("answering", false))
+		and nina.valid_snapshot(data.get("nina_reply", {}), automated)
+		and semyon.valid_snapshot(data.get("semyon_reply", {}), data["workshop_unlocked"])
+		and (data["letter"] or not data.get("sugar_used", false))
+		and data["echo_ms"] + data.get("radio_ms", 0) <= data["elapsed_ms"]
+		and _valid_delivery(data, "letter", int(data["echo_ms"]))
+		and _valid_delivery(data, "radio_letter", int(data.get("radio_ms", 0)))
+	)
+
+
+func _valid_delivery(data: Dictionary, key: String, progress: int) -> bool:
+	var delivered: bool = data.get(key, false)
+	var stamp: Variant = data.get(key + "_at_ms", data["elapsed_ms"] if delivered else 0)
+	if typeof(stamp) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(stamp):
+		return false
+	if stamp < 0 or stamp > data["elapsed_ms"] or int(stamp) != stamp:
+		return false
+	if delivered:
+		return progress == balance.letter_delay_ms and stamp >= balance.letter_delay_ms
+	return progress < balance.letter_delay_ms and stamp == 0 and not data.get(key + "_read", false)
+
+
 func _spend(cost: int) -> bool:
 	var price := cost * Economy.UNITS_PER_POINT
 	if price <= 0 or _units < price:
@@ -291,4 +350,8 @@ func _credit_impulses(count: int) -> void:
 	_units += earned
 	if stage < 2:
 		stage = mini(stage + count, 2)
+	# A batched hold can end on the delivery boundary, before the next impulse.
+	var last_impulse := elapsed_ms + _cooldown_ms - balance.impulse_interval_ms
+	if room == "kitchen" and letter and last_impulse >= letter_at_ms:
+		sugar_used = true
 	manual_earned.emit(float(earned) / Economy.UNITS_PER_POINT)

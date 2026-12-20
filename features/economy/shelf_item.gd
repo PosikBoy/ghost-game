@@ -12,7 +12,7 @@ var _affordable := false
 func _init() -> void:
 	custom_minimum_size = Vector2(48, 62)
 	size_flags_horizontal = SIZE_EXPAND_FILL
-	Palette.button(self, Palette.PLUM, Palette.LIGHT)
+	ShopTheme.button(self, ShopTheme.STEEL)
 
 
 func present(
@@ -32,8 +32,8 @@ func present(
 	var affordable := not owned and fear >= price
 	if affordable != _affordable:
 		_affordable = affordable
-		var fill := Palette.MINT if affordable else Palette.PLUM
-		Palette.button(self, fill, Palette.NIGHT if affordable else Palette.LIGHT)
+		var fill := ShopTheme.SUN if affordable else ShopTheme.STEEL
+		ShopTheme.button(self, fill)
 	_detail = GameText.rate(gain)
 	if affordable:
 		_detail = "%s %d %s" % [tr("game.ready"), price, _detail]
@@ -46,7 +46,7 @@ func present(
 
 
 func _draw() -> void:
-	var ink := Palette.NIGHT if _affordable else Palette.LIGHT
+	var ink := Color.WHITE
 	var start := 23 if _goal else 7
 	_line(_title, start, 21, size.x - start - 7, ink)
 	if _goal:
@@ -72,6 +72,9 @@ func _line(label: String, x: int, baseline: int, width: float, ink: Color) -> vo
 	var pt := 19 if _large else 16
 	while pt > 13 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > width:
 		pt -= 1
+	draw_string_outline(
+		font, Vector2(x, baseline), label, HORIZONTAL_ALIGNMENT_CENTER, width, pt, 3, ShopTheme.INK
+	)
 	draw_string(font, Vector2(x, baseline), label, HORIZONTAL_ALIGNMENT_CENTER, width, pt, ink)
 
 
