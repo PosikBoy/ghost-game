@@ -9,6 +9,7 @@ const INK := Palette.PLUM
 const STAMP := Color("#913c54")
 
 var player := AlbumAudio.new()
+var call_marker_key := ""
 var _state: GameState
 var _room := ""
 var _scroll := ScrollContainer.new()
@@ -309,6 +310,7 @@ func _open_bells() -> void:
 		return
 	var panel := DoorPanel.new()
 	panel.pair = _state.doors
+	panel.active_marker_key = call_marker_key
 	panel.closed.connect(_end_activity)
 	panel.changed.connect(case_changed.emit)
 	_show_activity(panel, panel.present)

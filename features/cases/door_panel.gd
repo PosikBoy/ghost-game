@@ -11,6 +11,7 @@ const NAMES := ["tea.relay", "tea.photo", "tea.spoon", "bells.indicator"]
 const ENDINGS := ["slippers", "lawyer"]
 
 var pair: DoorPair
+var active_marker_key := ""
 var _active := 0
 var _scene := ""
 var _last_view: Array = []
@@ -121,6 +122,7 @@ func present() -> void:
 	var view := [
 		TranslationServer.get_locale(),
 		get_theme_default_font_size(),
+		active_marker_key,
 		_scene,
 		_active,
 		pair.snapshot()
@@ -146,12 +148,14 @@ func present() -> void:
 	ShopTheme.button(_send, ShopTheme.SEA)
 	_preview.text = tr("bells.goal" if order.is_empty() else "bells.order." + order)
 	var large := get_theme_default_font_size() >= 19
+	var selected := "→" if active_marker_key.is_empty() else tr(active_marker_key)
 	for i in 2:
 		var names := PackedStringArray()
 		for id in pair.row(i):
 			names.append(tr(NAMES[ITEMS.find(id)]))
 		var route := " → ".join(names) if not names.is_empty() else "—"
-		_rows[i].text = "%s%d  %s  %s" % ["→ " if _active == i else "", i + 1, START[i], route]
+		var marker := selected + " " if _active == i else ""
+		_rows[i].text = "%s%d  %s  %s" % [marker, i + 1, START[i], route]
 		_rows[i].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ShopTheme.button(
 			_rows[i], ShopTheme.SEA if _active == i else ShopTheme.STEEL, 17 if large else 16
