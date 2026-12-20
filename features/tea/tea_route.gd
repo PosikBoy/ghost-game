@@ -13,6 +13,14 @@ var mistakes := 0
 var rejected := ""
 var destination := ""
 var rehearsal := false
+var introduced := false
+
+
+func begin_call() -> bool:
+	if introduced or stage != Stage.CALL or not draft.is_empty() or mistakes > 0:
+		return false
+	introduced = true
+	return true
 
 
 func status_key() -> String:
@@ -113,6 +121,7 @@ func replay() -> TeaRoute:
 func snapshot() -> Dictionary:
 	return {
 		"stage": stage,
+		"introduced": introduced,
 		"draft": Array(draft),
 		"mistakes": mistakes,
 		"rejected": rejected,
@@ -123,14 +132,20 @@ func snapshot() -> Dictionary:
 func valid_snapshot(data: Variant, available: bool) -> bool:
 	if not data is Dictionary:
 		return false
+	var seen: Variant = data.get("introduced", false)
+	if typeof(seen) != TYPE_BOOL or (seen and not available):
+		return false
 	var step: Variant = data.get("stage", 0)
 	var errors: Variant = data.get("mistakes", 0)
 	if not _integer_in_range(step, Stage.VISIT) or not _integer_in_range(errors, 2):
 		return false
 	var place: Variant = data.get("destination", "")
-	if typeof(place) != TYPE_STRING or place not in ["", "kitchen", "workshop"]:
-		return false
-	if (step == Stage.VISIT) != (place != "") or (step == Stage.VISIT and errors != 0):
+	if (
+		typeof(place) != TYPE_STRING
+		or place not in ["", "kitchen", "workshop"]
+		or (step == Stage.VISIT) != (place != "")
+		or (step == Stage.VISIT and errors != 0)
+	):
 		return false
 	var signs: Variant = data.get("draft", [])
 	if not signs is Array or signs.size() > ITEMS[int(step)].size():
@@ -165,6 +180,7 @@ func _integer_in_range(value: Variant, limit: int) -> bool:
 
 func apply_snapshot(data: Dictionary) -> void:
 	stage = int(data.get("stage", 0))
+	introduced = data.get("introduced", false)
 	draft = PackedStringArray(data.get("draft", []))
 	mistakes = int(data.get("mistakes", 0))
 	rejected = data.get("rejected", "")

@@ -27,12 +27,12 @@ func setup(game: VBoxContainer, panel: VBoxContainer, scene: Control) -> void:
 	_glass.size_flags_stretch_ratio = 1.16
 	game.add_child(self)
 	add_child(_deck)
+	add_child(_tea)
 	for header: ActionButton in game.get_node("Header").find_children(
 		"*", "ActionButton", true, false
 	):
-		for button: ActionButton in _deck.find_children("*", "ActionButton", true, false):
+		for button: ActionButton in find_children("*", "ActionButton", true, false):
 			button.exclude_simultaneous_presses_with(header)
-	add_child(_tea)
 	_deck.closed.connect(_back)
 	_deck.changed.connect(changed.emit.bind(true))
 	_tea.closed.connect(_back)
@@ -72,7 +72,8 @@ func _visit(room: String) -> void:
 
 func _show_page(page: Page) -> void:
 	_page = page
-	changed.emit(false)
+	var first_call := on_line() and _tea.begin(_state.tea)
+	changed.emit(first_call)
 
 
 func render(state: GameState, reduced: bool) -> void:
@@ -89,8 +90,7 @@ func present(state: GameState, inspecting: bool) -> bool:
 	_tea.visible = on_line()
 	size_flags_vertical = SIZE_EXPAND_FILL if on_line() else SIZE_FILL
 	if on_line():
-		_tea.route = state.tea
-		_tea.present(ReelDeck.affordable(state))
+		_tea.present()
 	elif visible:
 		_deck.present(state)
 	elif entry.visible:

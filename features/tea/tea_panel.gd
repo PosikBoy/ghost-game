@@ -10,7 +10,9 @@ const SIGNS := {"light": "☀", "knock": "◎", "radio": "ϟ"}
 
 var route: TeaRoute
 var _title := Label.new()
-var _offer := Label.new()
+var _free := Label.new()
+var _first_call := false
+var _touches: Dictionary[int, bool] = {}
 var _prompt := Label.new()
 var _board := CenterContainer.new()
 var _signal := Label.new()
@@ -31,9 +33,9 @@ func _ready() -> void:
 	heading.add_child(_title)
 	_title.theme_type_variation = "Title"
 	_title.size_flags_horizontal = SIZE_EXPAND_FILL
-	heading.add_child(_offer)
-	_offer.name = "TeaOffer"
-	_offer.add_theme_color_override("font_color", Palette.MINT)
+	heading.add_child(_free)
+	_free.name = "TeaFree"
+	_free.add_theme_color_override("font_color", Palette.MINT)
 	_text(_prompt, "TeaPrompt")
 	add_child(_board)
 	_board.custom_minimum_size.y = 74
@@ -49,15 +51,41 @@ func _ready() -> void:
 		_items[id] = item
 		_item_style(item, false)
 	add_child(_edit)
+	_edit.add_theme_constant_override("separation", 8)
 	_undo = Palette.action(_edit, "TeaUndo", "tea.undo", _change.bind("undo"))
 	_clear = Palette.action(_edit, "TeaClear", "tea.clear", _change.bind("clear"))
 	Palette.action(_edit, "TeaReveal", "tea.reveal", _change.bind("reveal"))
 	_visit = Palette.action(self, "TeaVisit", "", _visit_room, Palette.MINT)
 	var nav := HBoxContainer.new()
 	add_child(nav)
+	nav.add_theme_constant_override("separation", 8)
 	Palette.action(nav, "TeaClose", "tea.close", closed.emit)
 	_send = Palette.action(nav, "TeaSend", "", _change.bind("send"), Palette.MINT)
 	_send.size_flags_stretch_ratio = 1.7
+	ActionButton.limit_panel_to_one_press(self)
+
+
+# A drag cancels the button before the first finger leaves the screen.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventScreenTouch:
+		return
+	if event.canceled or not event.pressed:
+		_touches.erase(event.index)
+		return
+	_touches[event.index] = true
+	if _touches.size() > 1 and is_visible_in_tree() and get_global_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_touches.clear()
+
+
+func begin(call: TeaRoute) -> bool:
+	route = call
+	_first_call = route.begin_call()
+	return _first_call
 
 
 func _text(label: Label, id: String) -> void:
@@ -80,6 +108,7 @@ func _choose(id: String) -> void:
 
 
 func _change(action: String) -> void:
+	_first_call = false
 	match action:
 		"undo":
 			route.undo()
@@ -98,11 +127,11 @@ func _visit_room() -> void:
 		visit.emit(route.destination)
 
 
-func present(affordable: bool) -> void:
+func present() -> void:
 	var done := route.stage == TeaRoute.Stage.VISIT
 	_board.queue_redraw()
-	_offer.visible = affordable
-	_offer.text = tr("tea.affordable")
+	_free.visible = not done
+	_free.text = tr("tea.free")
 	_title.text = tr(["tea.semyon", "tea.nina", "tea.where", "tea.title"][route.stage])
 	_prompt.text = tr(["tea.ask", "tea.cat", "tea.door", "tea.slippers"][route.stage])
 	_edit.visible = not done
@@ -131,7 +160,7 @@ func present(affordable: bool) -> void:
 	_feedback.add_theme_color_override("font_color", Palette.CORAL if warning else Palette.GOLD)
 	_undo.disabled = route.draft.is_empty()
 	_clear.disabled = _undo.disabled
-	_style(_clear, route.hint() == "clear")
+	_style(_clear, route.hint() == "clear", Palette.PLUM)
 	_send.add_theme_color_override("font_disabled_color", Palette.LILAC)
 	_send.disabled = not route.can_submit()
 	if _send.disabled:
@@ -150,9 +179,9 @@ func _present_item(id: String) -> void:
 	if button.disabled:
 		button.cancel()
 	var prefix := "%d. " % (order + 1) if order >= 0 else ""
-	if route.hint() == id:
-		prefix = "→ "
 	var highlight := route.hint() == id
+	if highlight:
+		prefix = "→ "
 	if button.get_meta("highlight", false) != highlight:
 		_item_style(button, highlight)
 	var input: String = TeaRoute.INPUT[id]
@@ -165,18 +194,18 @@ func _present_item(id: String) -> void:
 
 
 func _item_style(button: ActionButton, highlighted: bool) -> void:
-	_style(button, highlighted)
+	_style(button, highlighted, ShopTheme.STEEL)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.get_theme_stylebox(state).content_margin_left = 40
 	button.add_theme_color_override("font_disabled_color", Palette.LILAC)
 
 
-func _style(button: ActionButton, highlighted: bool) -> void:
-	if button.get_meta("highlight", false) != highlighted:
+func _style(button: ActionButton, highlighted: bool, fill: Color) -> void:
+	if not button.has_meta("highlight") or button.get_meta("highlight") != highlighted:
 		button.set_meta("highlight", highlighted)
 		Palette.button(
 			button,
-			Palette.GOLD if highlighted else Palette.PLUM,
+			Palette.GOLD if highlighted else fill,
 			Palette.NIGHT if highlighted else Palette.LIGHT
 		)
 
@@ -192,5 +221,6 @@ func _message() -> String:
 			return tr("tea.preview." + route.preview())
 		return tr("tea.ready" if route.stage == TeaRoute.Stage.CALL else "tea.sleep")
 	if not route.draft.is_empty():
-		return tr("tea.radio")
-	return tr(["tea.call_hint", "tea.quiet_hint", "tea.invite_hint"][route.stage])
+		return tr("tea.to_knock" if _first_call else "tea.radio")
+	var call_hint := "tea.first_light" if _first_call else "tea.call_hint"
+	return tr([call_hint, "tea.quiet_hint", "tea.invite_hint"][route.stage])

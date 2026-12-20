@@ -101,12 +101,33 @@ func _reload(route: TeaRoute) -> TeaRoute:
 	return restored if restored.snapshot() == route.snapshot() else null
 
 
+func test_intro_survives_reload_and_accepts_older_drafts(_tree: SceneTree) -> bool:
+	var route := TeaRoute.new()
+	if (
+		not route.begin_call()
+		or route.begin_call()
+		or route.valid_snapshot(route.snapshot(), false)
+	):
+		return false
+	var restored := _reload(route)
+	if restored == null or restored.begin_call():
+		return false
+	var old := route.snapshot()
+	old.erase("introduced")
+	old.draft = ["photo"]
+	if not route.valid_snapshot(old, true):
+		return false
+	route.apply_snapshot(old)
+	return not route.begin_call() and route.signal_id() == "radio"
+
+
 func test_reject_inconsistent_routes_and_locked_progress(_tree: SceneTree) -> bool:
 	var route := TeaRoute.new()
 	if not route.valid_snapshot({}, false) or not route.valid_snapshot(route.snapshot(), false):
 		return false
 	for bad: Variant in [
 		[],
+		{"introduced": 1},
 		{"stage": -1},
 		{"stage": 1.5},
 		{"stage": 4},

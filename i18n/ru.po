@@ -764,10 +764,13 @@ msgid "tea.nina"
 msgstr "2/3 · Нина"
 
 msgid "tea.where"
-msgstr "3/3 · Где чай?"
+msgstr "3/3 · Нина"
 
-msgid "tea.affordable"
-msgstr "Можно купить"
+msgid "tea.first_light"
+msgstr "Нажми фотоэлемент.\nОн превратит свет ☀ в эфир ϟ."
+
+msgid "tea.free"
+msgstr "Чай бесплатно"
 
 msgid "tea.ask"
 msgstr "Это я завтра. Опять без завтрака. Нина, чайку бы!"
@@ -776,7 +779,7 @@ msgid "tea.cat"
 msgstr "Третья чашка на столе. Тише, за батареей спит кот."
 
 msgid "tea.door"
-msgstr "Где звякнет, там и ждут. В какую дверь постучим?"
+msgstr "Чай за счёт дома. С тебя стук. Где встречаемся?"
 
 msgid "tea.slippers"
 msgstr "Сейчас. Только тапки найду."
@@ -810,6 +813,9 @@ msgstr "Реле у Семёна. Ложка у Нины."
 
 msgid "tea.radio"
 msgstr "Радиоточка гудит. Что зазвенит от басов?"
+
+msgid "tea.to_knock"
+msgstr "Эфир ϟ уже есть. Ложка\nпревратит его в стук ◎."
 
 msgid "tea.wrong"
 msgstr "%s ждёт сигнал «%s»."

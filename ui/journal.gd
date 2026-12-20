@@ -251,8 +251,8 @@ func _try_route() -> void:
 	var trial := TeaPanel.new()
 	trial.route = _state.tea.replay()
 	trial.closed.connect(_end_activity)
-	trial.changed.connect(trial.present.bind(false))
-	_show_activity(trial, trial.present.bind(false))
+	trial.changed.connect(trial.present)
+	_show_activity(trial, trial.present)
 
 
 func _open_album() -> void:

@@ -762,10 +762,13 @@ msgid "tea.nina"
 msgstr "2/3 · Nina"
 
 msgid "tea.where"
-msgstr "3/3 · Tea?"
+msgstr "3/3 · Nina"
 
-msgid "tea.affordable"
-msgstr "Ready to buy"
+msgid "tea.first_light"
+msgstr "Tap the photocell to turn\nlight ☀ into radio ϟ."
+
+msgid "tea.free"
+msgstr "Free tea"
 
 msgid "tea.ask"
 msgstr "That’s me tomorrow. Skipped breakfast again. Nina, how about tea?"
@@ -774,7 +777,7 @@ msgid "tea.cat"
 msgstr "Third cup’s out. Shh, the cat’s asleep by the radiator."
 
 msgid "tea.door"
-msgstr "Tea’s wherever it rings. Which door shall we knock on?"
+msgstr "Tea’s on the house. Just knock! Where shall we meet?"
 
 msgid "tea.slippers"
 msgstr "I’m coming. Just need to find my slippers."
@@ -808,6 +811,9 @@ msgstr "Semyon has the relay. Nina has the spoon."
 
 msgid "tea.radio"
 msgstr "The radio hums. What can the bass rattle?"
+
+msgid "tea.to_knock"
+msgstr "Tap the spoon to turn\nradio ϟ into a knock ◎."
 
 msgid "tea.wrong"
 msgstr "%s needs the “%s” signal."

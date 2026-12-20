@@ -6,13 +6,19 @@ func test_free_tea_and_rehearsal(tree: SceneTree) -> bool:
 
 
 func test_income_and_mail_during_tea(tree: SceneTree) -> bool:
-	return await _at_all_sizes(tree, _income)
+	for language in ["ru", "en"]:
+		for radio in [false, true]:
+			if not await _at_all_sizes(tree, _income.bind(language, radio)):
+				printerr("Tea route failed in ", language, ", radio installed: ", radio)
+				return false
+	return true
 
 
 func _start() -> void:
 	var state := _game.state
 	_game.time_source = func() -> int: return 1000000
 	_game.options.large = true
+	_game.options.reduced = true
 	state.stage = 3
 	state.solved = true
 	state.workshop_unlocked = true
@@ -20,6 +26,35 @@ func _start() -> void:
 	_game.enter("workshop")
 	await _viewport.get_tree().process_frame
 	await _viewport.get_tree().process_frame
+
+
+func test_tea_explains_the_first_light_once(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _first_light)
+
+
+func _first_light() -> bool:
+	await _start()
+	_game.set_language("ru")
+	await _tap("Tea")
+	if (
+		_label("TeaFree") != tr("tea.free")
+		or _label("TeaFeedback") != tr("tea.first_light")
+		or _button("TeaPhoto").disabled
+		or _button("TeaSpoon").disabled
+		or not _game.state.tea.draft.is_empty()
+	):
+		return false
+	_game.set_language("en")
+	if _label("TeaFeedback") != tr("tea.first_light") or not await _resume("Russian"):
+		return false
+	if _label("TeaFeedback") != tr("tea.call_hint"):
+		return false
+	await _tap("TeaPhoto")
+	if _label("TeaFeedback") != tr("tea.radio"):
+		return false
+	await _tap("TeaSpoon")
+	await _tap("TeaSend")
+	return _game.state.tea.stage == TeaRoute.Stage.QUIET and _game.state.fear == 0
 
 
 func _free() -> bool:
@@ -38,7 +73,13 @@ func _free() -> bool:
 	if state.tea.signal_id() != "light" or state.tea.rejected != "spoon":
 		return false
 	await _tap("TeaPhoto")
-	if not await _resume("English"):
+	if (
+		not state.tea.rejected.is_empty()
+		or state.tea.signal_id() != "radio"
+		or _label("TeaFeedback") != tr("tea.to_knock")
+		or not await _resume("English")
+		or _label("TeaFeedback") != tr("tea.radio")
+	):
 		return false
 	await _tap("TeaUndo")
 	if not _game.state.tea.draft.is_empty():
@@ -57,6 +98,11 @@ func _resume(locale: String) -> bool:
 	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	_game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	await _language(locale)
+	if (
+		_game.options.language != ("en" if locale == "English" else "ru")
+		or state.tea.snapshot() != expected
+	):
+		return false
 	await _tap("TeaClose")
 	var path := (
 		"user://tea-test-%d-%d-%d.json"
@@ -141,25 +187,25 @@ func _trial_tap(id: String) -> void:
 	await _viewport.get_tree().process_frame
 
 
-func _income() -> bool:
+func _income(language: String, radio: bool) -> bool:
 	await _start()
 	var state := _game.state
-	state.spoon = true
-	state.radio = true
+	# Without radio the lamp earns 1/s. With radio the kitchen earns 3/s and the workshop 6/s.
+	state.spoon = radio
+	state.radio = radio
 	state.assign_echo("workshop")
 	state.elapsed_ms = 899000
 	state.radio_ms = 899000
-	_game.refresh()
+	_game.set_language(language)
 	await _viewport.get_tree().process_frame
 	await _tap("Tea")
 	await _tap("TeaReveal")
 	await _tap("TeaSend")
 	await _tap("TeaPhoto")
-	var offer := _game.find_child("TeaOffer", true, false) as Label
-	if offer.is_visible_in_tree() or state.fear != 0:
+	if state.fear != 0 or not await _cross_price(radio):
 		return false
-	_game.advance(60000)
-	if state.fear != 540 or not state.radio_letter or not offer.is_visible_in_tree():
+	_game.advance(20000)
+	if not state.radio_letter:
 		return false
 	await _tap("Journal")
 	await _tap("JournalBack")
@@ -171,13 +217,94 @@ func _income() -> bool:
 	await _tap("TeaSend")
 	await _tap("TeaPhoto")
 	await _tap("TeaSpoon")
-	if _label("TeaFeedback") != tr("tea.preview.kitchen"):
+	if _label("TeaFeedback") != tr("tea.preview.kitchen") or not _guard_invitation():
 		return false
 	await _tap("TeaSend")
 	await _tap("TeaVisit")
 	return (
 		state.room == "kitchen"
 		and state.tea.destination == "kitchen"
-		and state.fear == 540
+		and state.fear == (540 if radio else 180)
 		and _label("Line") == tr("tea.meeting.kitchen")
 	)
+
+
+func _cross_price(radio: bool) -> bool:
+	var state := _game.state
+	var route := state.tea.snapshot()
+	var price := 360 if radio else 160
+	_game.advance(39999 if radio else 159999)
+	if floori(state.fear) != price - 1 or state.tea.snapshot() != route:
+		return false
+	_game.advance(1)
+	await _viewport.get_tree().process_frame
+	if (
+		state.fear != price
+		or state.tea.snapshot() != route
+		or _button("TeaSend").disabled
+		or _label("TeaFree") != tr("tea.free")
+		or _game.find_child("TeaOffer", true, false) != null
+	):
+		return false
+	var before := state.snapshot()
+	await _tap("TeaClose")
+	await _tap("Reels")
+	var offer := _button("ReelWorkshop")
+	var tag := offer.find_child("Price", true, false) as Label
+	if not tag.is_visible_in_tree() or tag.text != str(price) or offer.disabled:
+		return false
+	await _tap("CloseReels")
+	await _tap("Tea")
+	return state.snapshot() == before and _button("TeaSend").is_visible_in_tree()
+
+
+func _guard_invitation() -> bool:
+	# Revealing the invitation would replace the kitchen route with the workshop route.
+	var before := _game.state.snapshot()
+	for id in ["TeaSend", "TeaClear", "TeaUndo", "TeaReveal"]:
+		var other := "TeaClear" if id == "TeaSend" else "TeaSend"
+		if not _second_touch(other, id) or not _drag_out(id) or _game.state.snapshot() != before:
+			printerr("Tea invitation changed after a canceled gesture on ", id)
+			return false
+	for id in ["TeaClear", "TeaSend"]:
+		var button := _button("TeaSend")
+		var point := button.get_global_rect().get_center()
+		var delta := Vector2.UP * 60
+		_touch(point, true)
+		_drag(point + delta, delta)
+		var second := _button(id).get_global_rect().get_center()
+		_touch(second, true, false, 1)
+		_touch(second, false, false, 1)
+		_touch(point + delta, false)
+		if _game.state.snapshot() != before:
+			printerr("Second finger changed a draft during a drag on ", id)
+			return false
+	for id in ["Settings", "Journal"]:
+		if not _second_touch(id, "TeaSend") or _game.state.snapshot() != before:
+			printerr("TeaSend ignored a held ", id)
+			return false
+	return true
+
+
+func _second_touch(first: String, second: String) -> bool:
+	var button := _button(first) as ActionButton
+	var origin := button.get_global_rect().get_center()
+	var target := _button(second).get_global_rect().get_center()
+	_touch(origin, true)
+	_touch(target, true, false, 1)
+	_touch(target, false, false, 1)
+	var held := button.is_held()
+	_touch(origin, false, true)
+	return held
+
+
+func _drag_out(id: String) -> bool:
+	var button := _button(id) as ActionButton
+	var point := button.get_global_rect().get_center()
+	var delta := Vector2.UP * (button.size.y / 2 + 2)
+	_touch(point, true)
+	var held := button.is_held()
+	_drag(point + delta, delta)
+	_drag(point, -delta)
+	_touch(point, false)
+	return held and not button.is_held()
