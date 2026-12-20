@@ -1345,3 +1345,6 @@ msgstr "8 h paid +%s"
 
 msgid "circuit.back"
 msgstr "Tape deck"
+
+msgid "retry.question"
+msgstr "Help me tune in?"

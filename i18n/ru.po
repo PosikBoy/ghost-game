@@ -1347,3 +1347,6 @@ msgstr "За 8 ч +%s"
 
 msgid "circuit.back"
 msgstr "К магнитофону"
+
+msgid "retry.question"
+msgstr "Поможешь поймать сигнал?"
