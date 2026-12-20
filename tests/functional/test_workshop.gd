@@ -139,7 +139,7 @@ func _empty_request() -> bool:
 	return (
 		_game.state.fear == 0
 		and _game.state.semyon.draft.is_empty()
-		and _label("Hint").count("—") == 2
+		and _empty_slots()
 		and _button("Send").is_visible_in_tree()
 		and _button("Send").disabled
 		and _button("Radio").is_visible_in_tree()
@@ -157,7 +157,10 @@ func _correct_after_return() -> bool:
 		return false
 	await _tap("Knock")
 	await _language("English")
-	if state.semyon.draft != PackedStringArray(["knock"]) or not _label("Hint").contains("Knock"):
+	if (
+		state.semyon.draft != PackedStringArray(["knock"])
+		or not _button("Slot1").text.contains("Knock")
+	):
 		return false
 	await _tap("Leave")
 	await _tap("House")

@@ -3,6 +3,7 @@ extends RefCounted
 
 var request: KnockRequest
 var draft: PackedStringArray
+var editing: int = -1
 var mistakes: int = 0
 var feedback: String = ""
 
@@ -11,36 +12,52 @@ func _init(definition: KnockRequest) -> void:
 	request = definition
 
 
+func edit(index: int) -> void:
+	if index >= 0 and index < draft.size():
+		editing = -1 if editing == index else index
+
+
 func choose(id: String) -> bool:
-	if draft.size() >= request.answer.size():
-		return false
 	if not _allows(id):
 		return false
-	draft.append(id)
+	if editing >= 0:
+		draft[editing] = id
+		editing = -1
+	elif draft.size() < request.answer.size():
+		draft.append(id)
+	else:
+		return false
 	feedback = ""
 	return true
 
 
 func undo() -> void:
+	editing = -1
 	if not draft.is_empty():
 		draft.remove_at(draft.size() - 1)
 
 
 func reveal() -> void:
+	editing = -1
 	draft = request.answer.duplicate()
 	feedback = ""
 
 
 func hint() -> String:
-	if mistakes < 2 or draft.size() >= request.answer.size():
+	var index := editing if editing >= 0 else draft.size()
+	if mistakes < 2 or index >= request.answer.size():
 		return ""
-	if draft != request.answer.slice(0, draft.size()):
+	if draft.slice(0, index) != request.answer.slice(0, index):
 		return ""
-	return request.answer[draft.size()]
+	return request.answer[index]
+
+
+func can_submit() -> bool:
+	return editing < 0 and not draft.is_empty() and draft.size() == request.answer.size()
 
 
 func submit() -> bool:
-	if draft.is_empty() or draft.size() != request.answer.size():
+	if not can_submit():
 		return false
 	var correct := draft == request.answer
 	feedback = "" if correct else _error_key()
@@ -85,6 +102,7 @@ func valid_snapshot(data: Variant, available: bool) -> bool:
 
 # GameState validates both requests before applying either one.
 func apply_snapshot(data: Dictionary) -> void:
+	editing = -1
 	draft = PackedStringArray(data.get("draft", []))
 	mistakes = int(data.get("mistakes", 0))
 	feedback = data.get("feedback", "")

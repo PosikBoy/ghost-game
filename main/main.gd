@@ -121,6 +121,7 @@ func _ready() -> void:
 	_knock.selected.connect(_choose)
 	_knock.submitted.connect(send_answer)
 	_knock.closed.connect(answer.bind(false))
+	_knock.changed.connect(_cancel)
 	_knock.changed.connect(refresh)
 	_shift.visible = false
 	game.add_child(_shift)
@@ -338,7 +339,7 @@ func answer(open: bool, from_pipe := false) -> void:
 	_pipe_invite = from_pipe and state.nina.draft.is_empty() and state.nina.feedback.is_empty()
 	_inspecting = false
 	state.answering = open
-	_knock.visible = open
+	_knock.set_open(open)
 	panel.visible = not open
 	refresh()
 
@@ -355,6 +356,8 @@ func shift(open: bool, goods := false) -> void:
 
 func _choose(id: String) -> void:
 	if _knock.visible and _knock.rules.choose(id):
+		_cancel()
+		_knock.reset_help()
 		_pipe_invite = false
 		_play(PackedStringArray([id]))
 	refresh()
@@ -367,8 +370,9 @@ func _play(signs: PackedStringArray) -> void:
 
 
 func send_answer() -> void:
-	if _knock.rules.draft.size() != 2:
+	if not _knock.rules.can_submit():
 		return
+	_knock.reset_help()
 	_play(_knock.rules.draft)
 	if state.submit():
 		answer(false)

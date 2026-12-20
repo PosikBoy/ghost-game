@@ -88,7 +88,7 @@ func _trace_first() -> bool:
 	if (
 		not _button("Light").is_visible_in_tree()
 		or not rules.draft.is_empty()
-		or _label("Hint").count("—") != 2
+		or not _empty_slots()
 		or not _label("Line").contains("без слуха")
 		or _game.state.fear != 7.8
 	):
@@ -121,7 +121,7 @@ func _correct_and_send() -> bool:
 	await _tap("Leave")
 	await _tap("PipeMarks")
 	await _language("Russian")
-	if rules.draft != PackedStringArray(["light"]) or not _label("Hint").contains("Свет"):
+	if rules.draft != PackedStringArray(["light"]) or not _button("Slot1").text.contains("Свет"):
 		return false
 	await _tap("Knock")
 	await _tap("Send")
@@ -151,7 +151,7 @@ func _reply_first() -> bool:
 	await _automate()
 	await _tap("Reply")
 	var state := _game.state
-	if state.fear != 0 or not state.nina.draft.is_empty() or _label("Hint").count("—") != 2:
+	if state.fear != 0 or not state.nina.draft.is_empty() or not _empty_slots():
 		return false
 	await _tap("Light")
 	await _tap("Knock")

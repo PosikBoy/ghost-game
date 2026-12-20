@@ -22,7 +22,14 @@ func _frames() -> bool:
 		passed = await _frame("receiver_slots_" + locale) and passed
 		if not _game.state.semyon.draft.is_empty() or _game.state.fear != 0:
 			return false
+		await _tap("Help")
+		await _tap("Reveal")
+		passed = await _frame("radio_answer_" + locale) and passed
+		await _tap("Slot2")
+		passed = await _frame("radio_edit_" + locale) and passed
 		await _tap("Leave")
+		_game.state.semyon.undo()
+		_game.state.semyon.undo()
 	return passed
 
 

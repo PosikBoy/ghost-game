@@ -68,3 +68,11 @@ func _drag(point: Vector2, delta: Vector2) -> void:
 	event.position = point
 	event.relative = delta
 	_viewport.push_input(event, true)
+
+
+func _empty_slots() -> bool:
+	for id in ["Slot1", "Slot2"]:
+		var slot := _button(id)
+		if not slot.is_visible_in_tree() or not slot.disabled or not slot.text.contains("—"):
+			return false
+	return true

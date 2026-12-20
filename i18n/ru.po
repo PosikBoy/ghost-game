@@ -546,3 +546,27 @@ msgstr "Откуда берётся страх"
 
 msgid "shop.now"
 msgstr "Сейчас"
+
+msgid "knock.help"
+msgstr "Подсказка"
+
+msgid "knock.start_with"
+msgstr "Первый знак — %s"
+
+msgid "knock.example"
+msgstr "Готовый ответ. Передать?"
+
+msgid "knock.replace"
+msgstr "Замени знак № %d"
+
+msgid "knock.compose"
+msgstr "Выбери два знака"
+
+msgid "knock.edit"
+msgstr "Коснись знака для замены"
+
+msgid "knock.slot"
+msgstr "Знак %d. %s"
+
+msgid "knock.close_help"
+msgstr "Закрыть подсказку"

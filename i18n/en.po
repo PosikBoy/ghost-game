@@ -545,3 +545,27 @@ msgstr "Sources of fear"
 
 msgid "shop.now"
 msgstr "Now"
+
+msgid "knock.help"
+msgstr "Hint"
+
+msgid "knock.start_with"
+msgstr "First sign — %s"
+
+msgid "knock.example"
+msgstr "Answer shown. Send it?"
+
+msgid "knock.replace"
+msgstr "Replace sign %d"
+
+msgid "knock.compose"
+msgstr "Choose two signs"
+
+msgid "knock.edit"
+msgstr "Tap a sign to replace it"
+
+msgid "knock.slot"
+msgstr "Sign %d. %s"
+
+msgid "knock.close_help"
+msgstr "Close hint"

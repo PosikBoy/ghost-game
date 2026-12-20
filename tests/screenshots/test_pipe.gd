@@ -19,8 +19,15 @@ func _frames() -> bool:
 		await _tap("QuickSpoon")
 		await _tap("PipeMarks")
 		passed = await _frame("pipe_invite_" + locale) and passed
-		await _tap("Light")
+		await _tap("Help")
+		passed = await _frame("reply_hint_" + locale) and passed
+		await _tap("Help")
 		await _tap("Knock")
+		await _tap("Knock")
+		await _tap("Slot1")
+		passed = await _frame("reply_edit_" + locale) and passed
+		await _tap("Light")
+		passed = await _frame("reply_ready_" + locale) and passed
 		await _tap("Send")
 		_game.advance(1200)
 		passed = await _frame("pipe_solved_" + locale) and passed

@@ -20,32 +20,45 @@ func _start_reply() -> void:
 
 func _draft_and_replay() -> bool:
 	await _start_reply()
+	await _tap("Knock")
+	await _tap("Slot1")
 	await _tap("Light")
-	if not _label("Line").to_lower().contains("свет") or _game.state.fear != 0:
+	if (
+		not _label("Line").to_lower().contains("свет")
+		or _game.state.fear != 0
+		or not _button("Slot1").text.contains("Свет")
+		or not _button("Send").disabled
+	):
 		return false
-	var russian_draft := _label("Hint")
+	await _tap("Send")
 	await _language("English")
 	if (
 		_game.state.nina.draft != PackedStringArray(["light"])
-		or _label("Hint") == russian_draft
+		or not _button("Slot1").text.contains("Light")
 		or not _label("Line").to_lower().contains("light")
 	):
-		printerr("Incorrect translated request: ", _label("Line"), " / ", _label("Hint"))
+		printerr("Incorrect translated request: ", _label("Line"), " / ", _button("Slot1").text)
 		return false
-	var english_draft := _label("Hint")
+	var english_draft := _button("Slot1").text
 	await _tap("Leave")
 	if not _button("Reply").is_visible_in_tree() or _game.state.solved:
 		return false
 	await _tap("Reply")
 	_game.advance(2000)
-	if _label("Hint") != english_draft or _game.state.fear != 2:
+	if _button("Slot1").text != english_draft or _game.state.fear != 2:
 		printerr("Expected restored draft and passive income")
 		return false
+	return await _replace_second_and_send()
+
+
+func _replace_second_and_send() -> bool:
 	await _tap("Light")
-	await _tap("Undo")
-	if _game.state.nina.draft != PackedStringArray(["light"]):
+	await _tap("Slot2")
+	if _game.state.nina.editing != 1 or not _button("Send").disabled:
 		return false
 	await _tap("Knock")
+	if not _pair(_game.state.nina, "light", "knock"):
+		return false
 	await _tap("Send")
 	return await _replay()
 
@@ -86,7 +99,8 @@ func _mistakes_and_hint() -> bool:
 	if (
 		nina.mistakes != 1
 		or not nina.draft.is_empty()
-		or nina.feedback.is_empty()
+		or _label("Line") != tr("knock.reverse")
+		or _button("Reveal").is_visible_in_tree()
 		or _button("Light").text.begins_with("→")
 		or _game.state.solved
 	):
@@ -100,13 +114,23 @@ func _mistakes_and_hint() -> bool:
 		nina.mistakes != 2
 		or not nina.draft.is_empty()
 		or first_reaction == _label("Line")
+		or _label("Line") != tr("knock.double")
+		or _button("Reveal").is_visible_in_tree()
 		or not _button("Light").text.begins_with("→")
 		or _game.state.solved
 	):
 		printerr("Expected a second reaction and a hint to start with light")
 		return false
+	await _tap("Help")
+	if (
+		not _button("Reveal").is_visible_in_tree()
+		or not nina.draft.is_empty()
+		or not _button("Send").disabled
+		or _game.state.fear != 0
+	):
+		return false
 	await _tap("Reveal")
-	if nina.draft != PackedStringArray(["light", "knock"]) or _game.state.solved:
+	if not _pair(nina, "light", "knock") or _game.state.solved:
 		return false
 	await _tap("Send")
 	return _game.state.solved and _game.state.fear == 0 and _button("Inspect").is_visible_in_tree()
@@ -126,3 +150,154 @@ func _double_tap() -> bool:
 		_game.advance(100)
 	_game.advance(2000)
 	return _game.state.fear == 4.2
+
+
+func test_edit_and_resend_in_both_rooms(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _both_rooms)
+
+
+func _both_rooms() -> bool:
+	_game.options.large = true
+	_game.options.reduced = true
+	for room in ["kitchen", "workshop"]:
+		for language in ["Russian", "English"]:
+			var state := GameState.new()
+			state.stage = GameState.AUTOMATED
+			state.solved = room == "workshop"
+			state.workshop_unlocked = state.solved
+			_game.state = state
+			_game.enter(room)
+			await _language(language)
+			await _tap("Reply")
+			if (
+				state.room != room
+				or _game.options.language != ("ru" if language == "Russian" else "en")
+			):
+				return false
+			var rules := state.semyon if state.room == "workshop" else state.nina
+			var first := "knock" if room == "workshop" else "light"
+			var second := "radio" if room == "workshop" else "knock"
+			if not await _edit_pair(rules, first, second):
+				printerr("Pair editing failed: ", room, " ", language, " ", rules.draft)
+				return false
+			if not await _send_and_replay(rules, first, second):
+				printerr("Pair replay failed: ", room, " ", language, " ", rules.draft)
+				return false
+	return true
+
+
+func _edit_pair(rules: KnockRules, first: String, second: String) -> bool:
+	if not _targets_fit() or _button("Reveal").is_visible_in_tree():
+		return false
+	await _tap(second.capitalize())
+	if not _button("Send").disabled or rules.draft != PackedStringArray([second]):
+		return false
+	var key := _button(first.capitalize()).get_global_rect()
+	await _tap(first.capitalize())
+	if not _pair(rules, second, first) or key.intersects(_button("Send").get_global_rect()):
+		printerr("Second key must not hand its tap to Send")
+		return false
+	return await _replace_both(rules, first, second)
+
+
+func _replace_both(rules: KnockRules, first: String, second: String) -> bool:
+	await _tap("Slot1")
+	await _tap("Send")
+	if rules.editing != 0 or not _button("Send").disabled or rules.mistakes != 0:
+		return false
+	await _tap("Slot1")
+	if not _pair(rules, second, first):
+		return false
+	await _tap("Slot1")
+	await _tap("WorkshopPipe" if first == "knock" else "Lamp")
+	if not _pair(rules, first, first):
+		return false
+	await _tap("Slot2")
+	await _tap(second.capitalize())
+	return _pair(rules, first, second) and _targets_fit() and _game.state.fear == 0
+
+
+func _pair(rules: KnockRules, first: String, second: String) -> bool:
+	return (
+		rules.editing == -1
+		and rules.draft == PackedStringArray([first, second])
+		and _button("Slot1").text.contains(tr("knock." + first))
+		and _button("Slot2").text.contains(tr("knock." + second))
+		and _button("Send").is_visible_in_tree()
+		and not _button("Send").disabled
+	)
+
+
+func _send_and_replay(rules: KnockRules, first: String, second: String) -> bool:
+	await _tap("Leave")
+	await _language("English" if TranslationServer.get_locale() == "ru" else "Russian")
+	await _tap("Reply")
+	if not _pair(rules, first, second):
+		return false
+	await _tap("Send")
+	var state := _game.state
+	var solved := state.radio_solved if state.room == "workshop" else state.solved
+	if not solved or state.fear != 0 or state.answering or not rules.draft.is_empty():
+		return false
+	var before := state.snapshot()
+	await _tap("Reply")
+	var instruction := _label("Hint")
+	await _tap("Help")
+	if (
+		not _button("Reveal").is_visible_in_tree()
+		or _label("Hint") == instruction
+		or not rules.draft.is_empty()
+		or not _targets_fit()
+	):
+		return false
+	await _tap("Reveal")
+	if not _pair(rules, first, second):
+		return false
+	await _tap("Send")
+	return state.snapshot() == before and _button("Inspect").is_visible_in_tree()
+
+
+func _targets_fit() -> bool:
+	var bounds := Rect2(Vector2.ZERO, Vector2(_viewport.size))
+	var areas: Array[Rect2] = []
+	for button: Button in _game.game.find_children("*", "Button", true, false):
+		if not button.is_visible_in_tree():
+			continue
+		var rect := button.get_global_rect()
+		if not bounds.encloses(rect) or rect.size.x < 48 or rect.size.y < 48:
+			printerr("Invalid reply target ", button.name, " ", rect)
+			return false
+		for other in areas:
+			if rect.grow(8).intersects(other):
+				printerr("Reply targets too close ", button.name, " ", rect, " ", other)
+				return false
+		areas.append(rect)
+	return _game.size == bounds.size
+
+
+func test_switching_slots_cancels_the_held_sign(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _switch_while_held)
+
+
+func _switch_while_held() -> bool:
+	await _start_reply()
+	await _tap("Light")
+	var rules := _game.state.nina
+	var key := _button("Knock").get_global_rect().get_center()
+	var first := _button("Slot1").get_global_rect().get_center()
+	_touch(key, true)
+	_touch(first, true, false, 1)
+	_touch(first, false, false, 1)
+	_touch(key, false)
+	await _game.get_tree().process_frame
+	if rules.draft != PackedStringArray(["light"]) or rules.editing != 0:
+		return false
+	await _tap("Slot1")
+	await _tap("Knock")
+	await _tap("Slot1")
+	var second := _button("Slot2").get_global_rect().get_center()
+	_touch(key, true)
+	_touch(second, true, false, 1)
+	_touch(second, false, false, 1)
+	_touch(key, false)
+	return rules.editing == 1 and rules.draft == PackedStringArray(["light", "knock"])
