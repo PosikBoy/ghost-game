@@ -39,7 +39,7 @@ func _settings_frames() -> bool:
 
 
 func _check_frame(label: String) -> bool:
-	var matched := await Snapshot.check(_viewport, label)
+	var matched := await Snapshot.check(_viewport, label, true)
 	var image := _viewport.get_texture().get_image()
 	if image == null or image.is_empty():
 		return false

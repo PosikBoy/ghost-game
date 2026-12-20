@@ -60,5 +60,5 @@ func _pair(prefix: String) -> bool:
 		if _game.size != Vector2(_viewport.size):
 			printerr("Overflow: ", prefix, locale, _game.size, _viewport.size)
 			passed = false
-		passed = await Snapshot.check(_viewport, prefix + "_" + locale) and passed
+		passed = await Snapshot.check(_viewport, prefix + "_" + locale, true) and passed
 	return passed

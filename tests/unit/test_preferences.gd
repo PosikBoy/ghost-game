@@ -3,6 +3,8 @@ extends RefCounted
 const RU := preload("res://i18n/ru.po")
 const EN := preload("res://i18n/en.po")
 const UI_FONT := preload("res://ui/theme/golos_text.ttf")
+const UI_THEME := preload("res://ui/theme/game_theme.tres")
+const SYMBOLS := preload("res://ui/theme/house_symbols.ttf")
 const REQUIRED := [
 	"game.address",
 	"game.kitchen",
@@ -118,5 +120,16 @@ func test_ui_font_glyphs(_tree: SceneTree) -> bool:
 	for index in range(glyphs.length()):
 		if not UI_FONT.has_char(glyphs.unicode_at(index)):
 			printerr("Missing UI glyph: ", glyphs[index])
+			return false
+	return true
+
+
+func test_button_icons_are_bundled(_tree: SceneTree) -> bool:
+	var font := UI_THEME.get_font("font", "Button")
+	if SYMBOLS not in font.get_fallbacks() or SYMBOLS not in UI_THEME.default_font.get_fallbacks():
+		return false
+	var icons := "⚙☀◎ϟ◆✓"
+	for index in range(icons.length()):
+		if not SYMBOLS.has_char(icons.unicode_at(index)):
 			return false
 	return true

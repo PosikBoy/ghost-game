@@ -85,4 +85,4 @@ func _frame(view: SubViewport, game: Main, id: String) -> bool:
 	var fits := game.size == Vector2(view.size)
 	if not fits:
 		printerr("Overflow: ", id, game.size, view.size)
-	return await Snapshot.check(view, id + "_" + game.options.language) and fits
+	return await Snapshot.check(view, id + "_" + game.options.language, true) and fits
