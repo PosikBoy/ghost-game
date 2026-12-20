@@ -84,6 +84,9 @@ func test_shift_snapshot_and_old_or_invalid_upgrades(_tree: SceneTree) -> bool:
 		return false
 	saved.erase("spoon")
 	saved.erase("bulb")
+	if restored.restore(saved):
+		return false
+	saved["version"] = 1
 	if not restored.restore(saved) or restored.income() != 1.5:
 		return false
 	saved["bulb"] = 1
