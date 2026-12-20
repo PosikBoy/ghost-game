@@ -545,6 +545,48 @@ msgstr "Back to Nina’s reply"
 msgid "journal.back_semyon"
 msgstr "Back to Semyon’s reply"
 
+msgid "hand.mode"
+msgstr "Spare hand"
+
+msgid "hand.title"
+msgstr "A helping hand"
+
+msgid "hand.bench"
+msgstr "Workbench"
+
+msgid "hand.whisk"
+msgstr "Whisk"
+
+msgid "hand.tongs"
+msgstr "Sugar tongs"
+
+msgid "hand.install"
+msgstr "Fit in the kitchen"
+
+msgid "hand.fitted"
+msgstr "In Nina’s kitchen"
+
+msgid "hand.back"
+msgstr "Back"
+
+msgid "hand.visit"
+msgstr "Visit Nina"
+
+msgid "hand.build"
+msgstr "Build · %s"
+
+msgid "hand.delivered"
+msgstr "Straight to Nina through the pipe!"
+
+msgid "hand.ready"
+msgstr "Ready! Switch Nina’s attachment?"
+
+msgid "hand.hold"
+msgstr "Tap or hold. %d to go"
+
+msgid "hand.nina"
+msgstr "Semyon, your spare part walked in again."
+
 msgid "flour.mode"
 msgstr "Flour trails"
 

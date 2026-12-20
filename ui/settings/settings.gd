@@ -39,6 +39,7 @@ func setup(options: Preferences) -> void:
 	_divider(column)
 	_switch(column, "Large", "game.large_text", _change_size)
 	_switch(column, "Reduced", "game.reduced", _change_motion)
+	_switch(column, "HandMode", "hand.mode", _change_hand)
 	_switch(column, "FlourMode", "flour.mode", _change_flour)
 	_divider(column)
 	var footer := HBoxContainer.new()
@@ -113,6 +114,8 @@ func _enabled(item: Button) -> bool:
 	match item.name:
 		&"Large":
 			return _options.large
+		&"HandMode":
+			return _options.hand
 		&"FlourMode":
 			return _options.flour
 	return _options.reduced
@@ -158,6 +161,12 @@ func _change_motion() -> void:
 	_refresh()
 
 
+func _change_hand() -> void:
+	_options.hand = not _options.hand
+	changed.emit()
+	_refresh()
+
+
 func _change_flour() -> void:
 	_options.flour = not _options.flour
 	changed.emit()
@@ -175,7 +184,7 @@ func _refresh() -> void:
 	for item in _buttons:
 		item.cancel()
 		item.add_theme_font_size_override("font_size", 19 if _options.large else 16)
-		if item.name in [&"Large", &"Reduced", &"FlourMode"]:
+		if item.name in [&"Large", &"Reduced", &"HandMode", &"FlourMode"]:
 			var enabled := _enabled(item)
 			item.accessibility_name = (
 				tr(item.text) + " · " + tr("game.on" if enabled else "game.off")

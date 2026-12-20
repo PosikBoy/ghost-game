@@ -1,0 +1,150 @@
+class_name HandBench
+extends VBoxContainer
+
+signal changed(save: bool)
+signal visiting
+
+var hammer := ActionButton.new()
+var tool: String:
+	get:
+		return _state.hand.selected
+var active := false
+var _entry: ActionButton
+var _title: Label
+var _drawing := HandArt.new()
+var _kitchen := KitchenHand.new()
+var _selector := HBoxContainer.new()
+var _caption := Label.new()
+var _visit: ActionButton
+var _tools: Dictionary[String, ActionButton] = {}
+var _state: GameState
+var _fit: ActionButton
+
+
+func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer) -> void:
+	hide()
+	name = "HandBench"
+	size_flags_vertical = SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 10)
+	game.add_child(self)
+	_title = location.get_node("Title")
+	_entry = Palette.action(location, "Workbench", "hand.bench", _open)
+	location.move_child(_entry, 0)
+	ShopTheme.button(_entry, ShopTheme.SEA)
+	kitchen.add_child(_kitchen)
+	_kitchen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+
+	var heading := Label.new()
+	heading.text = "hand.title"
+	heading.theme_type_variation = "Title"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(heading)
+	_drawing.size_flags_vertical = SIZE_EXPAND_FILL
+	_drawing.custom_minimum_size.y = 112
+	add_child(_drawing)
+	add_child(_selector)
+	for id: String in ["whisk", "tongs"]:
+		var item := Palette.action(_selector, id.capitalize(), "", _select.bind(id))
+		item.custom_minimum_size.y = 60
+		_tools[id] = item
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption.custom_minimum_size.y = 54
+	# Keep installation away from the last tap on the assembly button.
+	_fit = Palette.action(self, "InstallTool", "hand.install", _install)
+	_fit.custom_minimum_size.y = 64
+	add_child(_caption)
+	hammer.name = "Assemble"
+	hammer.custom_minimum_size.y = 64
+	hammer.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	add_child(hammer)
+	var row := HBoxContainer.new()
+	add_child(row)
+	var back := Palette.action(row, "LeaveBench", "hand.back", close)
+	_visit = Palette.action(row, "VisitNina", "hand.visit", _visit_nina)
+	ShopTheme.button(back)
+	ShopTheme.button(_visit, ShopTheme.SEA)
+	ShopTheme.button(_fit, ShopTheme.SUN)
+	ShopTheme.button(hammer, ShopTheme.SUN)
+	var actions: Array[ActionButton] = [
+		hammer, _fit, back, _visit, _tools["whisk"], _tools["tongs"]
+	]
+	for i in actions.size():
+		for j in i:
+			actions[i].exclude_simultaneous_presses_with(actions[j])
+
+
+func _open() -> void:
+	active = true
+	changed.emit(false)
+
+
+func close() -> void:
+	active = false
+	changed.emit(false)
+
+
+func _select(id: String) -> void:
+	if hammer.is_held():
+		return
+	_state.hand.selected = id
+	changed.emit(false)
+
+
+func _install() -> void:
+	if _state.install_hand(tool):
+		changed.emit(true)
+
+
+func _visit_nina() -> void:
+	active = false
+	visiting.emit()
+
+
+func show_reaction() -> bool:
+	return _kitchen.visible
+
+
+func present(state: GameState, options: Preferences, overview: bool) -> void:
+	_state = state
+	var enabled := options.hand and state.radio_solved
+	var available := enabled and state.room == "workshop" and not state.answering and not overview
+	active = active and available
+	visible = active
+	_entry.visible = available and not active
+	_title.visible = not _entry.visible
+	var fitted := state.hand.installed
+	_kitchen.visible = enabled and not fitted.is_empty()
+	if _kitchen.visible:
+		_kitchen.present(fitted, options.reduced)
+	if not active:
+		return
+	var steps := state.hand.steps(tool)
+	var complete := steps == SpareHand.LIMIT
+	if complete:
+		hammer.cancel()
+	_drawing.present(tool, steps, options.reduced)
+	for id in _tools:
+		var button := _tools[id]
+		var count := state.hand.steps(id)
+		var label := tr("hand." + id)
+		button.text = (
+			"%s\n%s%d / %d" % [label, "✓ " if id == fitted else "", count, SpareHand.LIMIT]
+		)
+		ShopTheme.button(
+			button, ShopTheme.SEA if id == tool else ShopTheme.STEEL, 18 if options.large else 16
+		)
+		if id == tool:
+			var face := button.get_theme_stylebox("normal") as StyleBoxFlat
+			face.border_color = Palette.MINT
+	_visit.visible = not fitted.is_empty()
+	hammer.visible = not complete
+	hammer.text = tr("hand.build") % tr("hand." + tool)
+	_fit.visible = complete
+	_fit.disabled = fitted == tool
+	_fit.text = tr("hand.fitted" if _fit.disabled else "hand.install")
+	if complete:
+		_caption.text = tr("hand.delivered" if fitted == tool else "hand.ready")
+	else:
+		_caption.text = tr("hand.hold") % (SpareHand.LIMIT - steps)

@@ -547,6 +547,48 @@ msgstr "К ответу Нине"
 msgid "journal.back_semyon"
 msgstr "К ответу Семёну"
 
+msgid "hand.mode"
+msgstr "Запасная рука"
+
+msgid "hand.title"
+msgstr "Рука на подмену"
+
+msgid "hand.bench"
+msgstr "Верстак"
+
+msgid "hand.whisk"
+msgstr "Венчик"
+
+msgid "hand.tongs"
+msgstr "Щипцы"
+
+msgid "hand.install"
+msgstr "Установить у Нины"
+
+msgid "hand.fitted"
+msgstr "Уже у Нины"
+
+msgid "hand.back"
+msgstr "Назад"
+
+msgid "hand.visit"
+msgstr "К Нине"
+
+msgid "hand.build"
+msgstr "Собрать · %s"
+
+msgid "hand.delivered"
+msgstr "По трубе прямо к Нине!"
+
+msgid "hand.ready"
+msgstr "Готово! Сменить насадку у Нины?"
+
+msgid "hand.hold"
+msgstr "Жми или держи · ещё %d"
+
+msgid "hand.nina"
+msgstr "Семён, опять твоя запчасть пришла."
+
 msgid "flour.mode"
 msgstr "Следы в муке"
 

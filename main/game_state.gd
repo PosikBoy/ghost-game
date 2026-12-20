@@ -40,18 +40,37 @@ const AUTOMATED := 3
 var tea := TeaRoute.new()
 var reels := Reels.new(balance)
 var flour := FlourTrail.new()
+var hand := SpareHand.new()
 var nina := KnockRules.new(preload("res://rooms/kitchen/connection_check.tres"))
 var semyon := KnockRules.new(preload("res://rooms/workshop/wake_radio.tres"))
 var _extra_fields: Dictionary = {}
 var _units: int = 0
 var _held: bool = false
+var _hand_tool := ""
 var _cooldown_ms: int = 0
 
 
 func press() -> bool:
+	return _press("")
+
+
+func press_hand(tool: String) -> bool:
+	return _at_workbench() and hand.can_build(tool) and _press(tool)
+
+
+func install_hand(tool: String) -> bool:
+	return _at_workbench() and not _held and hand.install(tool)
+
+
+func _at_workbench() -> bool:
+	return room == "workshop" and workshop_unlocked and radio_solved and not answering
+
+
+func _press(tool: String) -> bool:
 	if answering or _held or (room != "kitchen" and not (room == "workshop" and workshop_unlocked)):
 		return false
 	_held = true
+	_hand_tool = tool
 	_cooldown_ms = balance.impulse_interval_ms
 	_credit_impulses(1)
 	return true
@@ -59,6 +78,7 @@ func press() -> bool:
 
 func release() -> void:
 	_held = false
+	_hand_tool = ""
 	_cooldown_ms = 0
 
 
@@ -236,6 +256,7 @@ func _known_fields() -> Dictionary:
 		"tea": tea.snapshot(),
 		"reels": reels.snapshot(),
 		"flour": flour.snapshot(),
+		"hand": hand.snapshot(),
 		"nina_reply": nina.snapshot(),
 		"semyon_reply": semyon.snapshot(),
 		"elapsed_ms": elapsed_ms,
@@ -273,6 +294,7 @@ func restore(data: Dictionary) -> bool:
 	tea.apply_snapshot(data.get("tea", {}))
 	reels.apply_snapshot(data.get("reels", {}))
 	flour.apply_snapshot(data.get("flour", {}))
+	hand.apply_snapshot(data.get("hand", {}))
 	nina.apply_snapshot(data.get("nina_reply", {}))
 	semyon.apply_snapshot(data.get("semyon_reply", {}))
 
@@ -340,6 +362,7 @@ func _valid_workshop(data: Dictionary) -> bool:
 		(data["workshop_unlocked"] or not (connected or data.get("radio", false)))
 		and (connected or (data.get("echo", "") != "workshop" and progress == 0))
 		and data.get("radio_letter", false) == (progress == balance.letter_delay_ms)
+		and (not data.has("hand") or hand.valid_snapshot(data["hand"], connected))
 	)
 
 
@@ -388,6 +411,12 @@ func _rate() -> int:
 
 
 func _credit_impulses(count: int) -> void:
+	if not _hand_tool.is_empty():
+		count = hand.build(_hand_tool, count)
+		if hand.steps(_hand_tool) == SpareHand.LIMIT:
+			release()
+		if count == 0:
+			return
 	var earned := count * Economy.impulse_units(_rate())
 	_units += earned
 	if stage < 2:

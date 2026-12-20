@@ -7,10 +7,9 @@ var replay_input := false
 var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
 var session := Profile.new()
-var _biscuit := BiscuitPanel.new()
+var _bench := HandBench.new()
+var _from_bench := false
 var _flour := FlourPanel.new()
-var _flour_art := FlourArt.new()
-var _sieve := ActionButton.new()
 var _mail := MailButton.new()
 var _journal := Journal.new()
 var _notice := ReturnNotice.new()
@@ -109,7 +108,15 @@ func _ready() -> void:
 	kitchen.add_child(_marks)
 	_marks.confirmed.connect(_contact.bind("knock"))
 	_setup_house()
-	_setup_flour()
+	_bench.setup(game, kitchen, $Game/Location)
+	_flour.setup(game, panel, kitchen)
+	_flour.opened.connect(_choose_flour.bind(true))
+	_flour.biscuit_action.connect(_change_biscuit)
+	_flour.selected.connect(_place_flour)
+	_flour.closed.connect(_choose_flour.bind(false))
+	_bind_hold(_bench.hammer)
+	_bench.changed.connect(_night_changed)
+	_bench.visiting.connect(enter.bind("kitchen", true))
 	add_child(_earnings)
 	add_child(_save_warning)
 	_save_warning.setup($Game/Header/Rate)
@@ -168,37 +175,16 @@ func _ready() -> void:
 
 
 func _night_changed(save: bool) -> void:
+	if _night.on_line():
+		_from_bench = false
 	_cancel()
 	if save:
 		session.save(state, _now())
 	refresh()
 
 
-func _setup_flour() -> void:
-	_flour_art.mouse_filter = MOUSE_FILTER_IGNORE
-	kitchen.add_child(_flour_art)
-	_flour_art.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_flour_art.resized.connect(_position_sieve)
-	_sieve.name = "Sieve"
-	_sieve.self_modulate.a = 0.0
-	_sieve.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	kitchen.add_child(_sieve)
-	_position_sieve()
-	_sieve.confirmed.connect(_choose_flour.bind(true))
-	_biscuit.hide()
-	game.add_child(_biscuit)
-	game.move_child(_biscuit, panel.get_index())
-	_biscuit.leave.connect(_change_biscuit.bind("leave"))
-	_biscuit.take.connect(_change_biscuit.bind("take"))
-	_biscuit.restart.connect(_change_biscuit.bind("again"))
-	_flour.hide()
-	game.add_child(_flour)
-	_flour.selected.connect(_place_flour)
-	_flour.closed.connect(_choose_flour.bind(false))
-
-
 func _change_biscuit(action: String) -> void:
-	if not _biscuit.is_visible_in_tree():
+	if not _flour.biscuit.is_visible_in_tree():
 		return
 	var changed := false
 	match action:
@@ -212,12 +198,6 @@ func _change_biscuit(action: String) -> void:
 		_cancel()
 		session.save(state, _now())
 		refresh()
-
-
-func _position_sieve() -> void:
-	var area := _flour_art.sieve_rect()
-	_sieve.size = area.size
-	_sieve.position = area.position
 
 
 func _choose_flour(open: bool) -> void:
@@ -281,9 +261,10 @@ func _buy_radio() -> void:
 	refresh()
 
 
-func enter(id: String) -> void:
+func enter(id: String, from_bench: bool = false) -> void:
 	if not state.open_room(id):
 		return
+	_from_bench = from_bench
 	_cancel()
 	_inspecting = false
 	_sequence.clear()
@@ -335,7 +316,10 @@ func _press(button: ActionButton) -> void:
 	_upgrades.blocked = true
 	_shift.blocked = true
 	_owner = button
-	if state.press():
+	if button == _bench.hammer:
+		if not button.is_held() or not state.press_hand(_bench.tool):
+			_release(button)
+	elif state.press():
 		if radiator:
 			_play(PackedStringArray(["knock"]))
 		_intro.on_flash(state)
@@ -549,7 +533,7 @@ func advance(ms: int, active := true) -> void:
 	var previous := state.fear
 	var delivered := state.letter
 	var upstairs_mail := state.radio_letter
-	if active and game.visible and not house.visible and not _journal.visible:
+	if active and $Game/Scene.is_visible_in_tree():
 		_notice.tick(ms)
 	var prior := _intro.dialogue(state.stage)
 	var nudge := _intro.nudge
@@ -572,7 +556,7 @@ func advance(ms: int, active := true) -> void:
 		_greeting_ms += ms
 		_upgrades.advance(ms)
 		_intro.advance(ms, state, _owner != null)
-		if _flour_art.is_visible_in_tree():
+		if _flour.art.is_visible_in_tree():
 			# Count period boundaries before advance, including frames spanning multiple blinks.
 			var blinks := floori((state.elapsed_ms % 1000 + ms) / 1000.0)
 			new_print = blinks > 0 and state.flour.blink(blinks)
@@ -599,12 +583,23 @@ func _earned(amount: float) -> void:
 	var point := source.get_global_rect().get_center()
 	if source == _flash:
 		point = source.global_position + Vector2(source.size.x - 31, 12)
-	_earnings.credit(state.elapsed_ms, amount, point - _earnings.global_position, source == _flash)
+	elif source == _bench.hammer:
+		point = _bench.global_position + Vector2(_bench.size.x - 56, 64)
+	_earnings.credit(
+		state.elapsed_ms,
+		amount,
+		point - _earnings.global_position,
+		source in [_flash, _bench.hammer]
+	)
 	_light_until = state.elapsed_ms + 400
 
 
 func _render() -> void:
 	if _journal.visible:
+		return
+	if _bench.visible:
+		_earnings.visible = game.visible
+		_earnings.present(state, options.reduced, Vector2.ZERO, 0)
 		return
 	_night.render(state, options.reduced)
 	var automatic := state.stage == GameState.AUTOMATED
@@ -662,26 +657,26 @@ func _render() -> void:
 
 func _present_flour() -> void:
 	var enabled := options.flour and state.room == "kitchen" and state.stage == GameState.AUTOMATED
-	_flour_art.visible = enabled and not _knock.visible and not _shift.visible
+	_flour.art.visible = enabled and not _knock.visible and not _shift.visible
 	var trail := state.flour
-	_notice.set_trail_visible(_flour_art.visible and not trail.place.is_empty())
-	_sieve.visible = _flour_art.visible and not _flour.visible and trail.biscuit.is_empty()
-	_biscuit.visible = (
-		_flour_art.visible
+	_notice.set_trail_visible(_flour.art.visible and not trail.place.is_empty())
+	_flour.sieve.visible = _flour.art.visible and not _flour.visible and trail.biscuit.is_empty()
+	_flour.biscuit.visible = (
+		_flour.art.visible
 		and not _flour.visible
 		and trail.prints == FlourTrail.MAX_PRINTS
 		and not _inspecting
 		and _upgrades.preview().is_empty()
 	)
-	if not _flour_art.visible:
+	if not _flour.art.visible:
 		_flour.hide()
 		return
-	_flour_art.present(trail.place, trail.prints, trail.biscuit)
-	if _biscuit.visible:
+	_flour.art.present(trail.place, trail.prints, trail.biscuit)
+	if _flour.biscuit.visible:
 		var can_save := session.status in [Profile.Status.READY, Profile.Status.RESTORED]
-		_biscuit.present(trail, can_save and not session.original)
+		_flour.biscuit.present(trail, can_save and not session.original)
 		speech.hide()
-	_sieve.accessibility_name = tr("flour.sieve")
+	_flour.sieve.accessibility_name = tr("flour.sieve")
 	if _flour.visible:
 		_flour.present(state.flour.place)
 		panel.hide()
@@ -720,6 +715,11 @@ func refresh() -> void:
 	if _journal.visible:
 		_journal.present(state)
 		return
+	_bench.present(state, options, house.visible)
+	if _bench.visible:
+		_show_page(_bench)
+		_render()
+		return
 	var upstairs := state.room == "workshop"
 	var solved := state.radio_solved if upstairs else state.solved
 	var automatic := state.stage == GameState.AUTOMATED
@@ -743,12 +743,12 @@ func refresh() -> void:
 		panel.hide()
 		speech.hide()
 		hint.hide()
-		_biscuit.hide()
-		_sieve.hide()
+		_flour.biscuit.hide()
+		_flour.sieve.hide()
 		_render()
 		return
 	if house.visible:
-		_biscuit.hide()
+		_flour.biscuit.hide()
 		house.present(state)
 		return
 	speech.get_node("Text/Name").text = tr("game.semyon" if upstairs else "game.nina")
@@ -847,6 +847,7 @@ func _toggle_speech() -> void:
 func _present_dialogue(upstairs: bool, solved: bool) -> void:
 	var rules := _knock.rules
 	var preview := _upgrades.preview() if _upgrades.visible else ""
+	var reaction := not upstairs and _bench.show_reaction()
 	if _knock.visible:
 		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
 		if _pipe_invite and rules.draft.is_empty():
@@ -856,17 +857,14 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		_shift.present(state)
 	elif not preview.is_empty():
 		line.text = preview
-	elif not _inspecting and state.tea.destination == state.room:
+	elif not _inspecting and state.tea.destination == state.room and not (_from_bench and reaction):
 		speech.get_node("Text/Name").text = tr("game.nina")
 		line.text = tr("tea.meeting." + state.room)
 	elif solved:
-		line.text = tr(
-			(
-				rules.request.clue
-				if _inspecting
-				else ("radio.found" if upstairs else "game.solved_line")
-			)
-		)
+		var message := "radio.found" if upstairs else "game.solved_line"
+		if reaction:
+			message = "hand.nina"
+		line.text = tr(rules.request.clue if _inspecting else message)
 		hint.text = tr("radio.stamp" if upstairs else "knock.stamp")
 	elif upstairs:
 		line.text = tr("radio.request")
@@ -901,6 +899,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		shift(false)
 	elif event.is_action_pressed("ui_cancel") and _journal.visible:
 		_close_journal()
+	elif event.is_action_pressed("ui_cancel") and _bench.active:
+		_bench.close()
 	elif event.is_action_pressed("ui_cancel") and _night.active():
 		_night.close()
 		refresh()
@@ -931,6 +931,7 @@ func debug_command(action: String, value: String) -> void:
 			state = GameState.new()
 			state.restore(session.original.snapshot())
 		state = DebugPanel.apply_command(state, action, value)
+	_bench.active = false
 	_night.close()
 	_flour.hide()
 	_light_until = 0
@@ -962,14 +963,17 @@ func _setup_mail() -> void:
 		_notice.announce(session.saves.offline_gain)
 
 
+func _show_page(page: Control) -> void:
+	for item: Node in game.get_children():
+		if item != $Game/Header and item is Control:
+			item.visible = item == page
+
+
 func _open_journal() -> void:
 	_cancel()
 	_return_house = house.visible
 	_return_shift = _shift.visible
-	for item: Node in game.get_children():
-		if item != $Game/Header and item is Control:
-			item.hide()
-	_journal.show()
+	_show_page(_journal)
 	_journal.present(state)
 	if _mail.target.is_empty():
 		_journal.index_page()

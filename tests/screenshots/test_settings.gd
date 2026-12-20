@@ -26,6 +26,7 @@ func _settings_frames() -> bool:
 				await _tap(next)
 			if next == "Large":
 				await _tap("FlourMode")
+				await _tap("HandMode")
 			await _game.get_tree().process_frame
 			var label := (
 				"settings_%s_%s_%s"
@@ -65,6 +66,7 @@ func _check_contrast(image: Image) -> bool:
 	var enabled := {
 		"Large": _game.options.large,
 		"Reduced": _game.options.reduced,
+		"HandMode": _game.options.hand,
 		"FlourMode": _game.options.flour
 	}
 	for id in enabled:

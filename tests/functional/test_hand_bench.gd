@@ -1,0 +1,291 @@
+extends "res://tests/functional/episode_case.gd"
+
+
+func test_unlock_hand_bench_and_work_at_zero(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _ordinary)
+
+
+func test_hand_progress_loads_and_letters_stay_available(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _load_and_finish)
+
+
+func _ordinary() -> bool:
+	for locale in ["ru", "en"]:
+		_game.state = GameState.new()
+		_game.options.large = true
+		_game.options.hand = false
+		_game.options.reduced = locale == "ru"
+		_game.set_language(locale)
+		await _viewport.get_tree().process_frame
+		if not await _through_workshop() or not await _first_parts():
+			printerr("R11 entry ", locale, " ", _game.state.snapshot())
+			return false
+	return true
+
+
+func _through_workshop() -> bool:
+	var state := _game.state
+	for id in ["Settings", "HandMode", "Back"]:
+		await _tap(id)
+	_hold("Flash", 6000)
+	for id in ["BuyLamp", "Reply", "Light", "Knock", "Send"]:
+		await _tap(id)
+	_game.advance(120000)
+	await _viewport.get_tree().process_frame
+	await _tap("Reflection")
+	await _tap("GoUp")
+	if state.room != "workshop" or _button("Workbench").is_visible_in_tree():
+		return false
+	for id in ["Reply", "Knock", "Radio", "Send"]:
+		await _tap(id)
+	return state.radio_solved and state.fear == 0 and _fits(["Workbench", "House", "Shop"])
+
+
+func _first_parts() -> bool:
+	var state := _game.state
+	for id in ["Workbench", "Tongs", "Whisk", "LeaveBench", "Workbench"]:
+		await _tap(id)
+	if state.fear != 0 or state.hand.steps("whisk") != 0 or not _bench_fits():
+		return false
+	var select := _button("Tongs").get_global_rect().get_center()
+	_touch(select, true)
+	var build := _button("Assemble").get_global_rect().get_center()
+	_touch(build, true, false, 1)
+	_touch(build, false, false, 1)
+	_touch(select, false, true)
+	if state.fear != 0:
+		return false
+	_hold("Assemble", 2000)
+	await _tap("Tongs")
+	_hold("Assemble", 2500)
+	await _tap("Whisk")
+	if not _button("Whisk").text.contains("4 / 12") or not _button("Tongs").text.contains("5 / 12"):
+		return false
+	await _tap("LeaveBench")
+	await _tap("Flash")
+	_game.advance(1000)
+	print("R11 fresh ", _viewport.size, " ", _game.options.language, " 126s clue, 2s + 2.5s, 4/5")
+	return state.hand.steps("whisk") == 4 and state.hand.steps("tongs") == 5 and state.fear == 15.5
+
+
+func _hold(id: String, ms: int) -> void:
+	var point := _button(id).get_global_rect().get_center()
+	_touch(point, true)
+	_game.advance(ms)
+	_touch(point, false)
+
+
+func _bench_fits() -> bool:
+	return _fits(["Whisk", "Tongs", "Assemble", "LeaveBench", "Journal", "Settings"])
+
+
+func _fits(ids: Array) -> bool:
+	var areas: Array[Rect2] = []
+	var bounds := Rect2(Vector2.ZERO, _viewport.size)
+	for id: String in ids:
+		var button := _button(id)
+		var rect := button.get_global_rect()
+		if (
+			not button.is_visible_in_tree()
+			or not bounds.encloses(rect)
+			or _game.size != bounds.size
+			or rect.size.x < 48
+			or rect.size.y < 48
+		):
+			printerr("R11 bounds ", id, " ", rect, " game ", _game.size)
+			return false
+		for other in areas:
+			if rect.grow(8).intersects(other):
+				printerr("R11 gap ", id, " ", rect, " ", other)
+				return false
+		areas.append(rect)
+	return true
+
+
+func _load_and_finish() -> bool:
+	var path := "user://hand_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var ok := await _test_slot(path)
+	_game.free()
+	for suffix in [".json", ".json.bak", ".cfg"]:
+		if FileAccess.file_exists(path + suffix):
+			if DirAccess.remove_absolute(path + suffix) != OK:
+				return false
+	return ok
+
+
+func _restart(path: String) -> void:
+	_game.free()
+	_game = MAIN.instantiate() as Main
+	_game.profile = path
+	_game.time_source = func() -> int: return 100000
+	_viewport.add_child(_game)
+	_game.set_process(false)
+	await _viewport.get_tree().process_frame
+	await _viewport.get_tree().process_frame
+
+
+func _test_slot(path: String) -> bool:
+	var state := _game.state
+	state.stage = GameState.AUTOMATED
+	state.solved = true
+	state.workshop_unlocked = true
+	state.radio_solved = true
+	state.radio = true
+	state.spoon = true
+	state.open_room("workshop")
+	state.assign_echo("workshop")
+	state.advance(894000)
+	var legacy := state.snapshot()
+	legacy.erase("hand")
+	legacy["saved_at_ms"] = 100000
+	var file := FileAccess.open(path + ".json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(legacy))
+	file.close()
+	await _restart(path)
+	state = _game.state
+	if _button("Workbench").is_visible_in_tree() or not state.radio_solved:
+		return false
+	for id in ["Settings", "English", "HandMode", "Large", "Reduced", "Back", "Workbench"]:
+		await _tap(id)
+	if not _bench_fits() or not state.hand.installed.is_empty() or state.income() != 9:
+		return false
+	var start := state.fear
+	_hold("Assemble", 5500)
+	if state.hand.steps("whisk") != 11:
+		return false
+	await _restart(path)
+	return await _finish_whisk(start) and await _swap_tools(path)
+
+
+func _finish_whisk(start: float) -> bool:
+	var state := _game.state
+	for id in ["Workbench", "Settings", "Russian", "Back"]:
+		await _tap(id)
+	if not _bench_fits() or not _button("Whisk").text.contains("11 / 12"):
+		return false
+	await _tap("Assemble")
+	var credit := _game.find_child("Manual", true, false) as Label
+	if not credit.is_visible_in_tree() or credit.text != "+2,25":
+		printerr("R11 missing impulse ", credit.text)
+		return false
+	_game.advance(500)
+	if state.fear - start != 81 or state.hand.installed != "whisk" or not state.radio_letter:
+		printerr("R11 reload ", state.snapshot())
+		return false
+	await _tap("Journal")
+	await _tap("JournalBack")
+	return state.radio_letter_read and _button("InstallTool").disabled
+
+
+func _swap_tools(path: String) -> bool:
+	var state := _game.state
+	await _tap("Tongs")
+	var start := state.fear
+	var last := _button("Assemble").get_global_rect().get_center()
+	_hold("Assemble", 6000)
+	await _viewport.get_tree().process_frame
+	_touch(last, true)
+	_touch(last, false)
+	if (
+		state.fear - start != 81
+		or state.hand.installed != "whisk"
+		or state.hand.steps("tongs") != 12
+	):
+		return false
+	if not _fits(["Whisk", "Tongs", "InstallTool", "LeaveBench", "VisitNina"]):
+		return false
+	print("R11 restored ", _viewport.size, " 9/s, 6s hold = ", state.fear - start)
+	start = state.fear
+	for id in ["InstallTool", "Whisk", "InstallTool", "Tongs", "InstallTool", "VisitNina"]:
+		await _tap(id)
+	if state.fear != start or state.room != "kitchen" or _label("Line") != _game.tr("hand.nina"):
+		return false
+	await _restart(path)
+	state = _game.state
+	return (
+		state.hand.installed == "tongs"
+		and state.fear == start
+		and state.income() == 9
+		and state.echo == "workshop"
+		and state.radio_letter_read
+		and _game.options.hand
+		and _label("Line") == _game.tr("hand.nina")
+	)
+
+
+func test_tongs_resume_after_pause_and_restart(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _tongs_slot)
+
+
+func _tongs_slot() -> bool:
+	var path := "user://tongs_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	await _restart(path)
+	var state := _game.state
+	state.stage = GameState.AUTOMATED
+	state.solved = true
+	state.workshop_unlocked = true
+	state.radio_solved = true
+	_game.enter("workshop")
+	for id in ["Settings", "Russian", "HandMode", "Back", "Workbench", "Tongs"]:
+		await _tap(id)
+	_hold("Assemble", 5500)
+	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_game.time_source = func() -> int: return 160000
+	_game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	_game.advance(7000)
+	await _tap("LeaveBench")
+	_game.advance(1000)
+	var notice := _game.find_child("ReturnNotice", true, false) as Label
+	var ok := notice.is_visible_in_tree() and notice.text.contains("60")
+	await _restart(path)
+	state = _game.state
+	await _language("English")
+	await _tap("Workbench")
+	ok = ok and _button("Assemble").text.contains("Sugar tongs") and state.hand.steps("tongs") == 11
+	await _tap("Assemble")
+	ok = ok and state.hand.installed == "tongs" and state.hand.steps("whisk") == 0
+	_game.free()
+	for suffix in [".json", ".json.bak", ".cfg"]:
+		if FileAccess.file_exists(path + suffix):
+			if DirAccess.remove_absolute(path + suffix) != OK:
+				return false
+	return ok
+
+
+func test_hand_visit_preserves_kitchen_meeting(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _after_tea)
+
+
+func _after_tea() -> bool:
+	var state := _game.state
+	state.stage = GameState.AUTOMATED
+	state.solved = true
+	state.workshop_unlocked = true
+	state.radio_solved = true
+	_game.options.hand = true
+	_game.enter("workshop")
+	await _viewport.get_tree().process_frame
+	for order in [["photo", "spoon"], ["photo"], ["photo", "spoon"]]:
+		for item: String in order:
+			state.tea.choose(item)
+		if not state.tea.submit():
+			return false
+	_game.refresh()
+	await _viewport.get_tree().process_frame
+	await _tap("Workbench")
+	_hold("Assemble", 6000)
+	await _viewport.get_tree().process_frame
+	await _tap("VisitNina")
+	if _label("Line") != tr("hand.nina"):
+		return false
+	await _tap("House")
+	await _tap("KitchenDoor")
+	if _label("Line") != tr("tea.meeting.kitchen"):
+		return false
+	for id in ["House", "WorkshopDoor", "Workbench", "VisitNina"]:
+		await _tap(id)
+	if _label("Line") != tr("hand.nina"):
+		return false
+	await _tap("Tea")
+	await _tap("TeaVisit")
+	return state.tea.destination == "kitchen" and _label("Line") == tr("tea.meeting.kitchen")
