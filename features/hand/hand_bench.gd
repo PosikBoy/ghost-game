@@ -4,12 +4,12 @@ extends VBoxContainer
 signal changed(save: bool)
 signal visiting
 
+var entry: ActionButton
 var hammer := ActionButton.new()
 var tool: String:
 	get:
 		return _state.hand.selected
 var active := false
-var _entry: ActionButton
 var _title: Label
 var _drawing := HandArt.new()
 var _kitchen := KitchenHand.new()
@@ -28,9 +28,9 @@ func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer) -> vo
 	add_theme_constant_override("separation", 10)
 	game.add_child(self)
 	_title = location.get_node("Title")
-	_entry = Palette.action(location, "Workbench", "hand.bench", _open)
-	location.move_child(_entry, 0)
-	ShopTheme.button(_entry, ShopTheme.SEA)
+	entry = Palette.action(location, "Workbench", "hand.bench", _open)
+	location.move_child(entry, 0)
+	ShopTheme.button(entry, ShopTheme.SEA)
 	kitchen.add_child(_kitchen)
 	_kitchen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
@@ -112,8 +112,8 @@ func present(state: GameState, options: Preferences, overview: bool) -> void:
 	var available := enabled and state.room == "workshop" and not state.answering and not overview
 	active = active and available
 	visible = active
-	_entry.visible = available and not active
-	_title.visible = not _entry.visible
+	entry.visible = available and not active
+	_title.visible = not entry.visible
 	var fitted := state.hand.installed
 	_kitchen.visible = enabled and not fitted.is_empty()
 	if _kitchen.visible:

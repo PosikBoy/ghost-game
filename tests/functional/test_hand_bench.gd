@@ -9,6 +9,46 @@ func test_hand_progress_loads_and_letters_stay_available(tree: SceneTree) -> boo
 	return await _at_all_sizes(tree, _load_and_finish)
 
 
+func test_workbench_entry_blocks_second_finger_radio_purchase(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _hold_workbench)
+
+
+func _hold_workbench() -> bool:
+	for locale in ["ru", "en"]:
+		var state := GameState.new()
+		state.stage = GameState.AUTOMATED
+		state.solved = true
+		state.workshop_unlocked = true
+		state.radio_solved = true
+		state.add_fear(160)
+		_game.state = state
+		_game.options.hand = true
+		_game.set_language(locale)
+		_game.enter("workshop")
+		await _viewport.get_tree().process_frame
+		var entry := _button("Workbench") as ActionButton
+		var radio := _button("BuyRadio")
+		if not entry.is_visible_in_tree() or not radio.is_visible_in_tree() or radio.disabled:
+			return false
+		var first := entry.get_global_rect().get_center()
+		var second := radio.get_global_rect().get_center()
+		_touch(first, true)
+		if not entry.is_held():
+			return false
+		_touch(second, true, false, 1)
+		_touch(second, false, false, 1)
+		_touch(first, false)
+		await _viewport.get_tree().process_frame
+		if state.radio or state.fear != 160 or not _button("Assemble").is_visible_in_tree():
+			printerr("Workbench and radio ", locale, " ", state.snapshot())
+			return false
+		await _tap("LeaveBench")
+		await _tap("BuyRadio")
+		if not state.radio or state.fear != 0:
+			return false
+	return true
+
+
 func _ordinary() -> bool:
 	for locale in ["ru", "en"]:
 		_game.state = GameState.new()
@@ -253,10 +293,14 @@ func _tongs_slot() -> bool:
 
 
 func test_hand_visit_preserves_kitchen_meeting(tree: SceneTree) -> bool:
-	return await _at_all_sizes(tree, _after_tea)
+	for locale in ["ru", "en"]:
+		if not await _at_all_sizes(tree, _after_tea.bind(locale)):
+			return false
+	return true
 
 
-func _after_tea() -> bool:
+func _after_tea(locale: String) -> bool:
+	_game.set_language(locale)
 	var state := _game.state
 	state.stage = GameState.AUTOMATED
 	state.solved = true
@@ -288,4 +332,28 @@ func _after_tea() -> bool:
 		return false
 	await _tap("Tea")
 	await _tap("TeaVisit")
+	if state.tea.destination != "kitchen" or _label("Line") != tr("tea.meeting.kitchen"):
+		return false
+	return await _return_via_reels()
+
+
+func _return_via_reels() -> bool:
+	var state := _game.state
+	state.radio = true
+	state.reels.install("kitchen")
+	state.reels.install("workshop")
+	_game.refresh()
+	await _viewport.get_tree().process_frame
+	for id in ["House", "WorkshopDoor", "Workbench", "VisitNina"]:
+		await _tap(id)
+	if _label("Line") != tr("hand.nina"):
+		return false
+	await _tap("Reels")
+	await _tap("HearWorkshop")
+	if state.room != "workshop":
+		return false
+	await _tap("HearKitchen")
+	await _tap("CloseReels")
+	if state.room != "kitchen" or not _game.speech.is_visible_in_tree():
+		return false
 	return state.tea.destination == "kitchen" and _label("Line") == tr("tea.meeting.kitchen")

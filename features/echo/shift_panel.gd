@@ -336,6 +336,26 @@ func _present_info() -> void:
 	_address(_other, _other_room())
 
 
+func countdown_changed(ms: int, previous_fear: float) -> bool:
+	if _state.elapsed_ms % 1000 < ms:
+		return true
+	if _page != Page.ECHO:
+		return false
+	if _state.echo == "kitchen" and not _state.letter and _state.echo_ms % 1000 < ms:
+		return true
+	if _state.echo == "workshop" and not _state.radio_letter and _state.radio_ms % 1000 < ms:
+		return true
+	if (
+		not _first.visible
+		or _state.workshop_unlocked
+		or previous_fear >= _state.balance.workshop_cost
+	):
+		return false
+	var price := _state.balance.workshop_cost
+	var total := _total("kitchen")
+	return ceili((price - previous_fear) / total) != ceili((price - _state.fear) / total)
+
+
 func _present_first(active: bool) -> void:
 	var total := _total("kitchen")
 	_goal.text = FirstEcho.forecast(_state, total)

@@ -182,3 +182,54 @@ func _note_arrives(meter: ProgressBar) -> bool:
 	):
 		return false
 	return true
+
+
+func test_echo_forecast_changes_between_whole_points(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _fractional_forecast)
+
+
+func _fractional_forecast() -> bool:
+	for language in ["ru", "en"]:
+		if not await _solve(language):
+			return false
+		await _tap("Shift")
+		var wait := _game.tr("shift.wait")
+		var goal := _game.tr("shop.forecast")
+		_game.advance(1499)
+		if _label("ShopGoal") != goal % [wait % 119, wait % 80]:
+			return false
+		_game.advance(1)
+		if _label("ShopGoal") != goal % [wait % 119, wait % 79]:
+			printerr("Stale forecast at 1.5: ", _label("ShopGoal"))
+			return false
+		await _tap("Done")
+	return true
+
+
+func test_letter_minutes_follow_assignment_time(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _offset_assignment)
+
+
+func _offset_assignment() -> bool:
+	for language in ["ru", "en"]:
+		if not await _solve(language):
+			return false
+		await _tap("Shift")
+		_game.advance(300)
+		await _tap("Assign")
+		var wait := _game.tr("shift.wait")
+		_game.advance(799)
+		if not _label("ShopGoal").contains(wait % 80):
+			return false
+		_game.advance(1)
+		if not _label("ShopGoal").contains(wait % 79):
+			printerr("Stale forecast after assigning echo: ", _label("ShopGoal"))
+			return false
+		_game.advance(59199)
+		if not _label("EchoProgress").contains(GameText.minutes(15)):
+			return false
+		_game.advance(1)
+		if _game.state.echo_ms != 60000 or not _remaining(language):
+			return false
+		await _tap("Done")
+	return true

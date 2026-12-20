@@ -160,6 +160,7 @@ func _ready() -> void:
 		item.started.connect(_begin_purchase.bind(item))
 	_buy.confirmed.connect(_purchase)
 	_radio_buy = Palette.action(panel, "BuyRadio", "", _buy_radio, Palette.MINT)
+	_bench.entry.exclude_simultaneous_presses_with(_radio_buy)
 	var row := HBoxContainer.new()
 	row.name = "Conversation"
 	panel.add_child(row)
@@ -175,8 +176,7 @@ func _ready() -> void:
 
 
 func _night_changed(save: bool) -> void:
-	if _night.on_line():
-		_from_bench = false
+	_from_bench = _from_bench and state.room == "kitchen" and not _night.on_line()
 	_cancel()
 	if save:
 		session.save(state, _now())
@@ -573,7 +573,7 @@ func advance(ms: int, active := true) -> void:
 		or greeting != (_greeting_ms >= 900)
 		or was_collapsed != _collapsed
 		or floori(previous) != floori(state.fear)
-		or (_shift.visible and state.elapsed_ms % 1000 < ms)
+		or (_shift.visible and _shift.countdown_changed(ms, previous))
 	):
 		refresh()
 
