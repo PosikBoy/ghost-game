@@ -13,32 +13,112 @@ func test_listening_blocks_second_finger_purchase(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _listen_first)
 
 
-func test_workshop_entry_matches_radio_price(tree: SceneTree) -> bool:
-	return await _at_all_sizes(tree, _entry_price)
+func test_navigation_and_radio_from_either_entry(tree: SceneTree) -> bool:
+	for language in ["ru", "en"]:
+		if not await _at_all_sizes(tree, _entry_points.bind(language)):
+			return false
+	return true
 
 
-func _entry_price() -> bool:
-	for locale in ["ru", "en"]:
+func _entry_points(language: String) -> bool:
+	_game.options.large = true
+	_game.options.reduced = true
+	for from_deck in [true, false]:
 		var state := GameState.new()
 		state.stage = GameState.AUTOMATED
 		state.solved = true
 		state.workshop_unlocked = true
 		state.radio_solved = true
-		state.add_fear(160)
+		state.assign_echo("workshop")
 		_game.state = state
 		_game.enter("workshop")
-		_game.set_language(locale)
+		_game.set_language(language)
 		await _viewport.get_tree().process_frame
-		var entry := _button("Reels")
-		if not entry.is_visible_in_tree() or not entry.text.contains("160"):
-			printerr("Unexpected workshop entry price: ", entry.text)
-			return false
-		await _tap("Reels")
-		await _tap("ReelWorkshop")
-		await _tap("CloseReels")
-		if not state.radio or state.fear != 0 or not entry.text.contains("360"):
+		for balance in [0, 159, 160]:
+			state.fear = balance
+			_game.refresh()
+			if not await _visit_without_purchase(balance):
+				return false
+		if not await _radio(from_deck):
 			return false
 	return true
+
+
+func _field(offer: Button, id: String) -> Label:
+	return offer.find_child(id, true, false) as Label
+
+
+func _visit_without_purchase(balance: int) -> bool:
+	var before := _game.state.snapshot()
+	var entry := _button("Reels")
+	if not entry.is_visible_in_tree() or entry.text != _game.tr("reel.title"):
+		return false
+	await _tap("Reels")
+	var offer := _button("ReelWorkshop")
+	if (
+		not offer.is_visible_in_tree()
+		or offer.disabled != (balance < 160)
+		or _field(offer, "Item").text != _game.tr("radio.buy")
+		or _field(offer, "Price").text != "160"
+		or _field(offer, "Forecast").text != GameText.rate(1) + " → " + GameText.rate(7)
+		or _game.state.snapshot() != before
+	):
+		return false
+	if balance < 160:
+		await _tap("ReelWorkshop")
+	if balance == 159:
+		var price := _field(offer, "Price").get_global_rect().get_center()
+		_touch(price, true)
+		_game.advance(1000)
+		await _game.get_tree().process_frame
+		_touch(price, false)
+		if (
+			offer.disabled
+			or _game.state.radio
+			or _game.state.fear != 160
+			or _game.state.radio_ms != 1000
+		):
+			return false
+		before = _game.state.snapshot()
+	await _tap("CloseReels")
+	return _game.state.snapshot() == before and _button("BuyRadio").is_visible_in_tree()
+
+
+func _radio(from_deck: bool) -> bool:
+	var state := _game.state
+	var offer := _button("ReelWorkshop")
+	if from_deck:
+		await _tap("Reels")
+		var item := _field(offer, "Item").text
+		await _tap("ReelWorkshop")
+		if (
+			not _label("ReelTitle").contains(item)
+			or not _label("ReelTitle").contains(GameText.rate(7))
+		):
+			return false
+		await _tap("CloseReels")
+	else:
+		await _tap("BuyRadio")
+	if (
+		not state.radio
+		or state.fear != 0
+		or state.income() != 7
+		or state.echo != "workshop"
+		or state.radio_ms != 1000
+		or _button("BuyRadio").is_visible_in_tree()
+		or _button("Reels").text != _game.tr("reel.title")
+	):
+		return false
+	await _tap("Reels")
+	var next_offer := (
+		_label("ReelTitle").contains(_game.tr("reel.title"))
+		and _field(offer, "Item").text == _game.tr("reel.workshop.1")
+		and _field(offer, "Price").text == "360"
+		and offer.disabled
+		and _field(offer, "Forecast").text == GameText.rate(7) + " → " + GameText.rate(10)
+	)
+	await _tap("CloseReels")
+	return next_offer and state.reels.level("workshop") == 0 and state.fear == 0
 
 
 func _open_deck(locale: String, has_recording := false) -> void:
@@ -121,15 +201,18 @@ func _buy() -> bool:
 	var workshop := _button("ReelWorkshop")
 	if (
 		not kitchen.disabled
-		or not kitchen.text.contains("360")
-		or not workshop.text.contains("160")
+		or _field(kitchen, "Price").text != "360"
+		or _field(workshop, "Price").text != "160"
 	):
 		return false
 	await _tap("ReelWorkshop")
 	if not state.radio or state.fear != 0 or state.income() != 11.5:
 		return false
 	await _language("English")
-	if not kitchen.text.contains("14.5") or not workshop.text.contains("13.5"):
+	if (
+		_field(kitchen, "Forecast").text != "+11.5/s → +14.5/s"
+		or _field(workshop, "Forecast").text != "+11.5/s → +13.5/s"
+	):
 		return false
 	return await _touches(kitchen)
 
@@ -163,8 +246,7 @@ func _complete() -> bool:
 			if state.reels.level(room) > level:
 				continue
 			_game.advance(501)
-			await _tap("Reel" + room.capitalize())
-			if state.reels.level(room) != level + 1 or state.room != room:
+			if not await _install(room, level):
 				return false
 	var before := state.fear
 	_game.advance(1000)
@@ -181,6 +263,35 @@ func _complete() -> bool:
 		return false
 	_game.enter("kitchen")
 	return await _transfer()
+
+
+func _install(room: String, level: int) -> bool:
+	var state := _game.state
+	var id := "Reel" + room.capitalize()
+	var item := _game.tr("reel.%s.%d" % [room, level + 1])
+	var offer := _button(id)
+	var cost: int = [360, 1440, 4800, 14400, 36000][level]
+	var before := state.fear
+	if _field(offer, "Price").text != str(cost) or _field(offer, "Item").text != item:
+		return false
+	await _tap(id)
+	if (
+		state.reels.level(room) != level + 1
+		or state.room != room
+		or absf(state.fear - (before - cost)) > 0.00001
+		or not _label("ReelTitle").contains(item)
+		or not _label("ReelTitle").contains(GameText.rate(state.income()))
+	):
+		return false
+	if level < 4:
+		return _button("Hear" + room.capitalize()).is_visible_in_tree()
+	return (
+		not offer.disabled
+		and _field(offer, "Room").text.contains("5/5")
+		and _field(offer, "Item").text == _game.tr("reel.listen")
+		and not _field(offer, "Price").is_visible_in_tree()
+		and not _field(offer, "Forecast").is_visible_in_tree()
+	)
 
 
 func _transfer() -> bool:

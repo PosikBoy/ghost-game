@@ -4,14 +4,16 @@ extends VBoxContainer
 signal closed
 signal changed
 
+const Offer := preload("res://features/reels/reel_offer.gd")
 const ROOMS := ["kitchen", "workshop"]
 const LOCK_MS := 500
 var art := ReelArt.new()
 var _sound := ReelSound.new()
 var _state: GameState
 var _title := Label.new()
-var _offers: Dictionary[String, ActionButton] = {}
+var _offers: Dictionary[String, Offer] = {}
 var _listen: Dictionary[String, ActionButton] = {}
+var _last_purchase := ""
 var _held := ""
 var _expected := -1
 var _lock_until := 0
@@ -27,8 +29,9 @@ func _ready() -> void:
 	for room: String in ROOMS:
 		var row := HBoxContainer.new()
 		add_child(row)
-		var item := Palette.action(row, "Reel" + room.capitalize(), "", _confirm.bind(room))
-		item.custom_minimum_size.y = 96
+		var item := Offer.new(room)
+		row.add_child(item)
+		item.confirmed.connect(_confirm.bind(room))
 		item.started.connect(_begin.bind(room))
 		item.ended.connect(_end.bind(room))
 		_offers[room] = item
@@ -39,10 +42,7 @@ func _ready() -> void:
 		_listen[room] = listen
 	var done := Palette.action(self, "CloseReels", "game.close", closed.emit)
 	ShopTheme.button(done, ShopTheme.STEEL)
-	for offer: ActionButton in _offers.values():
-		offer.exclude_simultaneous_presses_with(done)
-		for listen: ActionButton in _listen.values():
-			offer.exclude_simultaneous_presses_with(listen)
+	ActionButton.limit_panel_to_one_press(self)
 
 
 static func affordable(state: GameState) -> bool:
@@ -69,12 +69,21 @@ func render(state: GameState, reduced: bool) -> void:
 		art.present(state.room, level, state.elapsed_ms, reduced, active)
 
 
+func clear_confirmation() -> void:
+	_last_purchase = ""
+
+
 func present(state: GameState) -> void:
 	if state != _state:
 		_lock_until = 0
 		_highlight_until = 0
 		_state = state
-	_title.text = tr("reel.title") + "   " + GameText.rate(state.income())
+		clear_confirmation()
+	var purchased := not _last_purchase.is_empty()
+	var title := "✓ " + tr(_last_purchase) if purchased else tr("reel.title")
+	_title.text = title + "   " + GameText.rate(state.income())
+	_title.add_theme_color_override("font_color", ShopTheme.GREEN if purchased else Palette.LIGHT)
+	_title.add_theme_font_size_override("font_size", 19 if purchased else 21)
 	for room: String in ROOMS:
 		_present_room(room)
 
@@ -84,29 +93,18 @@ func _present_room(room: String) -> void:
 	var listen := _listen[room]
 	var level := _state.reels.level(room)
 	var cost := price(_state, room)
-	var title := tr("game." + room) + "   %d/5" % level
 	listen.visible = level > 0 and cost > 0
 	listen.accessibility_name = tr("reel.listen") + " " + tr("game." + room)
 	ShopTheme.button(listen, ShopTheme.SEA if _state.reels.selected == room else ShopTheme.STEEL)
-	item.disabled = cost > _state.fear
-	var large := get_theme_default_font_size() >= 19
-	ShopTheme.button(item, ShopTheme.SEA if cost > 0 else ShopTheme.STEEL, 18 if large else 16)
-	if cost == 0:
-		item.text = title + "\n" + tr("reel.listen")
-		return
-	var key := "reel.%s.%d" % [room, level + 1]
+	item.present(_state, room, cost, _item_key(room))
+
+
+func _item_key(room: String) -> String:
 	if room == "workshop" and not _state.radio:
-		key = "reel.radio"
-	item.text = (
-		"%s\n%s  ·  %d\n%s → %s"
-		% [
-			title,
-			tr(key),
-			cost,
-			GameText.rate(_state.income()),
-			GameText.rate(_state.reel_forecast(room))
-		]
-	)
+		return "radio.buy"
+	if price(_state, room) == 0:
+		return "reel.listen"
+	return "reel.%s.%d" % [room, _state.reels.level(room) + 1]
 
 
 func _begin(room: String) -> void:
@@ -128,19 +126,23 @@ func _confirm(room: String) -> void:
 	if _expected == 5:
 		_play(room)
 		return
+	var key := _item_key(room)
 	var bought := _state.buy("radio") if _expected == -1 else _state.buy_reel(room, _expected)
 	if not bought:
 		return
+	_last_purchase = key
 	_lock_until = _state.elapsed_ms + LOCK_MS
 	if _expected >= 0:
-		_play(room)
+		_play(room, true)
 	else:
 		changed.emit()
 
 
-func _play(room: String) -> void:
+func _play(room: String, purchased := false) -> void:
 	if not is_visible_in_tree() or _state.reels.level(room) == 0:
 		return
+	if not purchased:
+		clear_confirmation()
 	_state.open_room(room)
 	_state.reels.selected = room
 	_highlight_until = _state.elapsed_ms + 1800

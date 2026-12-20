@@ -20,12 +20,18 @@ func setup(game: VBoxContainer, panel: VBoxContainer, scene: Control) -> void:
 	panel.add_child(entry)
 	entry.add_theme_constant_override("separation", 8)
 	_open = Palette.action(entry, "Reels", "", _show_page.bind(Page.DECK))
+	_open.draw.connect(_draw_link)
 	_glass = Palette.action(entry, "Tea", "", _show_page.bind(Page.TEA))
 	_glass.exclude_simultaneous_presses_with(_open)
 	_glass.draw.connect(TeaTrace.glass.bind(_glass))
 	_glass.size_flags_stretch_ratio = 1.16
 	game.add_child(self)
 	add_child(_deck)
+	for header: ActionButton in game.get_node("Header").find_children(
+		"*", "ActionButton", true, false
+	):
+		for button: ActionButton in _deck.find_children("*", "ActionButton", true, false):
+			button.exclude_simultaneous_presses_with(header)
 	add_child(_tea)
 	_deck.closed.connect(_back)
 	_deck.changed.connect(changed.emit.bind(true))
@@ -48,6 +54,7 @@ func on_line() -> bool:
 
 func close() -> void:
 	_page = Page.CLOSED
+	_deck.clear_confirmation()
 	hide()
 	_shield.hide()
 
@@ -92,11 +99,18 @@ func present(state: GameState, inspecting: bool) -> bool:
 
 
 func _present_entry(state: GameState) -> void:
-	var price := ReelDeck.price(state, state.room)
-	_open.text = tr("reel.title") + (" · %d" % price if price > 0 else "")
+	_open.text = tr("reel.title")
 	_glass.text = tr(state.tea.status_key())
 	var pt := 17 if get_theme_default_font_size() >= 19 else 16
 	ShopTheme.button(_open, ShopTheme.SEA if ReelDeck.affordable(state) else ShopTheme.STEEL, pt)
 	ShopTheme.button(_glass, ShopTheme.SEA, pt)
 	for style in ["normal", "pressed", "hover", "disabled"]:
 		_glass.get_theme_stylebox(style).content_margin_left = 32
+		_open.get_theme_stylebox(style).content_margin_right = 20
+
+
+func _draw_link() -> void:
+	var center := Vector2(_open.size.x - 15, floorf(_open.size.y / 2))
+	for step in range(-3, 4):
+		var pos := center + Vector2(-abs(step) * 2, step * 2)
+		_open.draw_rect(Rect2(pos, Vector2(5, 3)), Palette.LIGHT)
