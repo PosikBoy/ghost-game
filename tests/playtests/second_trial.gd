@@ -36,6 +36,7 @@ func _ready() -> void:
 	game.set_language(Preferences.resolve(game.options.language, OS.get_locale_language()))
 	game.enter("kitchen")
 	_deck = game._night._deck
+	_deck.show_wait = false
 	_build_hint()
 	_build_navigation()
 	game._night.changed.connect(_night_changed)

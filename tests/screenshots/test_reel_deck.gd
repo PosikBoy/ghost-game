@@ -17,10 +17,10 @@ func _frames() -> bool:
 	for locale in ["ru", "en"]:
 		await _open(locale)
 		var state := _game.state
-		passed = await _frame("reel_wait_" + locale) and passed
+		passed = await _frame("reel_wait_" + locale, "0:27", "0:01") and passed
 		state.add_fear(1)
 		_game.refresh()
-		passed = await _frame("reel_start_" + locale) and passed
+		passed = await _frame("reel_start_" + locale, "0:27") and passed
 		await _tap("ReelWorkshop")
 		if (
 			not state.radio
@@ -32,9 +32,16 @@ func _frames() -> bool:
 		_game.advance(1000)
 		passed = await _frame("reel_prices_" + locale) and passed
 		var reserve := state.fear - 360
-		state.fear = 360
+		state.fear = 359
+		_game.refresh()
+		passed = await _frame("reel_short_" + locale, "0:01", "0:01") and passed
+		var before := _geometry()
+		state.add_fear(1)
 		_game.refresh()
 		passed = await _frame("reel_ready_" + locale) and passed
+		if before != _geometry():
+			printerr("Reel controls moved at 360 in ", locale, " at ", _viewport.size)
+			return false
 		for i in 5:
 			for room: String in ["kitchen", "workshop"]:
 				await _tap("Reel" + room.capitalize())
@@ -80,7 +87,7 @@ func _installed(locale: String) -> bool:
 		state.fear == 0
 		and state.income() == 14.5
 		and _label("ReelTitle").contains(_game.tr("reel.kitchen.1"))
-		and await _frame("reel_installed_" + locale)
+		and await _frame("reel_installed_" + locale, "1:40", "0:25")
 	)
 
 
@@ -98,26 +105,33 @@ func _last_prices(locale: String) -> bool:
 	return passed
 
 
-func _frame(label: String) -> bool:
+func _frame(label: String, kitchen_wait := "", workshop_wait := "") -> bool:
 	await _viewport.get_tree().process_frame
 	await _viewport.get_tree().process_frame
 	if _game.size != Vector2(_viewport.size):
 		printerr("Overflow ", label, " ", _game.size)
 		return false
-	if _button("CloseReels").is_visible_in_tree() and not _deck_fits():
+	if _button("CloseReels").is_visible_in_tree() and not _deck_fits(kitchen_wait, workshop_wait):
 		printerr("Incorrect reel layout or price in ", label, " at ", _viewport.size)
 		return false
 	return await Snapshot.check(_viewport, label, true)
 
 
-func _deck_fits() -> bool:
-	var bounds := Rect2(Vector2.ZERO, Vector2(_viewport.size))
-	var areas: Array[Rect2] = []
+func _geometry() -> Dictionary[String, Rect2]:
+	var rects: Dictionary[String, Rect2] = {}
 	for id in ["ReelKitchen", "ReelWorkshop", "HearKitchen", "HearWorkshop", "CloseReels"]:
 		var button := _button(id)
-		if not button.is_visible_in_tree():
-			continue
-		var rect := button.get_global_rect()
+		if button.is_visible_in_tree():
+			rects[id] = button.get_global_rect()
+	return rects
+
+
+func _deck_fits(kitchen_wait: String, workshop_wait: String) -> bool:
+	var bounds := Rect2(Vector2.ZERO, Vector2(_viewport.size))
+	var areas: Array[Rect2] = []
+	var rects := _geometry()
+	for id in rects:
+		var rect := rects[id]
 		if not bounds.encloses(rect) or rect.size.x < 48 or rect.size.y < 48:
 			printerr(id, " outside bounds or too small: ", rect)
 			return false
@@ -126,18 +140,23 @@ func _deck_fits() -> bool:
 				printerr(id, " too close: ", rect, " / ", other)
 				return false
 		areas.append(rect)
-	return _offer("kitchen") and _offer("workshop")
+	return _offer("kitchen", kitchen_wait) and _offer("workshop", workshop_wait)
 
 
-func _offer(room: String) -> bool:
+func _offer(room: String, expected_wait: String) -> bool:
 	var state := _game.state
 	var button := _button("Reel" + room.capitalize())
 	var level := state.reels.level(room)
 	var price := button.find_child("Price", true, false) as Label
 	var forecast := button.find_child("Forecast", true, false) as Label
-	for id in ["Room", "Item", "Price", "Forecast"]:
+	var wait := button.find_child("Wait", true, false) as Label
+	var waiting := not expected_wait.is_empty()
+	var fields := {
+		"Room": true, "Item": true, "Price": level < 5, "Forecast": level < 5, "Wait": waiting
+	}
+	for id in fields:
 		var label := button.find_child(id, true, false) as Label
-		var expected: bool = level < 5 or id in ["Room", "Item"]
+		var expected: bool = fields[id]
 		if label.is_visible_in_tree() != expected:
 			return false
 		if expected and not _readable(label):
@@ -152,8 +171,17 @@ func _offer(room: String) -> bool:
 	var before := GameText.rate(state.income())
 	var after := GameText.rate(state.reel_forecast(room))
 	return (
-		price.text == str(cost)
-		and button.disabled == (state.fear < cost)
+		price.text == GameText.balance(cost)
+		and button.disabled == waiting
+		and waiting == (state.fear < cost)
+		and (
+			not waiting
+			or (
+				wait.text == expected_wait
+				and wait.position.y >= price.get_rect().end.y
+				and not wait.get_rect().intersects(forecast.get_rect())
+			)
+		)
 		and forecast.text.replace("\n", " ") == before + " → " + after
 	)
 

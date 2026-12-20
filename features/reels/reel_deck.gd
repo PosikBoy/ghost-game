@@ -8,6 +8,7 @@ const Offer := preload("res://features/reels/reel_offer.gd")
 const ROOMS := ["kitchen", "workshop"]
 const LOCK_MS := 500
 var art := ReelArt.new()
+var show_wait := true
 var _sound := ReelSound.new()
 var _state: GameState
 var _title := Label.new()
@@ -63,6 +64,11 @@ static func price(state: GameState, room: String) -> int:
 
 
 func render(state: GameState, reduced: bool) -> void:
+	# A fractional gain can change the countdown before the wallet shows another point.
+	if show_wait and state == _state and is_visible_in_tree():
+		for room: String in ROOMS:
+			if _offers[room].countdown_changed(state, price(state, room)):
+				_present_room(room)
 	var level := state.reels.level(state.room)
 	art.visible = level > 0
 	if art.visible:
@@ -97,7 +103,7 @@ func _present_room(room: String) -> void:
 	listen.visible = level > 0 and cost > 0
 	listen.accessibility_name = tr("reel.listen") + " " + tr("game." + room)
 	ShopTheme.button(listen, ShopTheme.SEA if _state.reels.selected == room else ShopTheme.STEEL)
-	item.present(_state, room, cost, _item_key(room))
+	item.present(_state, room, cost, _item_key(room), show_wait)
 
 
 func _item_key(room: String) -> String:

@@ -333,7 +333,7 @@ func _install(room: String, level: int) -> bool:
 	var offer := _button(id)
 	var cost: int = [360, 1440, 4800, 14400, 36000][level]
 	var before := state.fear
-	if _field(offer, "Price").text != str(cost) or _field(offer, "Item").text != item:
+	if _field(offer, "Price").text != GameText.balance(cost) or _field(offer, "Item").text != item:
 		return false
 	await _tap(id)
 	if (

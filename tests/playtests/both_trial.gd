@@ -88,6 +88,7 @@ func _build_stage() -> void:
 
 
 func _build_deck() -> void:
+	deck.show_wait = false
 	_main.add_child(deck)
 	deck.changed.connect(_on_channel)
 	deck.closed.connect(_show_shelf.bind(false))
