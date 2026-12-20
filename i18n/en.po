@@ -1465,3 +1465,6 @@ msgstr "Back"
 
 msgid "route.error"
 msgstr "Trial unavailable"
+
+msgid "wait.letter"
+msgstr "Semyon’s letter in %d s.\nNina earns %s more\nin that time."

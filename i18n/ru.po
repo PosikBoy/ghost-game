@@ -1467,3 +1467,6 @@ msgstr "Назад"
 
 msgid "route.error"
 msgstr "Нет доступа к пробе"
+
+msgid "wait.letter"
+msgstr "До письма Семёна %d с.\nУ Нины за это время\nна %s больше"
