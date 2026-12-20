@@ -12,6 +12,12 @@ fallbacks = Array[Font]([ExtResource("2_symbols")])
 base_font = ExtResource("1_font")
 variation_opentype = {2003265652: 680.0}
 
+[sub_resource type="FontVariation" id="compact_balance"]
+base_font = ExtResource("1_font")
+variation_opentype = {2003265652: 680.0}
+spacing_glyph = -1
+spacing_space = 1
+
 [sub_resource type="StyleBoxFlat" id="base"]
 bg_color = Color(0.30, 0.22, 0.46, 1)
 corner_radius_top_left = 12
@@ -44,6 +50,8 @@ Button/styles/focus = SubResource("focus")
 Button/styles/hover = SubResource("base")
 Button/styles/pressed = SubResource("base")
 Button/styles/disabled = SubResource("base")
+CompactBalance/base_type = &"Label"
+CompactBalance/fonts/font = SubResource("compact_balance")
 Title/base_type = &"Label"
 Title/fonts/font = SubResource("bold")
 Title/font_sizes/font_size = 21

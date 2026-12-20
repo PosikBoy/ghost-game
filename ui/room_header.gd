@@ -55,14 +55,23 @@ func _stacked_balance(center: float, amount: String) -> void:
 	Art.sprite(self, Art.TOKEN, Vector2(left + 8, center - 13), 1)
 	Art.caption(self, label, Vector2(left + 20, center - 8), label_width, pt)
 	var available := size.x - 10
-	var minimum := font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	if minimum > available:
-		# Preserve every digit when two letters and a long rate share the header.
-		draw_set_transform(Vector2(5, center + 18), 0, Vector2(available / minimum, 1))
-		Art.caption(self, amount, Vector2.ZERO, minimum, 13)
-		draw_set_transform(Vector2.ZERO, 0)
-	else:
+	if font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= available:
 		Art.caption(self, amount, Vector2(5, center + 18), available, 29 if large else 26)
+		return
+	# Keep glyphs on the pixel grid when the two-letter badge narrows the wallet.
+	var compact := get_theme_font("font", "CompactBalance")
+	var width := size.x - 8
+	var pt_size := 13
+	while (
+		pt_size > 1
+		and compact.get_string_size(amount, HORIZONTAL_ALIGNMENT_CENTER, -1, pt_size).x > width
+	):
+		pt_size -= 1
+	var origin := Vector2(4, center + 18)
+	draw_string_outline(
+		compact, origin, amount, HORIZONTAL_ALIGNMENT_CENTER, width, pt_size, 4, Art.INK
+	)
+	draw_string(compact, origin, amount, HORIZONTAL_ALIGNMENT_CENTER, width, pt_size, Art.WHITE)
 
 
 func setup(open_shop: Callable, open_settings: Callable) -> ActionButton:
