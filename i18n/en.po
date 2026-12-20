@@ -26,7 +26,7 @@ msgid "game.idle_line"
 msgstr "A ghost! Come in. I’ll open the door to be polite."
 
 msgid "game.auto_line"
-msgstr "It blinks on its own! Hear that knock upstairs? Want to reply?"
+msgstr "It blinks by itself! A knock upstairs. Reply?"
 
 msgid "game.solved_line"
 msgstr "Connected! But we only have five floors…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "I removed the volume knob. It still whispers."
 
 msgid "game.hold_hint"
-msgstr "Hold the lamp to keep blinking"
+msgstr "Hold the lamp. It can blink while I sip my tea."
 
 msgid "game.auto_hint"
 msgstr "The lamp blinks on its own"

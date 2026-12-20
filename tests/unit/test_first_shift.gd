@@ -58,3 +58,19 @@ func test_ready_and_automated_lamp_skip_hints(_tree: SceneTree) -> bool:
 	state.release()
 	shift.advance(5000, state)
 	return shift.extra_blink and shift.nudge.is_empty() and not FirstShift.new().extra_blink
+
+
+func test_extra_line_expires_once_even_while_holding(_tree: SceneTree) -> bool:
+	var state := GameState.new()
+	var shift := FirstShift.new()
+	state.stage = GameState.AUTOMATED
+	shift.on_flash(state)
+	shift.advance(3999, state, true)
+	if shift.dialogue(state.stage) != "game.extra_line":
+		return false
+	shift.on_flash(state)
+	shift.advance(1, state, true)
+	if shift.dialogue(state.stage) != "game.auto_line":
+		return false
+	shift.on_flash(state)
+	return shift.dialogue(state.stage) == "game.auto_line"

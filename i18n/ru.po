@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "Снял ручку громкости. А оно всё шепчет."
 
 msgid "game.hold_hint"
-msgstr "Зажми лампу для серии"
+msgstr "Зажми лампу. Пусть она моргает, а я чай попью."
 
 msgid "game.auto_hint"
 msgstr "Лампа мигает сама"

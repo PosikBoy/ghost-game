@@ -2,6 +2,7 @@ class_name FirstShift
 extends RefCounted
 
 const NUDGE_DELAY_MS := 5000
+const EXTRA_LINE_MS := 4000
 
 var nudge: String = ""
 var extra_blink: bool = false
@@ -15,7 +16,7 @@ func dialogue(stage: int) -> String:
 		return nudge
 	if stage == 2 and speech_left_ms > 0:
 		return "game.first_line"
-	if stage == GameState.AUTOMATED and extra_blink:
+	if stage == GameState.AUTOMATED and extra_blink and speech_left_ms > 0:
 		return "game.extra_line"
 	return ["game.idle_line", "game.first_line", "game.second_line", "game.auto_line"][stage]
 
@@ -37,10 +38,12 @@ func advance(ms: int, state: GameState, holding := false) -> void:
 
 func on_flash(state: GameState, repeated := false) -> void:
 	_clear_nudge()
-	if not repeated:
-		speech_left_ms = 2500 if state.stage == 1 else 0
 	if state.stage == GameState.AUTOMATED:
-		extra_blink = true
+		if not extra_blink and state.room == "kitchen" and not state.solved:
+			extra_blink = true
+			speech_left_ms = EXTRA_LINE_MS
+	elif not repeated:
+		speech_left_ms = 2500 if state.stage == 1 else 0
 
 
 func on_purchase() -> void:
