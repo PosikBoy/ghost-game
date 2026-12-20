@@ -42,7 +42,7 @@ var _rail := ActionButton.new()
 var _receiver := ActionButton.new()
 var _pipe := ActionButton.new()
 var _house_button: ActionButton
-var _radio_buy: ActionButton
+var _radio_buy := preload("res://rooms/workshop/radio_offer.gd").new()
 var _flash: ActionButton
 var _shop: ActionButton
 var _night := NightPanel.new()
@@ -161,8 +161,8 @@ func _ready() -> void:
 	for item: ActionButton in [_buy, _link]:
 		item.started.connect(_begin_purchase.bind(item))
 	_buy.confirmed.connect(_purchase)
-	_radio_buy = Palette.action(panel, "BuyRadio", "", _buy_radio, Palette.MINT)
-	_bench.entry.exclude_simultaneous_presses_with(_radio_buy)
+	panel.add_child(_radio_buy)
+	_radio_buy.confirmed.connect(_buy_radio)
 	var row := HBoxContainer.new()
 	row.name = "Conversation"
 	panel.add_child(row)
@@ -173,6 +173,7 @@ func _ready() -> void:
 	ShopTheme.button(_reply, ShopTheme.SEA)
 	ShopTheme.button(_inspect)
 	_night.setup(game, panel, $Game/Scene)
+	_radio_buy.guard_contacts([$Game/Header, $Game/Location, workshop, panel])
 	_night.changed.connect(_night_changed)
 	refresh()
 
@@ -308,6 +309,8 @@ func _release(button: ActionButton) -> void:
 
 
 func _press(button: ActionButton) -> void:
+	if _radio_buy.is_held():
+		return
 	var radiator := button == _rail or button == _pipe
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
@@ -767,16 +770,11 @@ func refresh() -> void:
 			hint.hide()
 			$Game/Location.hide()
 	_flash.text = tr("radio.tap" if upstairs else "game.flash")
-	_receiver.accessibility_name = tr("knock.radio" if _knock.visible else "knock.reply")
-	_radio_buy.visible = upstairs and not state.radio
-	_radio_buy.disabled = state.fear < state.balance.radio_cost
-	if _radio_buy.visible:
-		var gain := state.balance.radio_per_second * (1.5 if state.echo == "workshop" else 1.0)
-		var offer := GameText.offer(state, "radio.buy", false, state.balance.radio_cost, gain)
-		_radio_buy.text = offer.replace("  ·  ", " · ")
-		_radio_buy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var reply := "radio.reply_free" if upstairs and not solved else "knock.reply"
+	_receiver.accessibility_name = tr("knock.radio" if _knock.visible else reply)
+	_radio_buy.present(state)
 	$Game/Panel/Conversation.visible = automatic
-	_reply.text = tr("knock.repeat" if solved else "knock.reply")
+	_reply.text = tr("knock.repeat" if solved else reply)
 	_inspect.visible = solved
 	_inspect.text = tr("knock.leave" if _inspecting else "knock.inspect")
 	_shift_button.visible = solved
@@ -871,9 +869,11 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 			message = "hand.nina"
 		line.text = tr(rules.request.clue if _inspecting else message)
 		hint.text = tr("radio.stamp" if upstairs else "knock.stamp")
+		if upstairs and _inspecting:
+			hint.hide()
 	elif upstairs:
 		line.text = tr("radio.request")
-		hint.text = tr("radio.diagram")
+		hint.hide()
 	else:
 		line.text = tr(
 			_intro.nudge if not _intro.nudge.is_empty() else _intro.dialogue(state.stage)

@@ -332,8 +332,8 @@ msgstr "03:17. Floor 6. That’s my voice asking for tea. I haven’t said a wor
 msgid "radio.stamp"
 msgstr "03:17  ·  Floor 6"
 
-msgid "radio.diagram"
-msgstr "Radio · Free reception"
+msgid "radio.reply_free"
+msgstr "Reply for free"
 
 msgid "radio.buy"
 msgstr "Auto-repeat"

@@ -334,8 +334,8 @@ msgstr "03:17. Этаж 6. На ленте мой голос просит чаю
 msgid "radio.stamp"
 msgstr "03:17  ·  Этаж 6"
 
-msgid "radio.diagram"
-msgstr "Радио · Приём бесплатный"
+msgid "radio.reply_free"
+msgstr "Ответить бесплатно"
 
 msgid "radio.buy"
 msgstr "Автоповтор"

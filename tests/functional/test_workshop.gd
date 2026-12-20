@@ -22,7 +22,11 @@ func _upstairs() -> bool:
 	if state.workshop_unlocked or state.fear != 120:
 		return false
 	await _tap("Unlock")
-	if state.room != "workshop" or state.fear != 0 or not _label("Hint").contains("Radio"):
+	if (
+		state.room != "workshop"
+		or state.fear != 0
+		or _button("Reply").text != _game.tr("radio.reply_free")
+	):
 		return false
 	await _tap("Reply")
 	if not _empty_request():
@@ -128,9 +132,9 @@ func _free_entry() -> bool:
 		and _button("Reply").is_visible_in_tree()
 		and not _button("Reply").disabled
 		and buy.disabled
-		and buy.text.contains("160")
+		and _label("AutoRepeatPrice") == "160"
 		and buy.text.contains(tr("radio.buy"))
-		and _label("Hint").contains(tr("radio.free"))
+		and _button("Reply").text == _game.tr("radio.reply_free")
 		and not _label("Hint").contains("→")
 	)
 
