@@ -19,6 +19,7 @@ var _inspect_only := false
 func _ready() -> void:
 	_spoon = _item("QuickSpoon")
 	_bulb = _item("QuickBulb")
+	add_child(PanelTouchGuard.new())
 
 
 func _item(id: String) -> ShelfItem:
