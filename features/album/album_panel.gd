@@ -60,8 +60,7 @@ func _ready() -> void:
 	_replay = Palette.action(nav, "AlbumReplay", "album.replay", _start_montage, Palette.MINT)
 	_install = Palette.action(nav, "AlbumInstall", "album.pair.install", _apply_ring, Palette.MINT)
 	_reset = Palette.action(nav, "AlbumReset", "album.pair.reset", _restore_ring)
-	_back.exclude_simultaneous_presses_with(_install)
-	_install.exclude_simultaneous_presses_with(_reset)
+	ActionButton.limit_panel_to_one_press(self)
 
 
 func _build_index() -> void:

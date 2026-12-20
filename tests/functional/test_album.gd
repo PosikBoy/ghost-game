@@ -9,6 +9,71 @@ func test_legacy_meeting_at_both_addresses(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _legacy)
 
 
+func test_cancel_keeps_ring_despite_second_finger_reset(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _both_languages.bind(_cancel_before_reset))
+
+
+func test_install_keeps_order_despite_second_finger_swap(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _both_languages.bind(_install_before_swap))
+
+
+func _both_languages(scenario: Callable) -> bool:
+	for locale in ["ru", "en"]:
+		_game.state = GameState.new()
+		_after_tea(_game.state, true)
+		_game.options.large = true
+		_game.set_language(locale)
+		await _viewport.get_tree().process_frame
+		await _tap("Journal")
+		await _tap("Album")
+		await _inspect("Cord")
+		await _inspect("Tea")
+		for id in ["AlbumPair", "PickCord", "PickTea"]:
+			await _tap(id)
+		if not await scenario.call():
+			printerr(scenario.get_method(), " ", locale, " ", _game.state.album.snapshot())
+			return false
+		await _tap("AlbumClose")
+		await _tap("JournalBack")
+	return true
+
+
+func _keeps_original_order(first: String, second: String) -> bool:
+	var held := _button(first).get_global_rect().get_center()
+	var other := _button(second).get_global_rect().get_center()
+	_touch(held, true)
+	_touch(other, true, false, 1)
+	_touch(other, false, false, 1)
+	_touch(held, false)
+	await _viewport.get_tree().process_frame
+	return (
+		_button("AlbumPair").is_visible_in_tree()
+		and _game.state.album.installed() == PackedStringArray(["cord", "tea"])
+	)
+
+
+func _cancel_before_reset() -> bool:
+	var album := _game.state.album
+	await _tap("AlbumInstall")
+	await _tap("AlbumPair")
+	await _tap("AlbumSwap")
+	if not await _keeps_original_order("AlbumBack", "AlbumReset"):
+		return false
+	await _tap("AlbumPair")
+	await _tap("AlbumReset")
+	return album.installed().is_empty() and _button("AlbumPair").is_visible_in_tree()
+
+
+func _install_before_swap() -> bool:
+	var album := _game.state.album
+	if not await _keeps_original_order("AlbumInstall", "AlbumSwap"):
+		return false
+	await _tap("AlbumPair")
+	await _tap("AlbumSwap")
+	await _tap("AlbumInstall")
+	return album.installed() == PackedStringArray(["tea", "cord"])
+
+
 func _after_tea(state: GameState, kitchen: bool) -> void:
 	state.stage = 3
 	state.solved = true
@@ -190,8 +255,14 @@ func _restart(path: String) -> bool:
 	await _viewport.get_tree().process_frame
 	await _tap("Reply")
 	var badge := _game.find_child("PipeBadge", true, false) as PipeBadge
-	if not badge.is_visible_in_tree() or badge.pair != PackedStringArray(["tea", "cord"]):
-		return false
+	var before_switch := state.snapshot()
+	for locale in ["en", "ru"]:
+		_game.set_language(locale)
+		await _viewport.get_tree().process_frame
+		if not badge.is_visible_in_tree() or badge.pair != PackedStringArray(["tea", "cord"]):
+			return false
+		if TranslationServer.get_locale() != locale or state.snapshot() != before_switch:
+			return false
 	await _tap("Light")
 	await _tap("Knock")
 	await _tap("Send")
