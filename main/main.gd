@@ -110,7 +110,7 @@ func _ready() -> void:
 	kitchen.add_child(_marks)
 	_marks.confirmed.connect(_contact.bind("knock"))
 	_setup_house()
-	_bench.setup(game, kitchen, $Game/Location)
+	_bench.setup(game, kitchen, $Game/Location, line)
 	_flour.setup(game, panel, kitchen)
 	_flour.opened.connect(_choose_flour.bind(true))
 	_flour.biscuit_action.connect(_change_biscuit)
@@ -670,9 +670,8 @@ func _present_flour() -> void:
 	_notice.set_trail_visible(_flour.art.visible and not trail.place.is_empty())
 	_flour.sieve.visible = _flour.art.visible and not _flour.visible and trail.biscuit.is_empty()
 	_flour.biscuit.visible = (
-		_flour.art.visible
-		and not _flour.visible
-		and trail.prints == FlourTrail.MAX_PRINTS
+		_flour.can_show_biscuit(trail)
+		and not (_from_bench and _bench.show_reaction())
 		and not _inspecting
 		and _upgrades.preview().is_empty()
 	)
@@ -851,6 +850,7 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 	var rules := _knock.rules
 	var preview := _upgrades.preview() if _upgrades.visible else ""
 	var reaction := not upstairs and _bench.show_reaction()
+	var attachment := ""
 	if _knock.visible:
 		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
 		if _pipe_invite and rules.draft.is_empty():
@@ -865,20 +865,19 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		line.text = tr("tea.meeting." + state.room)
 	elif solved:
 		var message := "radio.found" if upstairs else "game.solved_line"
-		if reaction:
-			message = "hand.nina"
+		if reaction and not _inspecting and not _flour.visible:
+			attachment = state.hand.installed
+			message = "hand.nina." + attachment
 		line.text = tr(rules.request.clue if _inspecting else message)
 		hint.text = tr("radio.stamp" if upstairs else "knock.stamp")
-		if upstairs and _inspecting:
-			hint.hide()
+		hint.visible = not (upstairs and _inspecting)
 	elif upstairs:
 		line.text = tr("radio.request")
 		hint.hide()
 	else:
-		line.text = tr(
-			_intro.nudge if not _intro.nudge.is_empty() else _intro.dialogue(state.stage)
-		)
+		line.text = tr(_intro.nudge if _intro.nudge != "" else _intro.dialogue(state.stage))
 		hint.text = tr("game.auto_hint" if state.stage == 3 else "game.hold_hint")
+	_bench.reaction_icon.present(attachment)
 
 
 func _show_debug() -> void:

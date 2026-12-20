@@ -1,5 +1,20 @@
 extends "res://tests/functional/episode_case.gd"
 
+const KITCHEN_TARGETS := [
+	"Journal",
+	"Settings",
+	"Shop",
+	"House",
+	"QuickSpoon",
+	"QuickBulb",
+	"Flash",
+	"Shift",
+	"Reply",
+	"Inspect",
+	"Reels",
+	"Tea"
+]
+
 
 func test_workbench_and_ninas_attachments(tree: SceneTree) -> bool:
 	var muted := AudioServer.is_bus_mute(0)
@@ -37,7 +52,11 @@ func _both() -> bool:
 		state.assign_echo("kitchen")
 		_game.advance(900000)
 		await _tap("VisitNina")
-		if not state.letter or not await _frame("tea_swirl_" + locale):
+		if (
+			not state.letter
+			or not await _frame("tea_swirl_" + locale)
+			or not visit_fits(_game, "whisk")
+		):
 			return false
 		if not await _tongs(locale):
 			return false
@@ -67,7 +86,6 @@ func _plans(locale: String) -> bool:
 
 
 func _tongs(locale: String) -> bool:
-	var state := _game.state
 	for id in ["House", "WorkshopDoor", "Workbench", "Tongs"]:
 		await _tap(id)
 	for count in 12:
@@ -76,12 +94,7 @@ func _tongs(locale: String) -> bool:
 		return false
 	await _tap("InstallTool")
 	await _tap("VisitNina")
-	if state.room != "kitchen" or state.hand.installed != "tongs":
-		printerr("Bench route failed ", state.snapshot())
-		return false
-	if not await _frame("sugar_steps_" + locale):
-		return false
-	return true
+	return await _frame("sugar_steps_" + locale) and visit_fits(_game, "tongs")
 
 
 func _frame(label: String) -> bool:
@@ -107,21 +120,8 @@ func _bench_fits() -> bool:
 	var bounds := Rect2(Vector2.ZERO, Vector2(_viewport.size))
 	var targets: Array[Rect2] = []
 	for id: String in ids:
-		var button := _button(id)
-		var rect := button.get_global_rect()
-		if (
-			not button.is_visible_in_tree()
-			or not bounds.encloses(rect)
-			or rect.size.x < 48
-			or rect.size.y < 48
-		):
-			printerr("Invalid bench target ", id, " ", rect)
+		if not _add_target(_button(id), bounds, targets):
 			return false
-		for other in targets:
-			if rect.grow(8).intersects(other):
-				printerr("Insufficient gap around ", id, " ", rect, " near ", other)
-				return false
-		targets.append(rect)
 	if complete:
 		return true
 	for id: String in ["OrderAddress", "OrderLine"]:
@@ -138,19 +138,70 @@ func _bench_fits() -> bool:
 	return true
 
 
-func _readable(label: Label, limit: int) -> bool:
+static func visit_fits(game: Main, tool: String) -> bool:
+	var bounds := game.get_viewport_rect()
+	var bubble := game.speech.get_global_rect()
+	var key := "hand.nina." + tool
+	if (
+		game.state.room != "kitchen"
+		or game.state.hand.installed != tool
+		or not game.kitchen.is_visible_in_tree()
+		or not game.options.large
+		or not game.options.reduced
+		or not AudioServer.is_bus_mute(0)
+		or game.line.text != game.tr(key)
+		or game.line.text == key
+		or not bounds.encloses(bubble)
+		or not bubble.encloses(game.line.get_global_rect())
+		or not game._bench.reaction_icon.is_visible_in_tree()
+		or game._bench.reaction_icon._tool != tool
+		or not _readable(game.line, 2)
+	):
+		printerr("Wrong or clipped response for ", tool, " at ", bounds.size, ": ", game.line.text)
+		return false
+	var targets: Array[Rect2] = []
+	for id: String in KITCHEN_TARGETS:
+		var button := game.find_child(id, true, false) as Button
+		if button.disabled or button.get_global_rect().intersects(bubble):
+			printerr("Inaccessible kitchen target ", id)
+			return false
+		if not _add_target(button, bounds, targets):
+			return false
+	return true
+
+
+static func _add_target(button: Button, bounds: Rect2, targets: Array[Rect2]) -> bool:
+	var rect := button.get_global_rect()
+	if (
+		not button.is_visible_in_tree()
+		or not bounds.encloses(rect)
+		or rect.size.x < 48
+		or rect.size.y < 48
+	):
+		printerr("Invalid target ", button.name, " ", rect)
+		return false
+	for other in targets:
+		if rect.grow(8).intersects(other):
+			printerr("Insufficient gap around ", button.name, " ", rect, " near ", other)
+			return false
+	targets.append(rect)
+	return true
+
+
+static func _readable(label: Label, limit := 0) -> bool:
 	var lines := label.get_line_count()
 	var text := label.tr(label.text)
 	if (
 		not label.is_visible_in_tree()
 		or text.strip_edges().is_empty()
 		or lines < 1
-		or lines > limit
+		or (limit > 0 and lines > limit)
 		or label.get_visible_line_count() < lines
 	):
 		return false
 	var font := label.get_theme_font("font")
 	var pt := label.get_theme_font_size("font_size")
 	var width := -1.0 if label.autowrap_mode == TextServer.AUTOWRAP_OFF else label.size.x
+	var available := label.size.x - label.get_theme_stylebox("normal").get_minimum_size().x
 	var extent := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, pt)
-	return extent.x <= label.size.x
+	return extent.x <= available

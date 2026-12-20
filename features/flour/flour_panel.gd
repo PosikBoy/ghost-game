@@ -53,6 +53,10 @@ func _ready() -> void:
 	Palette.action(self, "FlourCancel", "flour.cancel", closed.emit)
 
 
+func can_show_biscuit(trail: FlourTrail) -> bool:
+	return art.visible and not visible and trail.prints == FlourTrail.MAX_PRINTS
+
+
 func present(place: String) -> void:
 	_bowl.disabled = place == "bowl"
 	_wall.disabled = place == "wall"

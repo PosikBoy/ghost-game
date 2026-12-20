@@ -59,20 +59,37 @@ func _swap(fitted: String, next: String) -> bool:
 func _visit(fitted: String, selected: String) -> bool:
 	var before := _game.state.snapshot()
 	await _tap("VisitNina")
+	if _game.state.fear != 0 or not _kitchen_shows(fitted):
+		return false
+	for id in ["House", "WorkshopDoor", "Workbench"]:
+		await _tap(id)
+	return _game.state.snapshot() == before and _bench_shows(fitted, selected)
+
+
+func _kitchen_shows(fitted: String) -> bool:
 	var hand := _game._bench._kitchen
+	var key := "hand.nina." + fitted
+	var message := _game.tr(key)
 	if (
 		_game.state.room != "kitchen"
 		or not hand.is_visible_in_tree()
 		or hand._tool != fitted
 		or _game.state.hand.installed != fitted
-		or _game.state.fear != 0
-		or _label("Line") != _game.tr("hand.nina")
+		or _game.state.income() != 1
+		or message == key
+		or message.is_empty()
+		or not _game.line.is_visible_in_tree()
+		or _label("Line") != message
 	):
-		printerr("Expected ", fitted, " at Nina's, found ", hand._tool)
+		printerr("Expected ", fitted, " at Nina's, found ", hand._tool, " / ", _label("Line"))
 		return false
-	for id in ["House", "WorkshopDoor", "Workbench"]:
-		await _tap(id)
-	return _game.state.snapshot() == before and _bench_shows(fitted, selected)
+	var bounds := Rect2(Vector2.ZERO, Vector2(_viewport.size))
+	for id in ["QuickSpoon", "QuickBulb", "Flash", "Inspect", "House", "Journal"]:
+		var item := _button(id)
+		if not item.is_visible_in_tree() or not bounds.encloses(item.get_global_rect()):
+			printerr("Inaccessible kitchen action: ", id, " ", item.get_global_rect())
+			return false
+	return _game.size == bounds.size and bounds.encloses(_game.line.get_global_rect())
 
 
 func _bench_shows(fitted: String, selected: String) -> bool:
@@ -191,12 +208,12 @@ func _assemble_and_save() -> bool:
 	Trial.start(_game, true, "ru", true)
 	await _game.get_tree().process_frame
 	var state := _game.state
-	if (
-		state.room != "kitchen"
-		or state.hand.installed != "whisk"
-		or state.hand.steps("tongs") != 0
-		or not _game._bench._kitchen.is_visible_in_tree()
-	):
+	if state.hand.steps("tongs") != 0 or not _kitchen_shows("whisk"):
+		return false
+	var before := state.snapshot()
+	var russian := _label("Line")
+	await _language("English")
+	if not _kitchen_shows("whisk") or _label("Line") == russian or state.snapshot() != before:
 		return false
 	for id in ["House", "WorkshopDoor", "Workbench", "Tongs"]:
 		await _tap(id)
@@ -214,18 +231,27 @@ func _assemble_and_save() -> bool:
 			return false
 	if not loaded or restored.hand.snapshot() != expected or save.offline_gain != 60:
 		return false
+	return await _visit_after_break(restored)
+
+
+func _visit_after_break(restored: GameState) -> bool:
+	var state := _game.state
 	_game.state = restored
-	_game.set_language("en")
 	_game.enter("workshop")
 	_game._bench._open()
 	await _game.get_tree().process_frame
-	return (
+	var preserved := (
 		_button("Whisk").text.contains("In use")
 		and not _button("Tongs").text.contains("In use")
 		and not _button("InstallTool").disabled
 		and restored.income() == state.income()
 		and restored.fear == state.fear + 60
 	)
+	await _tap("VisitNina")
+	if not preserved or not _kitchen_shows("whisk") or restored.fear != state.fear + 60:
+		return false
+	await _tap("Flash")
+	return restored.fear == state.fear + 61 and restored.hand.snapshot() == state.hand.snapshot()
 
 
 func test_fitted_scenes_keep_the_player_profile_separate(tree: SceneTree) -> bool:

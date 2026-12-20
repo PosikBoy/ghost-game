@@ -641,8 +641,11 @@ msgstr "Ready! Switch Nina’s attachment?"
 msgid "hand.hold"
 msgstr "Tap or hold. %d to go"
 
-msgid "hand.nina"
-msgstr "Semyon, your spare part walked in again."
+msgid "hand.nina.whisk"
+msgstr "Storm in my teacup!\nThe spoon just quit."
+
+msgid "hand.nina.tongs"
+msgstr "The cat ate a step.\nNow he wants a lift."
 
 msgid "flour.mode"
 msgstr "Flour trails"

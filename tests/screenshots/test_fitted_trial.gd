@@ -1,6 +1,7 @@
 extends "res://tests/functional/episode_case.gd"
 
 const Trial := preload("res://tests/playtests/fitted_trial.gd")
+const Bench := preload("res://tests/screenshots/test_hand_bench.gd")
 const TARGETS := ["Whisk", "Tongs", "InstallTool", "LeaveBench", "VisitNina", "Journal", "Settings"]
 
 var _image: Image
@@ -123,24 +124,15 @@ func _readable(button: Button) -> bool:
 
 func _visit_both(language: String) -> bool:
 	await _tap("VisitNina")
-	if not await _frame("stairs", language) or not _at_nina("tongs"):
+	if not await _frame("stairs", language) or not Bench.visit_fits(_game, "tongs"):
 		return false
 	var stairs := _image.get_region(Rect2i(_game.kitchen.get_global_rect()))
 	for id in ["House", "WorkshopDoor", "Workbench", "Whisk", "InstallTool", "VisitNina"]:
 		await _tap(id)
-	if not await _frame("swirl", language) or not _at_nina("whisk"):
+	if not await _frame("swirl", language) or not Bench.visit_fits(_game, "whisk"):
 		return false
 	var swirl := _image.get_region(Rect2i(_game.kitchen.get_global_rect()))
 	return stairs.get_size() == swirl.get_size() and not Snapshot.matches(stairs, swirl)
-
-
-func _at_nina(tool: String) -> bool:
-	return (
-		_game.state.room == "kitchen"
-		and _game.state.hand.installed == tool
-		and _game.kitchen.is_visible_in_tree()
-		and _label("Line") == _game.tr("hand.nina")
-	)
 
 
 func _frame(key: String, language: String) -> bool:

@@ -351,7 +351,11 @@ func _swap_tools(path: String) -> bool:
 	start = state.fear
 	for id in ["InstallTool", "Whisk", "InstallTool", "Tongs", "InstallTool", "VisitNina"]:
 		await _tap(id)
-	if state.fear != start or state.room != "kitchen" or _label("Line") != _game.tr("hand.nina"):
+	if (
+		state.fear != start
+		or state.room != "kitchen"
+		or _label("Line") != _game.tr("hand.nina.tongs")
+	):
 		return false
 	await _restart(path)
 	state = _game.state
@@ -362,7 +366,31 @@ func _swap_tools(path: String) -> bool:
 		and state.echo == "workshop"
 		and state.radio_letter_read
 		and _game.options.hand
-		and _label("Line") == _game.tr("hand.nina")
+		and _label("Line") == _game.tr("hand.nina.tongs")
+		and await _read_letter_and_disable()
+	)
+
+
+func _read_letter_and_disable() -> bool:
+	var before := _game.state.snapshot()
+	await _tap("Journal")
+	if not _button("SemyonLetter").is_visible_in_tree() or _button("SemyonLetter").disabled:
+		return false
+	await _tap("SemyonLetter")
+	if _label("LetterBody") != _game.tr("journal.radio_letter"):
+		return false
+	await _tap("JournalBack")
+	if _label("Line") != _game.tr("hand.nina.tongs") or _game.state.snapshot() != before:
+		return false
+	for id in ["Settings", "ExtrasTab", "HandMode", "Back"]:
+		await _tap(id)
+	return (
+		not _game.options.hand
+		and not _game._bench._kitchen.is_visible_in_tree()
+		and not _game._bench.reaction_icon.visible
+		and _label("Line") == _game.tr("game.solved_line")
+		and _game.state.snapshot() == before
+		and _game.state.income() == 9
 	)
 
 
@@ -397,12 +425,42 @@ func _tongs_slot() -> bool:
 	ok = ok and _button("Assemble").text.contains("Sugar tongs") and _order("tongs", 0, 11)
 	await _tap("Assemble")
 	ok = ok and state.hand.installed == "tongs" and _order("tongs", 0, 12)
+	ok = ok and await _whisk_second()
 	_game.free()
 	for suffix in [".json", ".json.bak", ".cfg"]:
 		if FileAccess.file_exists(path + suffix):
 			if DirAccess.remove_absolute(path + suffix) != OK:
 				return false
 	return ok
+
+
+func _whisk_second() -> bool:
+	await _tap("Whisk")
+	_hold("Assemble", 6000)
+	await _viewport.get_tree().process_frame
+	var state := _game.state
+	if not _order("whisk", 12, 12) or state.hand.installed != "tongs":
+		return false
+	var start := state.fear
+	await _tap("VisitNina")
+	var price := _button("QuickSpoon").get_global_rect().get_center()
+	_touch(price, true)
+	if _game._bench.reaction_icon.visible or _label("Line") == _game.tr("hand.nina.tongs"):
+		return false
+	_touch(price, false, true)
+	if not _game._bench.reaction_icon.is_visible_in_tree():
+		return false
+	if _label("Line") != _game.tr("hand.nina.tongs") or _game._bench._kitchen._tool != "tongs":
+		return false
+	for id in ["House", "WorkshopDoor", "Workbench", "InstallTool", "VisitNina"]:
+		await _tap(id)
+	return (
+		state.hand.installed == "whisk"
+		and _game._bench._kitchen._tool == "whisk"
+		and _label("Line") == _game.tr("hand.nina.whisk")
+		and state.fear == start
+		and state.income() == 1
+	)
 
 
 func test_hand_visit_preserves_kitchen_meeting(tree: SceneTree) -> bool:
@@ -413,6 +471,8 @@ func test_hand_visit_preserves_kitchen_meeting(tree: SceneTree) -> bool:
 
 
 func _after_tea(locale: String) -> bool:
+	_game.options.large = true
+	_game.options.reduced = true
 	_game.set_language(locale)
 	var state := _game.state
 	state.stage = GameState.AUTOMATED
@@ -433,21 +493,39 @@ func _after_tea(locale: String) -> bool:
 	_hold("Assemble", 6000)
 	await _viewport.get_tree().process_frame
 	await _tap("VisitNina")
-	if _label("Line") != tr("hand.nina"):
+	var before := state.snapshot()
+	if not await _inspect_and_return("hand.nina.whisk"):
 		return false
 	await _tap("House")
 	await _tap("KitchenDoor")
-	if _label("Line") != tr("tea.meeting.kitchen"):
+	if not await _inspect_and_return("tea.meeting.kitchen"):
 		return false
 	for id in ["House", "WorkshopDoor", "Workbench", "VisitNina"]:
 		await _tap(id)
-	if _label("Line") != tr("hand.nina"):
+	if _label("Line") != tr("hand.nina.whisk") or state.snapshot() != before:
 		return false
 	await _tap("Tea")
 	await _tap("TeaVisit")
 	if state.tea.destination != "kitchen" or _label("Line") != tr("tea.meeting.kitchen"):
 		return false
-	return await _return_via_reels()
+	return await _return_via_reels() and await _visit_with_flour()
+
+
+func _inspect_and_return(key: String) -> bool:
+	var icon := _game._bench.reaction_icon
+	var rate := _game.state.income()
+	var expected := key == "hand.nina.whisk"
+	if _label("Line") != _game.tr(key) or icon.is_visible_in_tree() != expected:
+		return false
+	await _tap("Inspect")
+	if _label("Line") != _game.tr("knock.clue") or icon.is_visible_in_tree():
+		return false
+	await _tap("Inspect")
+	return (
+		_label("Line") == _game.tr(key)
+		and icon.is_visible_in_tree() == expected
+		and _game.state.income() == rate
+	)
 
 
 func _return_via_reels() -> bool:
@@ -459,7 +537,7 @@ func _return_via_reels() -> bool:
 	await _viewport.get_tree().process_frame
 	for id in ["House", "WorkshopDoor", "Workbench", "VisitNina"]:
 		await _tap(id)
-	if _label("Line") != tr("hand.nina"):
+	if _label("Line") != tr("hand.nina.whisk"):
 		return false
 	await _tap("Reels")
 	await _tap("HearWorkshop")
@@ -470,3 +548,22 @@ func _return_via_reels() -> bool:
 	if state.room != "kitchen" or not _game.speech.is_visible_in_tree():
 		return false
 	return state.tea.destination == "kitchen" and _label("Line") == tr("tea.meeting.kitchen")
+
+
+func _visit_with_flour() -> bool:
+	_game.options.flour = true
+	var trail := _game.state.flour
+	trail.choose("bowl")
+	trail.blink(3)
+	_game.refresh()
+	var saved := _game.state.snapshot()
+	for id in ["House", "WorkshopDoor", "Workbench", "VisitNina"]:
+		await _tap(id)
+	if not _game._bench.reaction_icon.is_visible_in_tree() or _game._flour.biscuit.visible:
+		printerr("Flour hid Nina's reaction")
+		return false
+	if not await _inspect_and_return("hand.nina.whisk"):
+		return false
+	await _tap("House")
+	await _tap("KitchenDoor")
+	return _game._flour.biscuit.is_visible_in_tree() and _game.state.snapshot() == saved

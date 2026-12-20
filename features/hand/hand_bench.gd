@@ -6,6 +6,7 @@ signal visiting
 
 const People := preload("res://features/tea/tea_art.gd")
 
+var reaction_icon := HandReaction.new()
 var entry: ActionButton
 var hammer := ActionButton.new()
 var tool: String:
@@ -26,7 +27,8 @@ var _state: GameState
 var _fit: ActionButton
 
 
-func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer) -> void:
+func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer, line: Label) -> void:
+	reaction_icon.setup(line)
 	hide()
 	name = "HandBench"
 	size_flags_vertical = SIZE_EXPAND_FILL

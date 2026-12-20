@@ -643,8 +643,11 @@ msgstr "Готово! Сменить насадку у Нины?"
 msgid "hand.hold"
 msgstr "Жми или держи · ещё %d"
 
-msgid "hand.nina"
-msgstr "Семён, опять твоя запчасть пришла."
+msgid "hand.nina.whisk"
+msgstr "В чашке шторм!\nЛожка уволилась."
+
+msgid "hand.nina.tongs"
+msgstr "Кот слизал ступеньку.\nТеперь просит лифт."
 
 msgid "flour.mode"
 msgstr "Следы в муке"
