@@ -5,6 +5,7 @@ signal selected(id: String)
 signal changed
 signal closed
 signal reply_requested
+signal presented(state: GameState, page: Page)
 
 enum Page { GOODS, ECHO, INCOME }
 
@@ -18,6 +19,7 @@ var _goods := VBoxContainer.new()
 var _info := VBoxContainer.new()
 var _breakdown := ShopIncome.new()
 var _goal := Label.new()
+var _goal_action: ActionButton
 var _reply := ShopReply.new()
 var _detail := Label.new()
 var _stamp := Control.new()
@@ -148,8 +150,22 @@ func guard_contact(button: ActionButton) -> void:
 		button.exclude_simultaneous_presses_with(item)
 
 
+func register_goal_action(button: ActionButton) -> void:
+	_goal_action = button
+	guard_contact(button)
+	button.exclude_simultaneous_presses_with(_close)
+	for tab in _tabs:
+		button.exclude_simultaneous_presses_with(tab)
+
+
 func busy() -> bool:
-	return not preview.is_empty() or _reply.is_held() or _echo.is_held() or _other.is_held()
+	return (
+		(_goal_action != null and _goal_action.is_held())
+		or not preview.is_empty()
+		or _reply.is_held()
+		or _echo.is_held()
+		or _other.is_held()
+	)
 
 
 func _begin_reply() -> void:
@@ -165,6 +181,8 @@ func _open_reply() -> void:
 
 
 func cancel_offer() -> void:
+	if _goal_action:
+		_goal_action.cancel()
 	_reply.cancel()
 	_echo.cancel()
 	_other.cancel()
@@ -235,6 +253,7 @@ func present(state: GameState) -> void:
 		_breakdown.present(state)
 	else:
 		_present_info()
+	presented.emit(state, _page)
 
 
 func _present_reply(large: bool) -> void:

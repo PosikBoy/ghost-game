@@ -637,6 +637,12 @@ msgstr "Для угощения нужно сохранение"
 msgid "shop.sources"
 msgstr "Откуда берётся страх"
 
+msgid "shop.view_floor"
+msgstr "К этажу II"
+
+msgid "shop.door_price"
+msgstr "Дверь %d"
+
 msgid "shop.now"
 msgstr "Сейчас"
 

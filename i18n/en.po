@@ -635,6 +635,12 @@ msgstr "Saving is needed to leave a biscuit"
 msgid "shop.sources"
 msgstr "Sources of fear"
 
+msgid "shop.view_floor"
+msgstr "View floor II"
+
+msgid "shop.door_price"
+msgstr "Door %d"
+
 msgid "shop.now"
 msgstr "Now"
 
