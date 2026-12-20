@@ -1233,3 +1233,114 @@ msgstr "Семён нашёл инструкцию. Прямо у себя на 
 
 msgid "switch.resume"
 msgstr "К смене"
+
+msgid "circuit.lang"
+msgstr "EN"
+
+msgid "circuit.reload"
+msgstr "Загрузить"
+
+msgid "circuit.lamp"
+msgstr "Лампа"
+
+msgid "circuit.radio"
+msgstr "Радио"
+
+msgid "circuit.kitchen"
+msgstr "Кухня"
+
+msgid "circuit.workshop"
+msgstr "Мастерская"
+
+msgid "circuit.echo"
+msgstr "Эхо Нины +%s"
+
+msgid "circuit.weak"
+msgstr "Слабее %s"
+
+msgid "circuit.nina"
+msgstr "кухня"
+
+msgid "circuit.semyon"
+msgstr "радио"
+
+msgid "circuit.open"
+msgstr "Нужна бобина в мастерской"
+
+msgid "circuit.contact"
+msgstr "По одной бобине на этаж. Сейчас провод подключить нельзя."
+
+msgid "circuit.auto"
+msgstr "Самоход"
+
+msgid "circuit.hand"
+msgstr "С руки"
+
+msgid "circuit.off"
+msgstr "Снять провод"
+
+msgid "circuit.none"
+msgstr "Без провода"
+
+msgid "circuit.tap"
+msgstr "+%s за импульс"
+
+msgid "circuit.delay"
+msgstr "Бонус раз в 0,5 с"
+
+msgid "circuit.wait"
+msgstr "%s с"
+
+msgid "circuit.roll"
+msgstr "Оборот %s с"
+
+msgid "circuit.confirm"
+msgstr "Подтвердить"
+
+msgid "circuit.cancel"
+msgstr "Отменить"
+
+msgid "circuit.buy"
+msgstr "Бобина · %d"
+
+msgid "circuit.limit"
+msgstr "Предел пробы"
+
+msgid "circuit.compare"
+msgstr "Сравнить"
+
+msgid "circuit.title"
+msgstr "За 10 секунд · 7 и 6"
+
+msgid "circuit.example"
+msgstr "Эхо у Нины · Старт с нуля"
+
+msgid "circuit.count"
+msgstr "Тапов"
+
+msgid "circuit.tip"
+msgstr "Эхо и письмо не зависят от провода. Смена — каждые 3 с."
+
+msgid "circuit.reset"
+msgstr "Новая проба с нуля"
+
+msgid "circuit.single"
+msgstr "Без пары"
+
+msgid "circuit.pair"
+msgstr "Пара"
+
+msgid "circuit.peak"
+msgstr "Макс."
+
+msgid "circuit.boost"
+msgstr "+90 секунд"
+
+msgid "circuit.leave"
+msgstr "Уйти на 10 ч"
+
+msgid "circuit.credit"
+msgstr "За 8 ч +%s"
+
+msgid "circuit.back"
+msgstr "К магнитофону"

@@ -1231,3 +1231,114 @@ msgstr "Semyon found the instructions. Right on his forehead!"
 
 msgid "switch.resume"
 msgstr "Back to shift"
+
+msgid "circuit.lang"
+msgstr "RU"
+
+msgid "circuit.reload"
+msgstr "Reload"
+
+msgid "circuit.lamp"
+msgstr "Lamp"
+
+msgid "circuit.radio"
+msgstr "Radio"
+
+msgid "circuit.kitchen"
+msgstr "Kitchen"
+
+msgid "circuit.workshop"
+msgstr "Workshop"
+
+msgid "circuit.echo"
+msgstr "Nina’s echo +%s"
+
+msgid "circuit.weak"
+msgstr "%s lower"
+
+msgid "circuit.nina"
+msgstr "Kitchen"
+
+msgid "circuit.semyon"
+msgstr "Radio"
+
+msgid "circuit.open"
+msgstr "Add a workshop reel"
+
+msgid "circuit.contact"
+msgstr "One reel on each floor. The wire can’t connect yet."
+
+msgid "circuit.auto"
+msgstr "Auto"
+
+msgid "circuit.hand"
+msgstr "Hands-on"
+
+msgid "circuit.off"
+msgstr "Disconnect"
+
+msgid "circuit.none"
+msgstr "No wire"
+
+msgid "circuit.tap"
+msgstr "+%s per pulse"
+
+msgid "circuit.delay"
+msgstr "Bonus every 0.5 s"
+
+msgid "circuit.wait"
+msgstr "%s s"
+
+msgid "circuit.roll"
+msgstr "Turn %s s"
+
+msgid "circuit.confirm"
+msgstr "Confirm"
+
+msgid "circuit.cancel"
+msgstr "Cancel"
+
+msgid "circuit.buy"
+msgstr "Reel · %d"
+
+msgid "circuit.limit"
+msgstr "Trial limit"
+
+msgid "circuit.compare"
+msgstr "Compare"
+
+msgid "circuit.title"
+msgstr "In 10 seconds · 7 and 6"
+
+msgid "circuit.example"
+msgstr "Nina’s echo · Start at zero"
+
+msgid "circuit.count"
+msgstr "Taps"
+
+msgid "circuit.tip"
+msgstr "The wire leaves echo and mail alone. It switches every 3 s."
+
+msgid "circuit.reset"
+msgstr "New trial from zero"
+
+msgid "circuit.single"
+msgstr "One reel"
+
+msgid "circuit.pair"
+msgstr "Pair"
+
+msgid "circuit.peak"
+msgstr "Max"
+
+msgid "circuit.boost"
+msgstr "+90 seconds"
+
+msgid "circuit.leave"
+msgstr "Away for 10 h"
+
+msgid "circuit.credit"
+msgstr "8 h paid +%s"
+
+msgid "circuit.back"
+msgstr "Tape deck"
