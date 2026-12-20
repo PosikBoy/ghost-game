@@ -13,6 +13,67 @@ func test_listening_blocks_second_finger_purchase(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _listen_first)
 
 
+func test_dragged_reel_blocks_purchase_until_release(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _drag_before_purchase)
+
+
+func test_dragged_close_blocks_radio_until_release(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _drag_before_radio)
+
+
+func _drag_before_purchase() -> bool:
+	for locale in ["ru", "en"]:
+		for id in ["ReelWorkshop", "HearWorkshop"]:
+			await _open_deck(locale)
+			if id == "HearWorkshop":
+				_game.state.reels.install("workshop")
+				_game.refresh()
+				await _viewport.get_tree().process_frame
+			if not await _drag_and_tap(id, "ReelKitchen") or not await _buy_separately("kitchen"):
+				return false
+			await _tap("CloseReels")
+	return true
+
+
+func _drag_before_radio() -> bool:
+	for locale in ["ru", "en"]:
+		await _open_deck(locale)
+		var state := _game.state
+		state.radio = false
+		state.fear = state.balance.radio_cost
+		_game.refresh()
+		await _viewport.get_tree().process_frame
+		if not await _drag_and_tap("CloseReels", "ReelWorkshop"):
+			return false
+		await _tap("ReelWorkshop")
+		if not state.radio or state.fear != 0 or state.reels.level("workshop") != 0:
+			return false
+		await _tap("CloseReels")
+	return true
+
+
+func _drag_and_tap(source_id: String, offer_id: String) -> bool:
+	var source := _button(source_id) as ActionButton
+	var first := source.get_global_rect().get_center()
+	var second := _button(offer_id).get_global_rect().get_center()
+	var before := _game.state.snapshot()
+	_touch(first, true)
+	if not source.is_held():
+		return false
+	var delta := Vector2.UP * 24
+	_drag(first + delta, delta)
+	if source.is_held():
+		return false
+	_touch(second, true, false, 1)
+	_touch(second, false, false, 1)
+	_touch(first + delta, false)
+	await _viewport.get_tree().process_frame
+	if _game.state.snapshot() != before:
+		printerr(source_id, " → ", offer_id, " balance ", before.fear, " → ", _game.state.fear)
+		return false
+	return _button(offer_id).is_visible_in_tree()
+
+
 func test_navigation_and_radio_from_either_entry(tree: SceneTree) -> bool:
 	for language in ["ru", "en"]:
 		if not await _at_all_sizes(tree, _entry_points.bind(language)):

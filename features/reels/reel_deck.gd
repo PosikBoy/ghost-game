@@ -43,6 +43,7 @@ func _ready() -> void:
 	var done := Palette.action(self, "CloseReels", "game.close", closed.emit)
 	ShopTheme.button(done, ShopTheme.STEEL)
 	ActionButton.limit_panel_to_one_press(self)
+	add_child(PanelTouchGuard.new())
 
 
 static func affordable(state: GameState) -> bool:
