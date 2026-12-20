@@ -41,6 +41,7 @@ func _trial(path: String) -> bool:
 	await _tap("Large")
 	await _tap("Reduced")
 	await _tap("Russian")
+	await _tap("ExtrasTab")
 	await _tap("RewireMode")
 	await _tap("Back")
 	await _tap("Journal")
@@ -102,6 +103,7 @@ func _back_to_first(expected: Dictionary) -> bool:
 	if board.current != Switchboard.REWIRE or not board.won:
 		return false
 	await _tap("Settings")
+	await _tap("ExtrasTab")
 	await _tap("RewireMode")
 	await _tap("Back")
 	if board.current != 0 or not board.won or _button("SwitchAccept").is_visible_in_tree():
@@ -132,6 +134,7 @@ func _preserve_underlying() -> bool:
 	_game.refresh()
 	await _viewport.get_tree().process_frame
 	await _tap("Settings")
+	await _tap("ExtrasTab")
 	await _tap("RewireMode")
 	await _tap("Back")
 	await _tap("Journal")
@@ -142,6 +145,7 @@ func _preserve_underlying() -> bool:
 	await _tap("SwitchClose")
 	await _tap("Rewire")
 	await _tap("Settings")
+	await _tap("ExtrasTab")
 	await _tap("RewireMode")
 	await _tap("Back")
 	var after := board.snapshot()
@@ -149,6 +153,7 @@ func _preserve_underlying() -> bool:
 	if after != replay or board.row(0) != PackedStringArray(["mic"]):
 		return false
 	await _tap("Settings")
+	await _tap("ExtrasTab")
 	await _tap("RewireMode")
 	await _tap("Back")
 	await _tap("SwitchCreate")

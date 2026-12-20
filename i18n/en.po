@@ -82,6 +82,24 @@ msgstr "Test mode"
 msgid "game.system"
 msgstr "System"
 
+msgid "settings.display"
+msgstr "Display"
+
+msgid "settings.extras"
+msgstr "Extras"
+
+msgid "settings.sample"
+msgstr "The cat’s on night duty. Sleeping for two."
+
+msgid "settings.hand_help"
+msgstr "Find the workbench in the workshop after the second clue."
+
+msgid "settings.flour_help"
+msgstr "Buy the lamp and dust the kitchen with flour. The cat denies it."
+
+msgid "settings.rewire_help"
+msgstr "Finish “Dinner”. Semyon will ask for light in the journal."
+
 msgid "game.language"
 msgstr "Language"
 

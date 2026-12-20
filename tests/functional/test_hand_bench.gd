@@ -65,7 +65,7 @@ func _ordinary() -> bool:
 
 func _through_workshop() -> bool:
 	var state := _game.state
-	for id in ["Settings", "HandMode", "Back"]:
+	for id in ["Settings", "ExtrasTab", "HandMode", "Back"]:
 		await _tap(id)
 	_hold("Flash", 6000)
 	for id in ["BuyLamp", "Reply", "Light", "Knock", "Send"]:
@@ -185,7 +185,9 @@ func _test_slot(path: String) -> bool:
 	state = _game.state
 	if _button("Workbench").is_visible_in_tree() or not state.radio_solved:
 		return false
-	for id in ["Settings", "English", "HandMode", "Large", "Reduced", "Back", "Workbench"]:
+	for id in [
+		"Settings", "English", "Large", "Reduced", "ExtrasTab", "HandMode", "Back", "Workbench"
+	]:
 		await _tap(id)
 	if not _bench_fits() or not state.hand.installed.is_empty() or state.income() != 9:
 		return false
@@ -266,7 +268,7 @@ func _tongs_slot() -> bool:
 	state.workshop_unlocked = true
 	state.radio_solved = true
 	_game.enter("workshop")
-	for id in ["Settings", "Russian", "HandMode", "Back", "Workbench", "Tongs"]:
+	for id in ["Settings", "Russian", "ExtrasTab", "HandMode", "Back", "Workbench", "Tongs"]:
 		await _tap(id)
 	_hold("Assemble", 5500)
 	_game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)

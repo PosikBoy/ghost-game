@@ -150,6 +150,7 @@ func _restart(path: String) -> bool:
 	if _button("Sieve").is_visible_in_tree():
 		return false
 	await _tap("Settings")
+	await _tap("ExtrasTab")
 	await _tap("FlourMode")
 	await _tap("Back")
 	await _tap("Sieve")

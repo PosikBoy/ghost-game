@@ -42,6 +42,10 @@ func _exercise() -> bool:
 				or _game.options.reduced != reduced
 			):
 				return false
+		await _tap("ExtrasTab")
+		if not _geometry():
+			return false
+		await _tap("DisplayTab")
 	return _game.options.language == "en" and not _game.options.reduced and not _game.options.large
 
 
@@ -60,17 +64,26 @@ func _reflects_preferences(id: String) -> bool:
 		return false
 	if not _button(id).accessibility_name.contains(_game.tr("game.selected")):
 		return false
-	for target in ["Large", "Reduced", "RewireMode"]:
+	if not _button("System").is_visible_in_tree() or _button("RewireMode").is_visible_in_tree():
+		return false
+	for target in ["Large", "Reduced"]:
 		var enabled := settings.large if target == "Large" else settings.reduced
-		if target == "RewireMode":
-			enabled = settings.rewire
 		if not _button(target).accessibility_name.contains(
 			_game.tr("game.on" if enabled else "game.off")
 		):
 			return false
 		if _button(target).get_theme_font_size("font_size") != (19 if settings.large else 16):
 			return false
-	return true
+	var sample := _game.find_child("TextSample", true, false) as Label
+	var message := _game.tr("settings.sample")
+	return (
+		sample.is_visible_in_tree()
+		and sample.tr(sample.text) == message
+		and message != "settings.sample"
+		and not message.is_empty()
+		and sample.get_theme_font_size("font_size") == (19 if settings.large else 16)
+		and sample.get_visible_line_count() >= sample.get_line_count()
+	)
 
 
 func _geometry() -> bool:
@@ -133,11 +146,11 @@ func _relaunch(path: String, id: String) -> bool:
 		return false
 	await _tap("Settings")
 	await _tap(id)
-	await _tap("Large")
-	await _tap("Reduced")
-	await _tap("Back")
+	for action in ["Large", "Reduced", "ExtrasTab", "HandMode", "FlourMode", "RewireMode", "Back"]:
+		await _tap(action)
 	if (
 		not _game.line.is_visible_in_tree()
+		or _button("Sieve").is_visible_in_tree()
 		or _label("Line") == original
 		or _label("Line") != _game.tr("game.first_line")
 	):
@@ -147,8 +160,7 @@ func _relaunch(path: String, id: String) -> bool:
 		return false
 	_game.free()
 	await _start(path)
-	await _tap("Settings")
-	if not _reflects_preferences(id) or not _game.options.large or not _game.options.reduced:
+	if not await _restored_preferences(id):
 		return false
 	await _tap("Back")
 	var point := _lamp()
@@ -162,3 +174,21 @@ func _relaunch(path: String, id: String) -> bool:
 	await _tap("Settings")
 	_game.advance(5000)
 	return _game.state.fear == 5.0 and _button(id).is_visible_in_tree()
+
+
+func _restored_preferences(id: String) -> bool:
+	await _tap("Settings")
+	var settings := _game.options
+	if not _reflects_preferences(id) or not settings.large or not settings.reduced:
+		return false
+	await _tap("ExtrasTab")
+	if not settings.hand or not settings.flour or not settings.rewire or not _geometry():
+		return false
+	for target in ["HandMode", "FlourMode", "RewireMode"]:
+		var item := _button(target)
+		if (
+			not item.is_visible_in_tree()
+			or not item.accessibility_name.contains(_game.tr("game.on"))
+		):
+			return false
+	return true

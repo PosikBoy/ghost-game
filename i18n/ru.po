@@ -82,6 +82,24 @@ msgstr "Тестовый режим"
 msgid "game.system"
 msgstr "Как на устройстве"
 
+msgid "settings.display"
+msgstr "Экран"
+
+msgid "settings.extras"
+msgstr "Занятия"
+
+msgid "settings.sample"
+msgstr "Кот на ночной смене. Спит за двоих."
+
+msgid "settings.hand_help"
+msgstr "После второй улики в мастерской появится верстак."
+
+msgid "settings.flour_help"
+msgstr "Купи лампу и рассыпь муку на кухне. Кот всё отрицает."
+
+msgid "settings.rewire_help"
+msgstr "Пройди «К ужину». В журнале Семён попросит свет."
+
 msgid "game.language"
 msgstr "Язык"
 

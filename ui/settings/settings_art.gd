@@ -1,5 +1,6 @@
 extends RefCounted
 
+const People := preload("res://features/tea/tea_art.gd")
 const PIXELS := {
 	"#": ShopTheme.INK,
 	"o": Palette.LIGHT,
@@ -7,6 +8,42 @@ const PIXELS := {
 	"r": Palette.CORAL,
 	"*": Palette.GOLD,
 }
+const PAW := [
+	"                ",
+	"     oo   oo    ",
+	"    oooo oooo   ",
+	"    oooo oooo   ",
+	" oo voov voovoo ",
+	"oooo vv   vv ooo",
+	"oooo         ooo",
+	"voov  ooooo  oov",
+	" vv  ooooooo vv ",
+	"    ooopppooo   ",
+	"   ooopppppooo  ",
+	"  oooopppppoooo ",
+	"  ooooooooooooo ",
+	"  voooov voooov ",
+	"   vvvv   vvvv  ",
+	"                ",
+]
+const WHISK := [
+	"         ooooo   ",
+	"       oo  oo oo ",
+	"      o   o  o o ",
+	"     o   o   o o ",
+	"     o  o   o  o ",
+	"     o o   o  o  ",
+	"     oo  oo oo   ",
+	"     mooovoo     ",
+	"    mmomvv       ",
+	"   rrgmm         ",
+	"  rgrrv          ",
+	" rgrrv           ",
+	"rgrrv            ",
+	"rrrv             ",
+	" vr              ",
+	"                 ",
+]
 const GHOST := [
 	"      ##          ##      ",
 	"      #o#        #o#   *  ",
@@ -39,9 +76,25 @@ static func mascot(canvas: Control) -> void:
 				canvas.draw_rect(Rect2(2 * x, 2 * y, 2, 2), PIXELS[pixel])
 
 
-static func rule(canvas: Control) -> void:
-	canvas.draw_rect(Rect2(0, 0, canvas.size.x, 1), Color("#25496f"))
-	canvas.draw_rect(Rect2(0, 1, canvas.size.x, 1), Color("#6589b5"))
+static func tab(canvas: Button) -> void:
+	var bar := Rect2(14, canvas.size.y - 8, canvas.size.x - 28, 4)
+	canvas.draw_style_box(Palette.box(Palette.PAPER, 2), bar)
+
+
+static func sample(canvas: Control) -> void:
+	People.sprite(canvas, People.NINA, 10, floori(canvas.size.y / 2) - 22, 3)
+
+
+static func prop(canvas: Button, id: String) -> void:
+	var area := Rect2(8, 52, 42, 44)
+	canvas.draw_style_box(Palette.box(ShopTheme.INK, 7), area)
+	match id:
+		"Rewire":
+			People.sprite(canvas, People.SEMYON, 14, 58, 2)
+		"Hand":
+			People.sprite(canvas, WHISK, 12, 57, 2)
+		"Flour":
+			People.sprite(canvas, PAW, 13, 58, 2)
 
 
 static func mark(canvas: Button, selected: bool) -> void:
@@ -57,8 +110,8 @@ static func mark(canvas: Button, selected: bool) -> void:
 		canvas.draw_rect(Rect2(pos + Vector2(2, 2), Vector2(16, 16)), Color("#648bb5"))
 
 
-static func slider(canvas: Button, enabled: bool) -> void:
-	var pos := Vector2(canvas.size.x - 60, floorf(canvas.size.y / 2) - 14)
+static func slider(canvas: Button, enabled: bool, card: bool) -> void:
+	var pos := Vector2(canvas.size.x - 60, 10 if card else floorf(canvas.size.y / 2) - 14)
 	var fill := ShopTheme.GREEN if enabled else Color("#adcae6")
 	canvas.draw_style_box(Palette.box(ShopTheme.INK, 6), Rect2(pos, Vector2(52, 28)))
 	canvas.draw_style_box(Palette.box(fill, 4), Rect2(pos + Vector2(2, 2), Vector2(48, 24)))
