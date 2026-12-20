@@ -26,10 +26,15 @@ func _marks() -> bool:
 	if state.nina.draft != PackedStringArray(["light"]) or state.fear != 9:
 		return false
 	await _tap("Leave")
-	var mark := _game.kitchen.global_position + _game.kitchen.mark_center()
-	_touch(mark, true)
-	_touch(mark, false)
-	await _game.get_tree().process_frame
+	for row in [34.5, 54.5]:
+		var mark := _game.kitchen.global_position + _game.kitchen.mark_center(row)
+		_touch(mark, true)
+		_touch(mark, false)
+		await _game.get_tree().process_frame
+		if not _button("Send").is_visible_in_tree() or state.nina.draft.size() != 1:
+			return false
+		if row == 34.5:
+			await _tap("Leave")
 	await _language("English")
 	var pipe := _game.kitchen.global_position + _game.kitchen.radiator_center()
 	_touch(pipe, true)

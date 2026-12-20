@@ -7,6 +7,7 @@ var replay_input := false
 var profile := "user://progress" if DisplayServer.get_name() != "headless" else ""
 var options: Preferences
 var session := Profile.new()
+var _focused := true
 var _clock := session.clock
 var _intro := FirstShift.new()
 var _greeting_ms := 0
@@ -81,7 +82,7 @@ func _ready() -> void:
 	$Game/Scene.item_rect_changed.connect(_render, CONNECT_DEFERRED)
 	_bind_hold(_lamp)
 	_rail.self_modulate.a = 0.0
-	_rail.size = Vector2(56, 60)
+	_rail.size = Vector2(56, 48)
 	kitchen.add_child(_rail)
 	_bind_hold(_rail)
 	_marks.name = "PipeMarks"
@@ -174,9 +175,10 @@ func _position_items() -> void:
 	_receiver.position = workshop.lamp_center() - _receiver.size / 2
 	_pipe.position = workshop.radiator_center() - _pipe.size / 2
 	_rail.position = kitchen.radiator_center() - _rail.size / 2
+	_marks.size.y = kitchen.mark_height()
 	_marks.position = kitchen.mark_center() - _marks.size / 2
 	_marks.position.x = minf(_marks.position.x, kitchen.size.x - 48)
-	_marks.position.y = minf(_marks.position.y, _rail.position.y - 56)
+	_rail.position.y = maxf(_rail.position.y, _marks.position.y + _marks.size.y + 8)
 	_lamp.size = kitchen.lamp_size()
 	_lamp.position = kitchen.lamp_center() - _lamp.size / 2
 
@@ -323,7 +325,10 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if not replay_input:
+				_focused = false
 				_cancel()
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			_focused = true
 		NOTIFICATION_APPLICATION_PAUSED:
 			_cancel()
 			_clock.pause(_now())
@@ -360,7 +365,7 @@ func advance(ms: int, active := true) -> void:
 	var prior := _intro.dialogue(state.stage)
 	var nudge := _intro.nudge
 	var greeting := _greeting_ms >= 900
-	if active and game.visible and not house.visible and state.room == "kitchen":
+	if active and _focused and game.visible and not house.visible and state.room == "kitchen":
 		_greeting_ms += ms
 		_intro.advance(ms, state, _owner != null)
 	state.advance(ms)

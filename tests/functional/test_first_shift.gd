@@ -11,6 +11,9 @@ func _wait() -> bool:
 	await _game.get_tree().process_frame
 	var center := _lamp()
 	_game.advance(4999)
+	_game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_game.advance(7000)
+	_game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	await _tap("Settings")
 	_game.advance(7000)
 	await _tap("Back")

@@ -118,8 +118,12 @@ func lamp_size() -> Vector2:
 	return (Vector2(54, 52) * _zoom()).max(Vector2(48, 48))
 
 
-func mark_center() -> Vector2:
-	return _origin() + Vector2(150, 43) * _zoom()
+func mark_center(row := 44.5) -> Vector2:
+	return _origin() + Vector2(151, row) * _zoom()
+
+
+func mark_height() -> float:
+	return maxf(48, 30 * _zoom())
 
 
 func radiator_center() -> Vector2:
