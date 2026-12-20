@@ -26,7 +26,7 @@ var _speech_until := -1
 @onready var _buy: ActionButton = %Controls/Buy
 @onready var _lamp: ActionButton = %Lamp
 @onready var _header: RoomHeader = %Header
-@onready var _line: Label = %Dialogue/Text/Line
+@onready var _bubble: DialogueBubble = %Dialogue
 
 
 func _ready() -> void:
@@ -54,9 +54,6 @@ func _ready() -> void:
 
 
 func _setup_controls() -> void:
-	%Dialogue.add_theme_stylebox_override("panel", Palette.box(Palette.PAPER, 15, 15))
-	Palette.button(_flash, Palette.LILAC, Palette.NIGHT)
-	Palette.button(_buy, Palette.GOLD, Palette.NIGHT)
 	for key in ["normal", "hover", "pressed", "focus", "disabled"]:
 		_lamp.add_theme_stylebox_override(key, StyleBoxEmpty.new())
 		%Settings.add_theme_stylebox_override(key, StyleBoxEmpty.new())
@@ -86,7 +83,9 @@ func _layout() -> void:
 
 
 func _position_lamp() -> void:
-	_lamp.position = %Kitchen.lamp_center() - _lamp.size / 2
+	var area: Rect2 = %Kitchen.lamp_area()
+	_lamp.size = area.size
+	_lamp.position = area.position
 
 
 func _process(delta: float) -> void:
@@ -102,6 +101,8 @@ func advance(ms: int) -> void:
 	var lit := _lit()
 	var letter := state.letter
 	var talking := state.elapsed_ms < _speech_until
+	if not %Overlay.visible:
+		_bubble.advance(ms)
 	state.advance(ms)
 	if _original != null:
 		_original.advance(ms)
@@ -150,6 +151,7 @@ func cancel_input() -> void:
 	_lamp.cancel()
 	_flash.cancel()
 	_buy.cancel()
+	%Dialogue/Text/Toggle.cancel()
 	state.release()
 
 
@@ -179,6 +181,7 @@ func render_state() -> void:
 	if not kitchen and _workshop == null:
 		_workshop = WORKSHOP.instantiate()
 		%Stage.add_child(_workshop)
+		%Stage.move_child(_workshop, 0)
 	if _workshop:
 		_workshop.visible = not kitchen
 	%Kitchen.visible = kitchen
@@ -191,9 +194,7 @@ func render_state() -> void:
 	_header.room = state.room
 	_header.large = prefs.large
 	_header.queue_redraw()
-	%Dialogue/Text/Name.text = tr("game.nina" if kitchen else "game.semyon")
-	_line.text = tr(_dialogue())
-	_line.add_theme_font_size_override("font_size", 20 if prefs.large else 17)
+	_bubble.present(_dialogue(), "game.nina" if kitchen else "game.semyon", prefs.large)
 	%Hint.add_theme_font_size_override("font_size", 17 if prefs.large else 14)
 	var hint := "game.auto_hint" if automated else "game.hold_hint"
 	if _original:
@@ -202,14 +203,7 @@ func render_state() -> void:
 		hint = _status
 	%Hint.text = tr(hint)
 	%Controls.visible = kitchen
-	_flash.add_theme_font_size_override("font_size", 18 if prefs.large else 16)
-	_buy.add_theme_font_size_override("font_size", 17 if prefs.large else 15)
-	_buy.disabled = automated or state.fear < state.lamp_cost()
-	_buy.text = (
-		tr("game.purchased")
-		if automated
-		else "%s\n%d · %s" % [tr("game.buy_lamp"), state.lamp_cost(), tr("game.fear")]
-	)
+	%Controls.present(state, prefs.large)
 	if _debug and _debug.is_visible_in_tree():
 		_debug.refresh(state, _original != null)
 

@@ -26,7 +26,7 @@ msgid "game.idle_line"
 msgstr "Чай остывает. А я всё жду, когда ты подашь знак."
 
 msgid "game.auto_line"
-msgstr "Слышишь? Сверху стучат. Сначала дай свет, потом стукни."
+msgstr "Лампа сама мигает! А ты теперь кто, начальство?"
 
 msgid "game.solved_line"
 msgstr "Связь есть! А дом-то у нас пятиэтажный…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "Снял ручку громкости. А оно всё шепчет."
 
 msgid "game.hold_hint"
-msgstr "Коснись лампы или удерживай кнопку"
+msgstr "Зажми лампу для серии"
 
 msgid "game.auto_hint"
 msgstr "Лампа мигает сама"
@@ -57,9 +57,6 @@ msgstr "+%s/с"
 
 msgid "game.buy_lamp"
 msgstr "Мигать самой"
-
-msgid "game.purchased"
-msgstr "Работает"
 
 msgid "game.options"
 msgstr "Настройки"
@@ -165,3 +162,12 @@ msgstr "Сбросить тестовый профиль"
 
 msgid "debug.exit"
 msgstr "Вернуться в обычный профиль"
+
+msgid "game.buy_now"
+msgstr "Купить"
+
+msgid "game.fold"
+msgstr "Свернуть реплику"
+
+msgid "game.read"
+msgstr "Прочитать реплику"

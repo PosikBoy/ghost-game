@@ -67,20 +67,22 @@ mouse_default_cursor_shape = 2
 accessibility_name = "game.flash"
 script = ExtResource("4")
 
+[node name="Dialogue" parent="Safe/Body/Stage" instance=ExtResource("2")]
+unique_name_in_owner = true
+
 [node name="Tray" type="MarginContainer" parent="Safe/Body"]
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 22
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 16
 
 [node name="Stack" type="VBoxContainer" parent="Safe/Body/Tray"]
-theme_override_constants/separation = 14
-
-[node name="Dialogue" parent="Safe/Body/Tray/Stack" instance=ExtResource("2")]
-unique_name_in_owner = true
+theme_override_constants/separation = 6
 
 [node name="Hint" type="Label" parent="Safe/Body/Tray/Stack"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+vertical_alignment = 1
 horizontal_alignment = 1
 autowrap_mode = 2
 theme_override_colors/font_color = Color(0.83,0.76,1,1)

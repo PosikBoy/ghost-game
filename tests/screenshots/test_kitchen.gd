@@ -32,6 +32,15 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	game.render_state()
 	if not await _frame(game, viewport, "nina_large_" + locale):
 		passed = false
+	for points in [7, 11, 12]:
+		game.state.stage = 2
+		game.state.fear = points
+		game.render_state()
+		var buy := game.get_node("%Controls/Buy") as ActionButton
+		if buy.disabled != (points < 12):
+			passed = false
+		if not await _frame(game, viewport, "offer%d_%s" % [points, locale]):
+			passed = false
 	game.prefs.large = false
 	game.state = load("res://tests/fixtures/states/lamp_automated.tres").duplicate(true)
 	game.render_state()
@@ -71,8 +80,17 @@ func _frame(game: GameMain, viewport: SubViewport, label: String) -> bool:
 		printerr("Lamp hit area is misaligned: ", label)
 		return false
 	var bounds := Rect2(Vector2.ZERO, Vector2(viewport.size))
-	for path in ["%Lamp", "%Controls/Flash", "%Controls/Buy", "%Settings"]:
-		var rect := (game.get_node(path) as Control).get_global_rect()
+	var areas: Array[Rect2] = []
+	for path in ["%Lamp", "%Controls/Flash", "%Controls/Buy", "%Settings", "%Dialogue/Text/Toggle"]:
+		var button := game.get_node(path) as Control
+		if not button.is_visible_in_tree():
+			continue
+		var rect := button.get_global_rect()
+		for other in areas:
+			if other.grow(8).intersects(rect):
+				printerr("Controls too close: ", path, rect, other)
+				return false
+		areas.append(rect)
 		if not bounds.encloses(rect) or rect.size.x < 48 or rect.size.y < 48:
 			printerr("Incorrect button bounds ", path, rect, " on ", viewport.size)
 			return false

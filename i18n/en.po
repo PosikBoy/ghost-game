@@ -26,7 +26,7 @@ msgid "game.idle_line"
 msgstr "Tea’s getting cold. I’m still waiting for a sign."
 
 msgid "game.auto_line"
-msgstr "Hear that knock upstairs? Give them a light, then knock."
+msgstr "It blinks on its own! Does that make you the boss?"
 
 msgid "game.solved_line"
 msgstr "Connected! But we only have five floors…"
@@ -38,7 +38,7 @@ msgid "game.radio_line"
 msgstr "I removed the volume knob. It still whispers."
 
 msgid "game.hold_hint"
-msgstr "Tap the lamp or hold the button"
+msgstr "Hold the lamp to keep blinking"
 
 msgid "game.auto_hint"
 msgstr "The lamp blinks on its own"
@@ -57,9 +57,6 @@ msgstr "+%s/s"
 
 msgid "game.buy_lamp"
 msgstr "Auto blink"
-
-msgid "game.purchased"
-msgstr "Active"
 
 msgid "game.options"
 msgstr "Settings"
@@ -165,3 +162,12 @@ msgstr "Reset test profile"
 
 msgid "debug.exit"
 msgstr "Return to player profile"
+
+msgid "game.buy_now"
+msgstr "Buy"
+
+msgid "game.fold"
+msgstr "Hide dialogue"
+
+msgid "game.read"
+msgstr "Read dialogue"

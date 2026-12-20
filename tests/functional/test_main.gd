@@ -37,11 +37,41 @@ func _translate_first_line() -> bool:
 		await _viewport.get_tree().process_frame
 		var name := "Вера" if language == "ru" else "Vera"
 		var offer := "Мигать самой" if language == "ru" else "Auto blink"
-		if not _line.tr(_line.text).contains(name) or not _buy.text.begins_with(offer):
+		if (
+			not _line.tr(_line.text).contains(name)
+			or not _buy.accessibility_name.begins_with(offer)
+		):
 			return false
-		if not _buy.text.contains("12") or _game.state.fear != 1.0 or _game.state.stage != 1:
+		if (
+			not _buy.accessibility_name.contains("12")
+			or _game.state.fear != 1.0
+			or _game.state.stage != 1
+		):
 			return false
 	return true
+
+
+func test_reading_does_not_move_lamp_or_advance_dialogue(tree: SceneTree) -> bool:
+	return await _run(tree, _reading)
+
+
+func _reading() -> bool:
+	var target := _lamp.get_global_rect()
+	var toggle := _game.get_node("%Dialogue/Text/Toggle") as ActionButton
+	_tap(_lamp)
+	_game.advance(6500)
+	await _viewport.get_tree().process_frame
+	if _line.is_visible_in_tree() or target != _lamp.get_global_rect():
+		return false
+	_tap(toggle)
+	_game.advance(7000)
+	await _viewport.get_tree().process_frame
+	if not _shows("game.first_line") or _game.state.fear != 1.0:
+		return false
+	_tap(toggle)
+	await _viewport.get_tree().process_frame
+	_tap(_flash)
+	return _shows("game.second_line") and target == _lamp.get_global_rect()
 
 
 func test_debug_session_is_isolated(tree: SceneTree) -> bool:
@@ -116,7 +146,12 @@ func _hold_and_automate() -> bool:
 	_game.advance(501)
 	if _game.state.stage != 2 or not _shows("game.first_line"):
 		return false
-	_game.advance(5499)
+	_game.advance(1998)
+	var still_reading := _shows("game.first_line")
+	_game.advance(1)
+	if not still_reading or not _shows("game.second_line"):
+		return false
+	_game.advance(3500)
 	_touch(center, false)
 	if _game.state.fear != 12.0 or not _shows("game.second_line"):
 		return false

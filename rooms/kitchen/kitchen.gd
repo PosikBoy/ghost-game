@@ -2,7 +2,7 @@ extends Control
 
 # Everything is measured in source pixels from a fixed point above the table.
 const CENTER := Vector2(80, 68)
-const SHADE := Vector2(80, 32)
+const SHADE := Vector2(80, 39)
 const INK := Color("#483464")
 const WINE := Color("#833e59")
 const RED := Color("#cd5059")
@@ -49,19 +49,20 @@ func lamp_center() -> Vector2:
 	return _origin() + SHADE * _zoom()
 
 
+func lamp_area() -> Rect2:
+	var extent := Vector2(48, 48) * _zoom()
+	return Rect2(lamp_center() - extent / 2, extent)
+
+
 func _zoom() -> float:
-	# Dialogue wrapping can change the stage height while the player holds the lamp.
-	return maxf(1, floorf(minf(size.x / 142.0, get_viewport_rect().size.y / 126.0)))
+	return maxf(1, floorf(minf(size.x / 142.0, (size.y - 100.0) / 128.0)))
 
 
 func _origin() -> Vector2:
 	var zoom := _zoom()
-	var center := (size * 0.5 - CENTER * zoom).floor()
-	# Anchor the picture to the viewport, trimming the rug first on short stages.
-	var preferred := floorf(get_viewport_rect().size.y * 0.5 - 180.0 - CENTER.y * zoom)
-	var lowest := floorf(size.y - 127.0 * zoom)
-	center.y = maxf(-16.0 * zoom, minf(lowest, maxf(preferred, center.y - 20)))
-	return center
+	var x := floorf(size.x * 0.5 - CENTER.x * zoom)
+	var y := floorf((size.y - 128 * zoom - 140) * 0.62)
+	return Vector2(x, maxf(-8 * zoom, y))
 
 
 func _process(delta: float) -> void:
@@ -313,9 +314,12 @@ func _lamp(extra: int) -> void:
 	_rounded(74, 17, 12, 11, WINE)
 	_block(75, 19, 10, 3, GOLD)
 	_block(76, 19, 3, 3, LIGHT)
-	_block(94, 39, 1, 14, WOOD)
-	_rounded(92, 50, 5, 6, WINE)
-	_block(93, 51, 3, 3, CORAL)
+	for i in range(7):
+		_block(93 + i % 2, 39 + 2 * i, 2, 2, WINE)
+		_block(94 + i % 2, 39 + 2 * i, 1, 1, GOLD)
+	_rounded(90, 51, 10, 10, INK)
+	_rounded(91, 52, 8, 7, CORAL)
+	_block(93, 53, 4, 2, LIGHT)
 	_rounded(74, 36, 12, 10, WINE)
 	_rounded(75, 37, 10, 8, LIGHT if bright else BUTTER)
 	# Symmetric enamel dome with rolled brass rim.
