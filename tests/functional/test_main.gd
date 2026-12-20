@@ -9,6 +9,14 @@ func test_purchase_boundary_language_and_swipe(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _purchase_boundary)
 
 
+func test_held_lamp_purchase_ignores_second_flash(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _purchase_first)
+
+
+func test_held_flash_rejects_second_lamp_purchase(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _flash_first)
+
+
 func test_interrupted_holds(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _interrupted_holds)
 
@@ -140,6 +148,50 @@ func _buy_after_canceled_actions() -> bool:
 		return false
 	await _tap("BuyLamp")
 	return _game.state.fear == 0.0 and _game.state.stage == 3 and _shows("game.auto_line")
+
+
+func _earn_seventeen() -> bool:
+	var point := _lamp()
+	_touch(point, true)
+	_game.advance(8500)
+	_touch(point, false)
+	await _viewport.get_tree().process_frame
+	return _game.state.fear == 17 and not _button("BuyLamp").disabled
+
+
+func _purchase_first() -> bool:
+	if not await _earn_seventeen():
+		return false
+	var buy := _button("BuyLamp")
+	var point := buy.get_global_rect().get_center()
+	var flash := _button("Flash").get_global_rect().get_center()
+	_touch(point, true)
+	var preview := buy.tr("game.buy_preview") % [5, 1]
+	if not buy.text.contains(preview):
+		return false
+	_touch(flash, true, false, 1)
+	_touch(flash, false, false, 1)
+	if _game.state.fear != 17 or not buy.text.contains(preview):
+		printerr("Second finger changed purchase preview: ", _game.state.fear, " / ", buy.text)
+		return false
+	_touch(point, false)
+	return _game.state.fear == 5 and _game.state.income() == 1
+
+
+func _flash_first() -> bool:
+	if not await _earn_seventeen():
+		return false
+	var flash := _button("Flash").get_global_rect().get_center()
+	var buy := _button("BuyLamp").get_global_rect().get_center()
+	_touch(flash, true)
+	_touch(buy, true, false, 1)
+	_touch(flash, false)
+	_touch(buy, false, false, 1)
+	if _game.state.fear != 18 or _game.state.income() != 0:
+		printerr("Second finger bought lamp: ", _game.state.fear, " / ", _game.state.income())
+		return false
+	await _tap("BuyLamp")
+	return _game.state.fear == 6 and _game.state.income() == 1
 
 
 func _initial_offer() -> bool:

@@ -5,6 +5,7 @@ signal started
 signal ended
 signal confirmed
 
+const KEYBOARD := -3
 const NONE := -2
 const MOUSE := -1
 var _pointer := NONE
@@ -21,11 +22,16 @@ func cancel() -> void:
 		ended.emit()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_FOCUS_EXIT and _pointer == KEYBOARD:
+		cancel()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if disabled or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventKey and event.is_action("ui_accept") and not event.echo:
-		_handle(MOUSE, size / 2, event.pressed, false)
+		_handle(KEYBOARD, size / 2, event.pressed, false)
 	elif event is InputEventScreenTouch:
 		_handle(event.index, event.position, event.pressed, event.canceled)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
