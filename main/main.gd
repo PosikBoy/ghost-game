@@ -18,6 +18,8 @@ var _clock := session.clock
 var _intro := FirstShift.new()
 var _greeting_ms := 0
 var _collapsed := false
+var _reading_ms := 0
+var _spoken_key := ""
 var _settings_panel := SettingsPanel.new()
 var _debug: DebugPanel
 var _read: ActionButton
@@ -123,6 +125,7 @@ func _ready() -> void:
 	_shift.selected.connect(_buy_upgrade)
 	panel.add_child(_upgrades)
 	_upgrades.selected.connect(_buy_upgrade)
+	_upgrades.preview_changed.connect(refresh)
 	_shift.closed.connect(shift.bind(false))
 	var actions := HBoxContainer.new()
 	panel.add_child(actions)
@@ -197,6 +200,7 @@ func enter(id: String) -> void:
 	_sequence.clear()
 	_earnings.clear()
 	_light_until = 0
+	house.clear_reply()
 	house.visible = false
 	refresh()
 
@@ -224,6 +228,7 @@ func _bind_hold(button: ActionButton) -> void:
 func _release(button: ActionButton) -> void:
 	if _owner == button:
 		state.release()
+		_upgrades.blocked = false
 		_owner = null
 
 
@@ -232,14 +237,14 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner != null:
+	if _owner != null or _upgrades.busy():
 		return
+	_upgrades.blocked = true
 	_owner = button
 	if state.press():
 		if radiator:
 			_play(PackedStringArray(["knock"]))
 		_intro.on_flash(state)
-		_collapsed = false
 	refresh()
 
 
@@ -386,6 +391,8 @@ func _present_warning() -> void:
 func _cancel() -> void:
 	_earnings.clear()
 	state.release()
+	_upgrades.blocked = false
+	_upgrades.dismiss()
 	_owner = null
 	for button: Node in find_children("*", "", true, false):
 		if button is ActionButton:
@@ -430,6 +437,7 @@ func _exit_tree() -> void:
 
 
 func set_language(language: String) -> void:
+	_buy.cancel()
 	options.language = language
 	_change_options()
 
@@ -453,8 +461,17 @@ func advance(ms: int, active := true) -> void:
 	var prior := _intro.dialogue(state.stage)
 	var nudge := _intro.nudge
 	var greeting := _greeting_ms >= 900
-	if active and _focused and game.visible and not house.visible and state.room == "kitchen":
+	var was_collapsed := _collapsed
+	var playing := active and _focused and game.visible
+	if playing and house.visible:
+		house.advance(ms)
+	elif playing and state.room == "kitchen":
+		if state.stage != GameState.AUTOMATED and _reading_ms > 0:
+			_reading_ms = maxi(0, _reading_ms - ms)
+			if _reading_ms == 0:
+				_collapsed = true
 		_greeting_ms += ms
+		_upgrades.advance(ms)
 		_intro.advance(ms, state, _owner != null)
 	state.advance(ms)
 	session.advance(state, ms, _now())
@@ -467,6 +484,7 @@ func advance(ms: int, active := true) -> void:
 		prior != _intro.dialogue(state.stage)
 		or nudge != _intro.nudge
 		or greeting != (_greeting_ms >= 900)
+		or was_collapsed != _collapsed
 		or floori(previous) != floori(state.fear)
 		or (_shift.visible and state.elapsed_ms % 1000 < ms)
 	):
@@ -627,11 +645,18 @@ func _present_first(automatic: bool) -> void:
 	hint.hide()
 	_flash.text = tr("game.flash") + "   +1"
 	_flash.add_theme_font_size_override("font_size", 22)
-	_read.text = "…" if _collapsed or (state.stage == 0 and _greeting_ms < 900) else "×"
+	var key := _intro.nudge if not _intro.nudge.is_empty() else _intro.dialogue(state.stage)
+	if key != _spoken_key:
+		_spoken_key = key
+		_collapsed = false
+		_reading_ms = 6500
+	var folded := _collapsed or (state.stage == 0 and _greeting_ms < 900)
+	_read.text = "…" if folded else "×"
+	_read.accessibility_name = tr("game.read" if folded else "game.fold")
 	_buy.present(state)
 	if speech.get_parent() == game:
 		speech.reparent($Game/Scene, false)
-	speech.visible = (state.stage != 0 or _greeting_ms >= 900) and not _collapsed
+	speech.visible = not folded
 	line.custom_minimum_size.y = 0
 	speech.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
 	speech.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -647,6 +672,7 @@ func _draw_switch() -> void:
 
 
 func _toggle_speech() -> void:
+	_reading_ms = 0
 	_collapsed = speech.visible
 	_greeting_ms = maxi(900, _greeting_ms)
 	refresh()
@@ -654,6 +680,7 @@ func _toggle_speech() -> void:
 
 func _present_dialogue(upstairs: bool, solved: bool) -> void:
 	var rules := _knock.rules
+	var preview := _upgrades.preview() if _upgrades.visible else ""
 	if _knock.visible:
 		line.text = tr(rules.request.prompt if rules.feedback.is_empty() else rules.feedback)
 		if _pipe_invite and rules.draft.is_empty():
@@ -661,6 +688,8 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 		hint.text = _knock.describe()
 	elif _shift.visible:
 		_present_shift(upstairs)
+	elif not preview.is_empty():
+		line.text = preview
 	elif solved:
 		line.text = tr(
 			(
@@ -776,9 +805,11 @@ func debug_command(action: String, value: String) -> void:
 	_light_until = 0
 	_intro = FirstShift.new()
 	_greeting_ms = 0
+	_spoken_key = ""
 	_journal.hide()
 	_knock.visible = state.answering
 	_shift.hide()
+	house.clear_reply()
 	house.hide()
 	refresh()
 	if _debug:

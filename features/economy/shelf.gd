@@ -2,9 +2,12 @@ class_name Shelf
 extends ActionButton
 
 var _fraction := 0.0
+var _state: GameState
 
 
 func _init() -> void:
+	started.connect(_refresh_offer)
+	ended.connect(_refresh_offer)
 	custom_minimum_size = Vector2(48, 88)
 	alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Palette.button(self, Palette.MINT, Palette.NIGHT)
@@ -15,6 +18,12 @@ func _init() -> void:
 
 
 func present(state: GameState) -> void:
+	_state = state
+	_refresh_offer()
+
+
+func _refresh_offer() -> void:
+	var state := _state
 	var price := state.lamp_cost()
 	disabled = state.fear < price
 	var balance := mini(price, floori(state.fear))
@@ -30,6 +39,11 @@ func present(state: GameState) -> void:
 			price
 		]
 	)
+	accessibility_name = text
+	if is_held() and not disabled:
+		var remaining := floori(state.fear) - price
+		var preview := tr("game.buy_preview") % [remaining, state.balance.lamp_per_second]
+		text = tr("game.buy_lamp") + "  ·  " + str(price) + "\n" + preview
 	queue_redraw()
 
 

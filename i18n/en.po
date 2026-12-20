@@ -195,6 +195,12 @@ msgstr "Paused until echo returns"
 msgid "shift.waiting"
 msgstr "Waiting for echo"
 
+msgid "house.knock"
+msgstr "Knock"
+
+msgid "house.reply"
+msgstr "I’m not home. I’m at work!"
+
 msgid "house.end"
 msgstr "III  ·  End of demo"
 
@@ -315,8 +321,26 @@ msgstr "Return to player profile"
 msgid "game.ready"
 msgstr "Buy"
 
+msgid "game.fold"
+msgstr "Hide dialogue"
+
+msgid "game.buy_preview"
+msgstr "%d left · Income +%d/s"
+
 msgid "game.read"
 msgstr "Nina’s line"
+
+msgid "shelf.goal"
+msgstr "Saving for"
+
+msgid "shelf.spoon"
+msgstr "Spoon taps. Cat orders earplugs."
+
+msgid "shelf.bulb"
+msgstr "Two shadows for one cup. Both take no sugar."
+
+msgid "shelf.preview"
+msgstr "Left %d · income %s"
 
 msgid "upgrade.spoon"
 msgstr "Tapping Spoon"

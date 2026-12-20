@@ -13,6 +13,7 @@ func _init() -> void:
 func present(state: GameState, large: bool) -> void:
 	var nina := state.letter and not state.letter_read
 	var semyon := state.radio_letter and not state.radio_letter_read
+	var previous_target := target
 	target = ""
 	if nina and semyon:
 		text = tr("return.both")
@@ -21,6 +22,8 @@ func present(state: GameState, large: bool) -> void:
 		text = tr("journal.nina" if nina else "journal.semyon").replace(" ", "\n")
 	else:
 		text = tr("journal.title")
+	if target != previous_target:
+		cancel()
 	add_theme_font_size_override("font_size", 15 if large else 14)
 	var unread := nina or semyon
 	if not has_meta("unread") or bool(get_meta("unread")) != unread:

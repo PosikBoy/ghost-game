@@ -196,6 +196,12 @@ msgstr "Без эха время не идёт"
 msgid "shift.waiting"
 msgstr "Ждёт эхо"
 
+msgid "house.knock"
+msgstr "Постучать"
+
+msgid "house.reply"
+msgstr "Я не дома. Я на работе!"
+
 msgid "house.end"
 msgstr "III  ·  Конец демо"
 
@@ -316,8 +322,26 @@ msgstr "Вернуться в обычный профиль"
 msgid "game.ready"
 msgstr "Купить"
 
+msgid "game.fold"
+msgstr "Свернуть реплику"
+
+msgid "game.buy_preview"
+msgstr "Останется %d · Доход +%d/с"
+
 msgid "game.read"
 msgstr "Реплика Нины"
+
+msgid "shelf.goal"
+msgstr "Коплю"
+
+msgid "shelf.spoon"
+msgstr "Ложка стучит. Кот просит беруши."
+
+msgid "shelf.bulb"
+msgstr "У чашки будет две тени. Обе без сахара."
+
+msgid "shelf.preview"
+msgstr "Останется %d · доход %s"
 
 msgid "upgrade.spoon"
 msgstr "Ложка"

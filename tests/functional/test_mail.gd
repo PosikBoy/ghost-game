@@ -201,3 +201,29 @@ func test_capped_offline_intervals_on_disk(_tree: SceneTree) -> bool:
 			printerr("Incorrect interval ", ms)
 			return false
 	return true
+
+
+func test_new_letter_does_not_take_over_journal_press(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _delivery_during_press)
+
+
+func _delivery_during_press() -> bool:
+	var state := _game.state
+	state.stage = GameState.AUTOMATED
+	state.solved = true
+	state.assign_echo("kitchen")
+	_game.advance(state.balance.letter_delay_ms - 1)
+	_game.refresh()
+	await _game.get_tree().process_frame
+	var journal := _button("Journal") as MailButton
+	var point := journal.get_global_rect().get_center()
+	_touch(point, true)
+	if not journal.is_held():
+		return false
+	_game.advance(1)
+	_touch(point, false)
+	await _game.get_tree().process_frame
+	if not state.letter or state.letter_read or not journal.is_visible_in_tree():
+		return false
+	await _tap("Journal")
+	return state.letter_read and _label("LetterBody") == _game.tr("game.letter_line")

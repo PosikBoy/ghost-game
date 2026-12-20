@@ -4,6 +4,10 @@ extends VBoxContainer
 signal entered(room: String)
 signal unlocked
 
+const REPLY_MS := 3000
+
+var _reply_ms := 0
+var _echo := ""
 var _buy: ActionButton
 var _rooms: Dictionary[String, ActionButton] = {}
 var _end := Label.new()
@@ -28,11 +32,12 @@ func _ready() -> void:
 	for room: String in ["workshop", "kitchen"]:
 		var item := ActionButton.new()
 		item.name = room.capitalize() + "Door"
-		item.confirmed.connect(entered.emit.bind(room))
+		item.confirmed.connect(_visit.bind(room))
 		item.mouse_filter = MOUSE_FILTER_PASS
 		_strip.add_child(item)
 		_rooms[room] = item
 	_strip.resized.connect(_layout)
+	_notice.name = "DoorNotice"
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_notice)
@@ -49,13 +54,60 @@ func _layout() -> void:
 		_rooms[room].size = Vector2(_strip.size.x - 120, 48)
 
 
-func present(state: GameState) -> void:
-	_strip.open = state.workshop_unlocked
+func _visit(room: String) -> void:
+	if room == "workshop" and not _strip.open:
+		_reply_ms = REPLY_MS
+		_show_reply()
+	else:
+		entered.emit(room)
+
+
+func advance(ms: int) -> void:
+	if _reply_ms <= 0 or ms <= 0:
+		return
+	if ms >= _reply_ms:
+		clear_reply()
+	else:
+		_reply_ms -= ms
+
+
+func clear_reply() -> void:
+	if _reply_ms > 0:
+		_reply_ms = 0
+		_show_reply()
+
+
+func _show_reply() -> void:
+	_strip.replying = _reply_ms > 0
 	_strip.queue_redraw()
+	if not _strip.open:
+		var action := tr("game.semyon") if _strip.replying else tr("house.knock")
+		_rooms["workshop"].text = tr("game.workshop") + "\n" + action
+	if _strip.replying:
+		_notice.text = tr("house.reply")
+	else:
+		_notice.text = (
+			tr("shift.none") if _echo.is_empty() else tr("house.on") % tr("game." + _echo)
+		)
+
+
+func present(state: GameState) -> void:
+	_echo = state.echo
+	_strip.open = state.workshop_unlocked
+	if _strip.open:
+		_reply_ms = 0
 	_end.text = tr("house.end")
 	for room in _rooms:
 		var item := _rooms[room]
-		item.disabled = room == "workshop" and not state.workshop_unlocked
+		if room == "workshop" and not _strip.open:
+			Palette.button(item, Palette.LILAC, Palette.NIGHT)
+			item.add_theme_font_size_override("font_size", mini(18, get_theme_default_font_size()))
+			for key in ["normal", "hover", "pressed"]:
+				var style := item.get_theme_stylebox(key) as StyleBoxFlat
+				style.content_margin_top = 0
+				style.content_margin_bottom = 0
+			continue
+		item.remove_theme_font_size_override("font_size")
 		var active := state.echo == room
 		item.text = tr("game." + room)
 		if active:
@@ -77,7 +129,5 @@ func present(state: GameState) -> void:
 	_buy.text = tr("house.unlock") % price
 	if _buy.disabled:
 		_buy.text += "  ·  " + GameText.eta(state, price)
-	_notice.text = (
-		tr("shift.none") if state.echo.is_empty() else tr("house.on") % tr("game." + state.echo)
-	)
+	_show_reply()
 	_layout()

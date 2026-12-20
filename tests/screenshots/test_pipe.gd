@@ -2,12 +2,11 @@ extends "res://tests/functional/episode_case.gd"
 
 
 func test_pipe_invitation_and_window(tree: SceneTree) -> bool:
-	return await _at_all_sizes(tree, _frames)
+	return await _at_all_sizes(tree, _frames, true)
 
 
 func _frames() -> bool:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_game.replay_input = true
 	_game.options.large = true
 	_game.options.reduced = true
 	var passed := true
