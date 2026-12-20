@@ -235,7 +235,16 @@ func _buy_radio(state: GameState) -> bool:
 	if (
 		_button("Spoon").is_visible_in_tree()
 		or not _fits(
-			["StoreRadio", "Done", "GoodsTab", "IncomeTab", "EchoTab", "Settings", "Journal"]
+			[
+				"StoreRadio",
+				"ShopReply",
+				"Done",
+				"GoodsTab",
+				"IncomeTab",
+				"EchoTab",
+				"Settings",
+				"Journal"
+			]
 		)
 	):
 		return false

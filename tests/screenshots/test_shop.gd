@@ -76,12 +76,14 @@ func _compare(state: GameState, locale: String) -> bool:
 
 
 func _radio(state: GameState, locale: String) -> bool:
-	state.add_fear(61)
+	state.fear = state.balance.workshop_cost
 	if not state.buy("workshop"):
 		return false
 	_game.enter("workshop")
 	await _game.get_tree().process_frame
 	await _tap("Shop")
+	if state.fear != 0 or not await _frame("shop_radio_free_" + locale):
+		return false
 	await _tap("EchoTab")
 	if not await _frame("shop_air_" + locale):
 		return false
@@ -89,6 +91,18 @@ func _radio(state: GameState, locale: String) -> bool:
 	_game.refresh()
 	await _tap("GoodsTab")
 	if not await _frame("shop_radio_" + locale):
+		return false
+	return await _radio_draft(state, locale)
+
+
+func _radio_draft(state: GameState, locale: String) -> bool:
+	for id in ["ShopReply", "Knock", "Leave", "Shop"]:
+		await _tap(id)
+	if state.semyon.draft.is_empty() or not await _frame("shop_radio_resume_" + locale):
+		return false
+	await _tap("StoreRadio")
+	await _tap("IncomeTab")
+	if not state.radio or state.fear != 0 or not await _frame("shop_radio_income_" + locale):
 		return false
 	await _tap("Done")
 	_game.enter("kitchen")

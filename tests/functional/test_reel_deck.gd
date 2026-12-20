@@ -74,7 +74,7 @@ func _drag_and_tap(source_id: String, offer_id: String) -> bool:
 	return _button(offer_id).is_visible_in_tree()
 
 
-func test_navigation_and_radio_from_either_entry(tree: SceneTree) -> bool:
+func test_navigation_and_radio_from_all_three_entries(tree: SceneTree) -> bool:
 	for language in ["ru", "en"]:
 		if not await _at_all_sizes(tree, _entry_points.bind(language)):
 			return false
@@ -84,23 +84,33 @@ func test_navigation_and_radio_from_either_entry(tree: SceneTree) -> bool:
 func _entry_points(language: String) -> bool:
 	_game.options.large = true
 	_game.options.reduced = true
-	for from_deck in [true, false]:
+	for entry in ["ReelWorkshop", "BuyRadio", "StoreRadio"]:
 		var state := GameState.new()
 		state.stage = GameState.AUTOMATED
 		state.solved = true
 		state.workshop_unlocked = true
 		state.radio_solved = true
+		state.assign_echo("kitchen")
+		state.advance(state.balance.letter_delay_ms)
 		state.assign_echo("workshop")
 		_game.state = state
 		_game.enter("workshop")
 		_game.set_language(language)
 		await _viewport.get_tree().process_frame
+		for action in ["Reply", "Knock", "Leave"]:
+			await _tap(action)
+		if (
+			not state.letter
+			or state.letter_read
+			or state.semyon.draft != PackedStringArray(["knock"])
+		):
+			return false
 		for balance in [0, 159, 160]:
 			state.fear = balance
 			_game.refresh()
 			if not await _visit_without_purchase(balance):
 				return false
-		if not await _radio(from_deck):
+		if not await _radio(entry):
 			return false
 	return true
 
@@ -112,14 +122,42 @@ func _field(offer: Button, id: String) -> Label:
 func _visit_without_purchase(balance: int) -> bool:
 	var before := _game.state.snapshot()
 	var entry := _button("Reels")
-	if not entry.is_visible_in_tree() or entry.text != _game.tr("reel.title"):
+	var room := _button("BuyRadio")
+	var title := _game.tr("radio.buy")
+	var cost := _game.tr("game.fear") + " 160"
+	if (
+		not entry.is_visible_in_tree()
+		or entry.text != _game.tr("reel.title")
+		or not room.is_visible_in_tree()
+		or room.disabled != (balance < 160)
+		or not room.text.contains(title)
+		or not room.text.contains(GameText.rate(6))
+		or _field(room, "AutoRepeatPrice").text != "160"
+	):
 		return false
+	await _tap("Shop")
+	var store := _button("StoreRadio") as ShopOffer
+	if (
+		not store.is_visible_in_tree()
+		or store.disabled != (balance < 160)
+		or store._title != title
+		or store._price != "160"
+		or store._rate != GameText.rate(6)
+		or not store.accessibility_name.contains(cost)
+		or not store.accessibility_name.contains(store._rate)
+		or _button("ShopReply").is_visible_in_tree()
+	):
+		return false
+	await _tap("Done")
 	await _tap("Reels")
 	var offer := _button("ReelWorkshop")
 	if (
 		not offer.is_visible_in_tree()
 		or offer.disabled != (balance < 160)
-		or _field(offer, "Item").text != _game.tr("radio.buy")
+		or _field(offer, "Item").text != title
+		or not offer.accessibility_name.contains(title)
+		or not offer.accessibility_name.contains(cost)
+		or not offer.accessibility_name.contains(_field(offer, "Forecast").text)
 		or _field(offer, "Price").text != "160"
 		or _field(offer, "Forecast").text != GameText.rate(1) + " → " + GameText.rate(7)
 		or _game.state.snapshot() != before
@@ -145,10 +183,13 @@ func _visit_without_purchase(balance: int) -> bool:
 	return _game.state.snapshot() == before and _button("BuyRadio").is_visible_in_tree()
 
 
-func _radio(from_deck: bool) -> bool:
+func _radio(entry: String) -> bool:
 	var state := _game.state
 	var offer := _button("ReelWorkshop")
-	if from_deck:
+	var expected := state.snapshot()
+	expected["radio"] = true
+	expected["fear"] = 0.0
+	if entry == "ReelWorkshop":
 		await _tap("Reels")
 		var item := _field(offer, "Item").text
 		await _tap("ReelWorkshop")
@@ -158,11 +199,17 @@ func _radio(from_deck: bool) -> bool:
 		):
 			return false
 		await _tap("CloseReels")
+	elif entry == "StoreRadio":
+		await _tap("Shop")
+		await _tap("StoreRadio")
+		await _tap("Done")
 	else:
 		await _tap("BuyRadio")
+	var restored := GameState.new()
 	if (
-		not state.radio
-		or state.fear != 0
+		state.snapshot() != expected
+		or not restored.restore(state.snapshot())
+		or restored.snapshot() != expected
 		or state.income() != 7
 		or state.echo != "workshop"
 		or state.radio_ms != 1000
@@ -179,7 +226,30 @@ func _radio(from_deck: bool) -> bool:
 		and _field(offer, "Forecast").text == GameText.rate(7) + " → " + GameText.rate(10)
 	)
 	await _tap("CloseReels")
-	return next_offer and state.reels.level("workshop") == 0 and state.fear == 0
+	return next_offer and state.snapshot() == expected and await _cannot_repurchase()
+
+
+func _cannot_repurchase() -> bool:
+	var state := _game.state
+	state.add_fear(160)
+	_game.refresh()
+	await _tap("Shop")
+	var offer := _button("StoreRadio") as ShopOffer
+	if (
+		not offer.is_visible_in_tree()
+		or not offer.disabled
+		or offer._price != _game.tr("shop.owned")
+		or not offer.accessibility_name.contains(offer._price)
+		or offer.accessibility_name.contains("160")
+	):
+		return false
+	var purchased := state.snapshot()
+	await _tap("StoreRadio")
+	await _tap("Done")
+	await _tap("Reels")
+	await _tap("ReelWorkshop")
+	await _tap("CloseReels")
+	return state.snapshot() == purchased and not _button("BuyRadio").is_visible_in_tree()
 
 
 func _open_deck(locale: String, has_recording := false) -> void:

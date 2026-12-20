@@ -31,9 +31,7 @@ func present(state: GameState) -> void:
 	if state.bulb:
 		_add(tr("upgrade.bulb"), balance.bulb_per_second * factor)
 	if state.radio:
-		_add(
-			tr("shop.radio"), balance.radio_per_second * (1.5 if state.echo == "workshop" else 1.0)
-		)
+		_add(tr("radio.buy"), balance.radio_per_second * (1.5 if state.echo == "workshop" else 1.0))
 	custom_minimum_size.y = ROW_HEIGHT * (_labels.size() + 1) + 10
 	queue_redraw()
 

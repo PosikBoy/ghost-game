@@ -105,33 +105,129 @@ func _kitchen_request() -> bool:
 
 
 func _workshop_request() -> bool:
-	var state := _game.state
 	await _tap("Done")
-	_game.advance(120000)
-	for action in ["House", "Unlock", "Shop"]:
-		await _tap(action)
-	if state.room != "workshop" or state.fear != 0 or not _button("StoreRadio").disabled:
+	var kitchen := _game.state.snapshot()
+	for balance in [0, 159, 160]:
+		if not _game.state.restore(kitchen):
+			return false
+		_game.enter("kitchen")
+		_game.advance((120 + balance) * 1000)
+		await _game.get_tree().process_frame
+		for action in ["House", "Unlock", "Shop"]:
+			await _tap(action)
+		if not await _free_request(balance):
+			printerr("Workshop request at ", balance, " in ", TranslationServer.get_locale())
+			return false
+	return true
+
+
+func _free_request(balance: int) -> bool:
+	var state := _game.state
+	if state.room != "workshop" or state.fear != balance or not _radio_actions(false):
 		return false
-	if not _offered():
+	if not await _start_reply(balance):
+		return false
+	for action in ["Knock", "Leave", "Shop"]:
+		await _tap(action)
+	if state.fear != balance or state.radio or not _radio_actions(true):
 		return false
 	await _tap("EchoTab")
 	if not _offered() or not _label("EchoProgress").contains(_game.tr("game.semyon")):
 		return false
+	if balance != 0:
+		await _tap("GoodsTab")
 	await _tap("ShopReply")
-	if not _empty_slots() or not state.semyon.draft.is_empty() or not state.answering:
+	if not state.answering or state.semyon.draft != PackedStringArray(["knock"]):
 		return false
-	for action in ["Knock", "Radio", "Send", "Shop", "EchoTab"]:
+	for action in ["Radio", "Send", "Shop"]:
 		await _tap(action)
 	var complete := (
 		state.radio_solved
 		and not state.radio
-		and state.fear == 0
+		and state.fear == balance
 		and state.echo.is_empty()
+		and not _button("ShopReply").is_visible_in_tree()
+	)
+	await _tap("EchoTab")
+	complete = (
+		complete
 		and not _button("ShopReply").is_visible_in_tree()
 		and _button("Assign").is_visible_in_tree()
 	)
 	await _tap("Done")
 	return complete
+
+
+func _radio_actions(resume: bool) -> bool:
+	var reply := _button("ShopReply")
+	var offer := _button("StoreRadio") as ShopOffer
+	var name := "Автоповтор" if TranslationServer.get_locale() == "ru" else "Auto-repeat"
+	var action := _game.tr("shop.resume" if resume else "radio.reply_free")
+	var price := _game.tr("game.fear") + " 160"
+	return (
+		_offered()
+		and reply.text == action
+		and reply.accessibility_name == _game.tr("shop.tune") % action
+		and not reply.accessibility_name.contains("160")
+		and offer.is_visible_in_tree()
+		and offer.disabled == (_game.state.fear < 160)
+		and offer._title == name
+		and offer._price == "160"
+		and offer._rate == GameText.rate(4)
+		and offer.accessibility_name.contains(name)
+		and offer.accessibility_name.contains(price)
+		and offer.accessibility_name.contains(offer._rate)
+		and not offer.accessibility_name.contains(action)
+		and _button("Done").accessibility_name == _game.tr("game.close")
+	)
+
+
+func _start_reply(balance: int) -> bool:
+	var state := _game.state
+	var before := state.snapshot()
+	if balance < 160:
+		await _tap("StoreRadio")
+	else:
+		var reply := _button("ShopReply") as ActionButton
+		var first := reply.get_global_rect().get_center()
+		var price := _button("StoreRadio").get_global_rect().get_center()
+		_touch(first, true)
+		if not reply.is_held():
+			printerr("ShopReply missed initial touch at ", first)
+			return false
+		_drag(price, price - first)
+		if reply.is_held():
+			printerr("ShopReply still active after dragging to ", price)
+			return false
+		_second_tap("StoreRadio")
+		_touch(price, false)
+		await _game.get_tree().process_frame
+		if state.snapshot() != before:
+			printerr(
+				"Drag ShopReply → StoreRadio, second finger on price: fear ",
+				balance,
+				" → ",
+				state.fear,
+				", radio=",
+				state.radio,
+				", answering=",
+				state.answering
+			)
+			return false
+	if state.snapshot() != before or not _offered():
+		return false
+	var point := _button("ShopReply").get_global_rect().get_center()
+	_touch(point, true)
+	_second_tap("StoreRadio")
+	_touch(point, false)
+	await _game.get_tree().process_frame
+	return (
+		state.answering
+		and _empty_slots()
+		and state.semyon.draft.is_empty()
+		and state.fear == balance
+		and not state.radio
+	)
 
 
 func _two_fingers() -> bool:

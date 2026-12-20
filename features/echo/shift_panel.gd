@@ -83,6 +83,7 @@ func _ready() -> void:
 		item.confirmed.connect(selected.emit.bind(id))
 		_goods.add_child(item)
 		_rows[id] = item
+	_rows["radio"].add_child(PanelTouchGuard.new())
 	body.add_child(_breakdown)
 	_info.hide()
 	body.add_child(_info)
@@ -282,7 +283,7 @@ func _present_goods(large: bool) -> void:
 	if upstairs:
 		_rows["radio"].present(
 			"radio",
-			tr("shop.radio"),
+			tr("radio.buy"),
 			money.radio_cost,
 			money.radio_per_second * factor,
 			_state.radio,

@@ -52,6 +52,8 @@ func _offer(gain: int, waiting: bool) -> bool:
 		buy.disabled != waiting
 		or not buy.text.contains(_game.tr("radio.buy"))
 		or not buy.text.contains(GameText.rate(gain))
+		or not buy.accessibility_name.contains(buy.text)
+		or not buy.accessibility_name.contains(_game.tr("game.fear") + " 160")
 		or not price.is_visible_in_tree()
 		or not price.text.contains("160")
 		or not rect.encloses(price.get_global_rect())

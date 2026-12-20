@@ -202,9 +202,6 @@ msgstr "Owned"
 msgid "shop.lamp"
 msgstr "Auto blink"
 
-msgid "shop.radio"
-msgstr "Radio"
-
 msgid "shop.first"
 msgstr "Lamp first"
 
@@ -221,13 +218,13 @@ msgid "shop.knock"
 msgstr "Knock knock!  Reply"
 
 msgid "shop.tune"
-msgstr "Radio whispers. Reply"
+msgstr "The radio whispers. %s"
 
 msgid "shop.resume"
 msgstr "Finish reply"
 
 msgid "shop.radio_locked"
-msgstr "Your echo wants airtime. Reply to Semyon. No need to buy the radio."
+msgstr "Your echo wants airtime. You can reply to Semyon without Auto-repeat."
 
 msgid "shop.locked"
 msgstr "Your echo needs a job. It even sighs twice. Reply to Nina to get help in the kitchen."

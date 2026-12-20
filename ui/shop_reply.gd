@@ -45,8 +45,9 @@ func _init() -> void:
 func present(upstairs: bool, large: bool, resume: bool) -> void:
 	_upstairs = upstairs
 	_large = large
-	var invitation := "shop.tune" if upstairs else "shop.knock"
+	var invitation := "radio.reply_free" if upstairs else "shop.knock"
 	text = tr("shop.resume" if resume else invitation)
+	accessibility_name = tr("shop.tune") % text if upstairs else text
 	_fit()
 
 

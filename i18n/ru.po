@@ -202,9 +202,6 @@ msgstr "Есть"
 msgid "shop.lamp"
 msgstr "Автоматика"
 
-msgid "shop.radio"
-msgstr "Приёмник"
-
 msgid "shop.first"
 msgstr "С лампой"
 
@@ -221,13 +218,13 @@ msgid "shop.knock"
 msgstr "Тук-тук!  Ответить"
 
 msgid "shop.tune"
-msgstr "Радио шепчет. Ответить"
+msgstr "Радио шепчет. %s"
 
 msgid "shop.resume"
 msgstr "Продолжить ответ"
 
 msgid "shop.radio_locked"
-msgstr "Эхо просится в эфир. Ответь Семёну. Покупать радио не нужно."
+msgstr "Эхо просится в эфир. Семёну можно ответить и без автоповтора."
 
 msgid "shop.locked"
 msgstr "Эхо без работы. Даже вздыхает дважды. Ответь Нине, и оно поможет на кухне."

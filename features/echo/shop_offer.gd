@@ -131,7 +131,12 @@ func present(
 	if disabled:
 		cancel()
 	_eta = eta if disabled and not owned else ""
-	accessibility_name = " ".join([_title, _rate, _price, _eta]).strip_edges()
+	if product == "radio" and not owned:
+		accessibility_name = "%s · %s · %s %d" % [_title, _rate, tr("game.fear"), price]
+		if not _eta.is_empty():
+			accessibility_name += " · " + tr("house.wait") % _eta
+	else:
+		accessibility_name = " ".join([_title, _rate, _price, _eta]).strip_edges()
 	queue_redraw()
 
 
