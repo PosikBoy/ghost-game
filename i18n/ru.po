@@ -321,3 +321,12 @@ msgstr "Ложка"
 
 msgid "upgrade.bulb"
 msgstr "Второй свет"
+
+msgid "game.on"
+msgstr "Вкл."
+
+msgid "game.off"
+msgstr "Выкл."
+
+msgid "game.selected"
+msgstr "Выбрано"

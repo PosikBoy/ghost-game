@@ -320,3 +320,12 @@ msgstr "Tapping Spoon"
 
 msgid "upgrade.bulb"
 msgstr "Second Light"
+
+msgid "game.on"
+msgstr "On"
+
+msgid "game.off"
+msgstr "Off"
+
+msgid "game.selected"
+msgstr "Selected"
