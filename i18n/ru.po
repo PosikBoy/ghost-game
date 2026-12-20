@@ -145,6 +145,27 @@ msgstr "Назад"
 msgid "knock.stamp"
 msgstr "Связь есть  ·  I"
 
+msgid "radio_trial.room"
+msgstr "В мастерской"
+
+msgid "radio_trial.price"
+msgstr "Радио · %d · %s"
+
+msgid "radio_trial.hold"
+msgstr "Зажми цену для сравнения.\nОтпусти, чтобы купить.\nСдвинь палец для отмены."
+
+msgid "radio_trial.bought"
+msgstr "Свет включён.\nЛожка тоже работает."
+
+msgid "radio_trial.caption"
+msgstr "Сейчас → со светом, без тапов"
+
+msgid "radio_trial.door"
+msgstr "До двери %d → %d с"
+
+msgid "radio_trial.radio"
+msgstr "До радио %d → %d с"
+
 msgid "shop.title"
 msgstr "Лавка"
 

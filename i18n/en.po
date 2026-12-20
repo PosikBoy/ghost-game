@@ -145,6 +145,27 @@ msgstr "Back"
 msgid "knock.stamp"
 msgstr "Connected  ·  I"
 
+msgid "radio_trial.room"
+msgstr "In the workshop"
+
+msgid "radio_trial.price"
+msgstr "Radio · %d · %s"
+
+msgid "radio_trial.hold"
+msgstr "Hold the price to compare.\nRelease to buy.\nSlide away to cancel."
+
+msgid "radio_trial.bought"
+msgstr "The light is on.\nThe spoon is tapping."
+
+msgid "radio_trial.caption"
+msgstr "Now → with light, no taps"
+
+msgid "radio_trial.door"
+msgstr "Door in %d → %d s"
+
+msgid "radio_trial.radio"
+msgstr "Radio in %d → %d s"
+
 msgid "shop.title"
 msgstr "Shop"
 
