@@ -3,7 +3,7 @@ extends Resource
 
 signal manual_earned(amount: float)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 3
 const AUTOMATED := 3
 
 @export var balance: EconomyBalance = preload("res://features/economy/balance.tres")
@@ -222,13 +222,16 @@ func _valid_snapshot(data: Dictionary) -> bool:
 		if typeof(data.get(key)) != TYPE_BOOL:
 			return false
 	for key in ["spoon", "bulb"]:
+		# The standalone kitchen (v2) always stored both purchases.
+		if data["version"] == 2 and not data.has(key):
+			return false
 		if (
 			typeof(data.get(key, false)) != TYPE_BOOL
 			or (data.get(key, false) and data["stage"] != AUTOMATED)
 		):
 			return false
 	return (
-		data["version"] == SAVE_VERSION
+		int(data["version"]) in [1, 2, SAVE_VERSION]
 		and data["stage"] <= AUTOMATED
 		and _valid_workshop(data)
 		and data.get("echo", "") in ["", "kitchen", "workshop"]

@@ -130,7 +130,13 @@ func test_round_trip_does_not_resume_a_held_finger(_tree: SceneTree) -> bool:
 func test_broken_save_is_rejected_atomically(_tree: SceneTree) -> bool:
 	var state := _load_state("lamp_automated")
 	var original := state.snapshot()
-	for invalid in [{"version": 2}, {"fear": -1}, {"stage": 1.5}, {"room": "workshop"}]:
+	for invalid in [
+		{"version": GameState.SAVE_VERSION + 1},
+		{"version": 0},
+		{"fear": -1},
+		{"stage": 1.5},
+		{"room": "workshop"}
+	]:
 		var data := original.duplicate()
 		data.merge(invalid, true)
 		if state.restore(data) or state.snapshot() != original:

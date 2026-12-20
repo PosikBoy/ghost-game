@@ -10,7 +10,15 @@ func _settings_frames() -> bool:
 	_game.options.apply("fr_FR")
 	await _tap("Settings")
 	await _game.get_tree().process_frame
-	var ok := await Snapshot.check(_viewport, "settings_system_en")
+	var ok := await _check_frame("settings_system_en")
+	await _tap("Back")
+	_game.options.apply("ru_RU")
+	_game.options.large = true
+	_game.refresh()
+	await _tap("Settings")
+	await _game.get_tree().process_frame
+	ok = await _check_frame("settings_system_ru_large") and ok
+	await _tap("Large")
 	for locale in ["ru", "en"]:
 		await _tap("Russian" if locale == "ru" else "English")
 		for next in ["", "Large", "Reduced", "Large"]:
@@ -25,6 +33,41 @@ func _settings_frames() -> bool:
 					"reduced" if _game.options.reduced else "motion"
 				]
 			)
-			ok = await Snapshot.check(_viewport, label) and ok
+			ok = await _check_frame(label) and ok
 		await _tap("Reduced")
 	return ok
+
+
+func _check_frame(label: String) -> bool:
+	var matched := await Snapshot.check(_viewport, label)
+	var image := _viewport.get_texture().get_image()
+	if image == null or image.is_empty():
+		return false
+	return _check_contrast(image) and matched
+
+
+# Test dark marks and switch positions using brightness only.
+func _check_contrast(image: Image) -> bool:
+	var menu := _game.get_node("SettingsView")
+	var choices := {"ru": "Russian", "en": "English", "system": "System"}
+	for key: String in choices:
+		var button := menu.find_child(choices[key], true, false) as Button
+		var rect := button.get_global_rect()
+		var x := int(rect.position.x) + 19
+		var y := floori(rect.get_center().y)
+		var upper := image.get_pixel(x, y - 6).get_luminance()
+		var lower := image.get_pixel(x, y + 3).get_luminance()
+		if (lower - upper > 0.6) != (_game.options.language == key):
+			printerr("Unexpected language mark ", key)
+			return false
+	for id in ["Large", "Reduced"]:
+		var button := menu.find_child(id, true, false) as Button
+		var rect := button.get_global_rect()
+		var on := _game.options.large if id == "Large" else _game.options.reduced
+		var y := floori(rect.get_center().y) - 7
+		var left := image.get_pixel(int(rect.end.x) - 40, y).get_luminance()
+		var right := image.get_pixel(int(rect.end.x) - 16, y).get_luminance()
+		if absf(left - right) < 0.4 or (left > right) != on:
+			printerr("Unexpected switch position ", id)
+			return false
+	return true
