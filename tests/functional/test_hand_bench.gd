@@ -83,9 +83,7 @@ func _through_workshop() -> bool:
 
 func _first_parts() -> bool:
 	var state := _game.state
-	for id in ["Workbench", "Tongs", "Whisk", "LeaveBench", "Workbench"]:
-		await _tap(id)
-	if state.fear != 0 or state.hand.steps("whisk") != 0 or not _bench_fits():
+	if not await _read_orders():
 		return false
 	var select := _button("Tongs").get_global_rect().get_center()
 	_touch(select, true)
@@ -93,19 +91,132 @@ func _first_parts() -> bool:
 	_touch(build, true, false, 1)
 	_touch(build, false, false, 1)
 	_touch(select, false, true)
-	if state.fear != 0:
+	if state.fear != 0 or not _order("whisk", 0, 0):
 		return false
-	_hold("Assemble", 2000)
+	_touch(build, true)
+	_touch(select, true, false, 1)
+	_touch(select, false, false, 1)
+	_game.advance(2000)
+	_touch(build, false)
+	if state.fear != 6 or not _order("whisk", 4, 0):
+		return false
 	await _tap("Tongs")
 	_hold("Assemble", 2500)
 	await _tap("Whisk")
-	if not _button("Whisk").text.contains("4 / 12") or not _button("Tongs").text.contains("5 / 12"):
+	if not _order("whisk", 4, 5):
 		return false
 	await _tap("LeaveBench")
 	await _tap("Flash")
 	_game.advance(1000)
 	print("R11 fresh ", _viewport.size, " ", _game.options.language, " 126s clue, 2s + 2.5s, 4/5")
-	return state.hand.steps("whisk") == 4 and state.hand.steps("tongs") == 5 and state.fear == 15.5
+	return state.fear == 15.5 and await _resume_orders()
+
+
+func _read_orders() -> bool:
+	var english := _game.options.language == "en"
+	await _tap("Workbench")
+	if not _order("whisk", 0, 0):
+		return false
+	await _tap("Tongs")
+	if not _order("tongs", 0, 0):
+		return false
+	await _language("Russian" if english else "English")
+	if TranslationServer.get_locale() != ("ru" if english else "en") or not _order("tongs", 0, 0):
+		return false
+	await _tap("Whisk")
+	await _language("English" if english else "Russian")
+	await _tap("LeaveBench")
+	if not _button("Workbench").is_visible_in_tree() or _game.state.fear != 0:
+		return false
+	await _tap("Workbench")
+	var point := _button("Tongs").get_global_rect().get_center()
+	_touch(point, true)
+	_drag(point + Vector2.UP * 20, Vector2.UP * 20)
+	var build := _button("Assemble").get_global_rect().get_center()
+	_touch(build, true, false, 1)
+	_touch(build, false, false, 1)
+	_touch(point, false)
+	return _order("whisk", 0, 0) and _game.state.fear == 0
+
+
+func _resume_orders() -> bool:
+	await _tap("Workbench")
+	if not _game.options.reduced:
+		for id in ["Settings", "Reduced", "Back"]:
+			await _tap(id)
+	if not _order("whisk", 4, 5):
+		return false
+	await _tap("Tongs")
+	_hold("Assemble", 1500)
+	await _tap("LeaveBench")
+	await _tap("Workbench")
+	if not _order("tongs", 4, 8):
+		return false
+	# Assembly credits the first impulse on touch-down. Canceling stops repeats.
+	var point := _button("Assemble").get_global_rect().get_center()
+	var other := _button("Whisk").get_global_rect().get_center()
+	_touch(point, true)
+	_drag(other, other - point)
+	_game.advance(1000)
+	_touch(other, false)
+	if not _order("tongs", 4, 9):
+		return false
+	_touch(point, true)
+	_touch(point, false, true)
+	_game.advance(1000)
+	if not _order("tongs", 4, 10):
+		return false
+	await _tap("Assemble")
+	await _tap("LeaveBench")
+	await _tap("Workbench")
+	var ok := _order("tongs", 4, 11)
+	await _tap("LeaveBench")
+	var state := _game.state
+	return ok and state.fear == 25 and state.income() == 1 and state.hand.installed.is_empty()
+
+
+func _order(tool: String, whisk: int, tongs: int) -> bool:
+	var hand := _game.state.hand
+	var pending := hand.steps(tool) < 12
+	if (
+		hand.selected != tool
+		or hand.steps("whisk") != whisk
+		or hand.steps("tongs") != tongs
+		or not _button("Whisk").text.contains("%d / 12" % whisk)
+		or not _button("Tongs").text.contains("%d / 12" % tongs)
+	):
+		printerr("Incorrect tool progress: ", hand.snapshot())
+		return false
+	if not _order_label("OrderAddress", "hand.order.address", pending):
+		return false
+	if not _order_label("OrderLine", "hand.order." + tool, pending):
+		return false
+	if not pending:
+		return (
+			_button("InstallTool").is_visible_in_tree()
+			and not _button("Assemble").is_visible_in_tree()
+		)
+	var hint: String = _game.tr("hand.hold") % (12 - hand.steps(tool))
+	var bench := _game.find_child("HandBench", true, false)
+	for label: Label in bench.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and label.text == hint:
+			return _bench_fits()
+	printerr("Missing gesture hint: ", hint)
+	return false
+
+
+func _order_label(id: String, key: String, pending: bool) -> bool:
+	var label := _game.find_child(id, true, false) as Label
+	if label == null or label.is_visible_in_tree() != pending:
+		printerr("Incorrect order visibility: ", id, " expected ", pending)
+		return false
+	if not pending:
+		return true
+	var message := _game.tr(key)
+	if message == key or message.is_empty() or label.tr(label.text) != message:
+		printerr("Expected ", key, " got ", label.text)
+		return false
+	return true
 
 
 func _hold(id: String, ms: int) -> void:
@@ -201,13 +312,15 @@ func _test_slot(path: String) -> bool:
 
 func _finish_whisk(start: float) -> bool:
 	var state := _game.state
-	for id in ["Workbench", "Settings", "Russian", "Back"]:
-		await _tap(id)
-	if not _bench_fits() or not _button("Whisk").text.contains("11 / 12"):
+	await _tap("Workbench")
+	if not _order("whisk", 11, 0):
+		return false
+	await _language("Russian")
+	if not _order("whisk", 11, 0):
 		return false
 	await _tap("Assemble")
 	var credit := _game.find_child("Manual", true, false) as Label
-	if not credit.is_visible_in_tree() or credit.text != "+2,25":
+	if not _order("whisk", 12, 0) or not credit.is_visible_in_tree() or credit.text != "+2,25":
 		printerr("R11 missing impulse ", credit.text)
 		return false
 	_game.advance(500)
@@ -222,17 +335,15 @@ func _finish_whisk(start: float) -> bool:
 func _swap_tools(path: String) -> bool:
 	var state := _game.state
 	await _tap("Tongs")
+	if not _order("tongs", 12, 0):
+		return false
 	var start := state.fear
 	var last := _button("Assemble").get_global_rect().get_center()
 	_hold("Assemble", 6000)
 	await _viewport.get_tree().process_frame
 	_touch(last, true)
 	_touch(last, false)
-	if (
-		state.fear - start != 81
-		or state.hand.installed != "whisk"
-		or state.hand.steps("tongs") != 12
-	):
+	if state.fear - start != 81 or state.hand.installed != "whisk" or not _order("tongs", 12, 12):
 		return false
 	if not _fits(["Whisk", "Tongs", "InstallTool", "LeaveBench", "VisitNina"]):
 		return false
@@ -283,9 +394,9 @@ func _tongs_slot() -> bool:
 	state = _game.state
 	await _language("English")
 	await _tap("Workbench")
-	ok = ok and _button("Assemble").text.contains("Sugar tongs") and state.hand.steps("tongs") == 11
+	ok = ok and _button("Assemble").text.contains("Sugar tongs") and _order("tongs", 0, 11)
 	await _tap("Assemble")
-	ok = ok and state.hand.installed == "tongs" and state.hand.steps("whisk") == 0
+	ok = ok and state.hand.installed == "tongs" and _order("tongs", 0, 12)
 	_game.free()
 	for suffix in [".json", ".json.bak", ".cfg"]:
 		if FileAccess.file_exists(path + suffix):

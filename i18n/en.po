@@ -599,6 +599,15 @@ msgstr "A helping hand"
 msgid "hand.bench"
 msgstr "Workbench"
 
+msgid "hand.order.address"
+msgstr "Nina · Kitchen No. 1"
+
+msgid "hand.order.whisk"
+msgstr "Whisk my tea!\nMy spoon’s on strike."
+
+msgid "hand.order.tongs"
+msgstr "Sugar stairs, please!\nThey’re for the cat."
+
 msgid "hand.whisk"
 msgstr "Whisk"
 

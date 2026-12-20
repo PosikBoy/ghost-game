@@ -4,6 +4,8 @@ extends VBoxContainer
 signal changed(save: bool)
 signal visiting
 
+const People := preload("res://features/tea/tea_art.gd")
+
 var entry: ActionButton
 var hammer := ActionButton.new()
 var tool: String:
@@ -15,6 +17,8 @@ var _title: Label
 var _drawing := HandArt.new()
 var _kitchen := KitchenHand.new()
 var _selector := HBoxContainer.new()
+var _order := PanelContainer.new()
+var _line := Label.new()
 var _caption := Label.new()
 var _visit: ActionButton
 var _tools: Dictionary[String, ActionButton] = {}
@@ -44,6 +48,7 @@ func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer) -> vo
 	_drawing.size_flags_vertical = SIZE_EXPAND_FILL
 	_drawing.custom_minimum_size.y = 112
 	add_child(_drawing)
+	_setup_order()
 	add_child(_selector)
 	for id: String in ["whisk", "tongs"]:
 		var item := Palette.action(_selector, id.capitalize(), "", _select.bind(id))
@@ -75,6 +80,33 @@ func setup(game: VBoxContainer, kitchen: Kitchen, location: HBoxContainer) -> vo
 	for i in actions.size():
 		for j in i:
 			actions[i].exclude_simultaneous_presses_with(actions[j])
+
+
+func _setup_order() -> void:
+	_order.add_theme_stylebox_override("panel", Palette.box(Palette.PAPER, 12, 8))
+	add_child(_order)
+	var content := HBoxContainer.new()
+	_order.add_child(content)
+	var nina := Control.new()
+	nina.custom_minimum_size = Vector2(45, 45)
+	nina.size_flags_vertical = SIZE_SHRINK_CENTER
+	nina.draw.connect(People.sprite.bind(nina, People.NINA, 0, 0, 3))
+	content.add_child(nina)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = SIZE_EXPAND_FILL
+	text.add_theme_constant_override("separation", 1)
+	content.add_child(text)
+	var address := Label.new()
+	address.name = "OrderAddress"
+	address.text = "hand.order.address"
+	address.theme_type_variation = "Title"
+	address.add_theme_font_size_override("font_size", 16)
+	address.add_theme_color_override("font_color", Color("#aa2440"))
+	text.add_child(address)
+	_line.name = "OrderLine"
+	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line.add_theme_color_override("font_color", Palette.NIGHT)
+	text.add_child(_line)
 
 
 func _open() -> void:
@@ -127,6 +159,8 @@ func present(state: GameState, options: Preferences, overview: bool) -> void:
 	if complete:
 		hammer.cancel()
 	_drawing.present(tool, steps, options.reduced)
+	_order.visible = not complete
+	_line.text = "hand.order." + tool
 	for id in _tools:
 		var button := _tools[id]
 		var count := state.hand.steps(id)

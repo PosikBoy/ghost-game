@@ -45,10 +45,12 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
-	var zoom := floorf(minf(size.x / 120.0, size.y / 56.0) * 4.0) / 4.0
+	# Keep the tool below the floating earnings on short screens.
+	var zoom := floorf(minf(size.x / 120.0, (size.y - 28.0) / 56.0) * 4.0) / 4.0
 	if zoom <= 0:
 		return
 	var corner := (size * 0.5 - Vector2(60, 28) * zoom).floor()
+	corner.y = maxf(corner.y, 26.0)
 	draw_set_transform(corner, 0, Vector2.ONE * zoom)
 	var margin := (corner / zoom).ceil()
 	for i in range(-int(margin.x), 120 + int(margin.x), 8):
