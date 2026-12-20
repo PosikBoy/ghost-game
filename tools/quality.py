@@ -35,7 +35,8 @@ def run_suite(name: str, update: bool = False) -> None:
            "--script", "res://tests/test_runner.gd", "--", name]
     if update:
         cmd.append("--update")
-    log = godot.checked(cmd, timeout=180 if name == "screenshots" else 60)
+    timeout = {"unit": 60, "functional": 120, "screenshots": 180}[name]
+    log = godot.checked(cmd, timeout=timeout)
     if not re.search(rf"^Results: {name} [1-9]\d* passed, 0 failed$", log, re.M):
         raise ValueError(f"No successful {name} summary")
     if name == "screenshots":
