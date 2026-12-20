@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_child(row)
 	_close = Palette.action(row, "AlarmClose", "", closed.emit)
 	_hint = Palette.action(row, "AlarmHint", "", _show_hint)
+	ActionButton.limit_panel_to_one_press(self)
 	resized.connect(_fit_route)
 
 

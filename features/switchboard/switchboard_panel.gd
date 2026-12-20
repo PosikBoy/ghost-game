@@ -74,6 +74,7 @@ func _ready() -> void:
 	_send = _button(nav, "Send", "send", _move.bind("send"))
 	_retry = _button(nav, "Retry", "retry", _move.bind("retry"))
 	_replace = _button(nav, "Replace", "replace", _move.bind("replace"))
+	ActionButton.limit_panel_to_one_press(self)
 
 
 func _build_calls() -> void:

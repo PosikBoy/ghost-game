@@ -9,6 +9,72 @@ func test_both_endings_before_alarm_and_mail(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _bells_first)
 
 
+func test_back_before_ring_keeps_both_routes(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _both_languages.bind(_back_before_ring))
+
+
+func test_first_alarm_version_wins_over_second_touch(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _both_languages.bind(_relay_before_spoon))
+
+
+func _both_languages(scenario: Callable) -> bool:
+	for locale in ["ru", "en"]:
+		_game.state = GameState.new()
+		_game.set_language(locale)
+		await _after_tea(true)
+		if not await scenario.call():
+			printerr(scenario.get_method(), " ", locale, " ", _game.state.snapshot())
+			return false
+		await _tap("JournalBack")
+	return true
+
+
+func _competing_taps(first: String, second: String, release_first := false) -> void:
+	var held := _button(first).get_global_rect().get_center()
+	var other := _button(second).get_global_rect().get_center()
+	_touch(held, true)
+	_touch(other, true, false, 1)
+	if release_first:
+		_touch(held, false)
+		_touch(other, false, false, 1)
+	else:
+		_touch(other, false, false, 1)
+		_touch(held, false)
+	await _viewport.get_tree().process_frame
+
+
+func _back_before_ring() -> bool:
+	var pair := _game.state.doors
+	for id in ["Bells", "BellRelay", "BellSpoon"]:
+		await _tap(id)
+	if pair.preview() != "slippers" or _button("Ring").disabled:
+		return false
+	var draft := pair.snapshot()
+	await _competing_taps("CasesBack", "Ring")
+	if not _button("Bells").is_visible_in_tree() or pair.snapshot() != draft:
+		return false
+	await _tap("Bells")
+	await _tap("Ring")
+	if pair.first != "slippers" or _label("DoorPreview") != tr("bells.end.slippers"):
+		return false
+	await _tap("CasesBack")
+	return true
+
+
+func _relay_before_spoon() -> bool:
+	var alarm := _game.state.alarm
+	await _tap("Alarm")
+	await _competing_taps("AlarmRelay", "AlarmSpoon")
+	if alarm.solved or alarm.version != "relay" or alarm.mistakes != 1:
+		return false
+	await _competing_taps("AlarmIndicator", "AlarmSpoon", true)
+	if alarm.solved or alarm.version != "indicator" or alarm.mistakes != 2:
+		return false
+	await _tap("AlarmSpoon")
+	await _tap("AlarmClose")
+	return alarm.scene_id() == "weekend" and _button("Alarm").is_visible_in_tree()
+
+
 func _after_tea(kitchen: bool) -> void:
 	var state := _game.state
 	state.stage = 3

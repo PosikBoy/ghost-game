@@ -10,7 +10,7 @@ func _press(names: String) -> void:
 		await _tap("Switch" + key)
 
 
-func _shifts() -> bool:
+func _open_board(language: String) -> bool:
 	var state := _game.state
 	state.stage = 3
 	state.solved = true
@@ -30,10 +30,16 @@ func _shifts() -> bool:
 		state.tea.submit()
 	_game.options.large = true
 	_game.options.reduced = true
-	_game.set_language("ru")
+	_game.set_language(language)
 	await _tap("Journal")
 	await _tap("Switchboard")
-	var board := state.board
+	return _button("SwitchCall0").is_visible_in_tree()
+
+
+func _shifts() -> bool:
+	if not await _open_board("ru"):
+		return false
+	var board := _game.state.board
 	var initial := _label("SwitchFeedback")
 	await _press("Call1 Photo")
 	if board.row(1) != PackedStringArray(["photo"]) or initial == _label("SwitchFeedback"):
@@ -99,3 +105,54 @@ func _record() -> bool:
 		and not state.alarm.solved
 		and state.radio_solved
 	)
+
+
+func test_cancel_blocks_second_finger_replacement(tree: SceneTree) -> bool:
+	for language in ["ru", "en"]:
+		if not await _at_all_sizes(tree, _cancel_replacement.bind(language)):
+			printerr("Custom shift cancellation failed in ", language)
+			return false
+	return true
+
+
+func _cancel_replacement(language: String) -> bool:
+	if not await _open_board(language):
+		return false
+	await _press("Hint Send Create Photo Spoon Call1 Mic Call2 Indicator Send")
+	var board := _game.state.board
+	if board.current != Switchboard.CUSTOM or board.record() != 4:
+		return false
+	var starts := board.starts()
+	var goals := board.goals()
+	await _press("Create Relay Call1 Night Call2 Indicator Send")
+	var cancel := _button("SwitchCancel") as ActionButton
+	var replace := _button("SwitchReplace")
+	if not replace.is_visible_in_tree() or not cancel.is_visible_in_tree() or replace.disabled:
+		return false
+	var before := board.snapshot()
+	var first := cancel.get_global_rect().get_center()
+	var second := replace.get_global_rect().get_center()
+	_touch(first, true)
+	_touch(second, true, false, 1)
+	_touch(second, false, false, 1)
+	var pending := cancel.is_held() and replace.is_visible_in_tree() and board.snapshot() == before
+	_touch(first, false)
+	await _game.get_tree().process_frame
+	if not pending or replace.is_visible_in_tree() or board.snapshot() != before:
+		return false
+	if not _button("SwitchSend").is_visible_in_tree() or not board.ready():
+		return false
+	await _press("Cancel")
+	var preserved := (
+		board.current == Switchboard.CUSTOM
+		and board.starts() == starts
+		and board.goals() == goals
+		and board.record() == 4
+	)
+	return preserved and await _replace_separately()
+
+
+func _replace_separately() -> bool:
+	await _press("Create Relay Call1 Night Call2 Indicator Send Replace")
+	var board := _game.state.board
+	return board.current == Switchboard.CUSTOM and board.record() == 3

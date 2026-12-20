@@ -12,6 +12,19 @@ var _pointer := NONE
 var _start := Vector2.ZERO
 
 
+static func limit_panel_to_one_press(panel: Control) -> void:
+	var buttons := panel.find_children("*", "ActionButton", true, false)
+	for button: ActionButton in buttons:
+		button.started.connect(button._check_other_buttons.bind(buttons))
+
+
+func _check_other_buttons(buttons: Array[Node]) -> void:
+	for other: ActionButton in buttons:
+		if other != self and other.is_held():
+			cancel()
+			return
+
+
 func is_held() -> bool:
 	return _pointer != NONE
 

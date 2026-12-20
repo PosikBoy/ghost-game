@@ -69,6 +69,7 @@ func _ready() -> void:
 	Palette.action(nav, "CasesBack", "journal.title", closed.emit)
 	_send = Palette.action(nav, "Ring", "bells.ring", _ring, Palette.MINT)
 	_again = Palette.action(nav, "SwitchOrder", "bells.again", _watch.bind(""), Palette.MINT)
+	ActionButton.limit_panel_to_one_press(self)
 	_active = _next_row(0)
 
 
