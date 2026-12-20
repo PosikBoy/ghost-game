@@ -1374,3 +1374,9 @@ msgstr "К магнитофону"
 
 msgid "retry.question"
 msgstr "Поможешь поймать сигнал?"
+
+msgid "tea.saved.kitchen"
+msgstr "Сохранено у Нины"
+
+msgid "tea.saved.workshop"
+msgstr "Сохранено у Семёна"

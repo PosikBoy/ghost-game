@@ -10,6 +10,7 @@ const STAMP := Color("#913c54")
 
 var player := AlbumAudio.new()
 var call_marker_key := ""
+var show_saved_tea := false
 var _state: GameState
 var _room := ""
 var _scroll := ScrollContainer.new()
@@ -155,7 +156,8 @@ func present(state: GameState, reduced := false) -> void:
 	_state = state
 	_replay.visible = not state.tea.destination.is_empty()
 	if _replay.visible:
-		_replay.text = tr("tea.place." + state.tea.destination) + "\n" + tr("tea.replay")
+		var address := "tea.saved." if show_saved_tea else "tea.place."
+		_replay.text = tr(address + state.tea.destination) + "\n" + tr("tea.replay")
 	_bells.visible = _replay.visible
 	_alarm.visible = _replay.visible
 	_board.visible = _replay.visible
