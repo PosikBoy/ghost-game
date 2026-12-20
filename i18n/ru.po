@@ -1035,3 +1035,144 @@ msgstr "У ночника выросли усы. Теперь он мурлыч�
 
 msgid "switch.end.3"
 msgstr "Три голоса в эфире. Твоя смена удалась!"
+
+msgid "album.title"
+msgstr "Посторонние звуки"
+
+msgid "album.cord"
+msgstr "Кто выключил свет?"
+
+msgid "album.tea"
+msgstr "Чай на троих"
+
+msgid "album.slippers"
+msgstr "Тапки без ног"
+
+msgid "album.lawyer"
+msgstr "Один звонок адвокату"
+
+msgid "album.weekend"
+msgstr "Вечный выходной"
+
+msgid "album.lock.tea"
+msgstr "Позвать Нину на чай"
+
+msgid "album.lock.slippers"
+msgstr "Двери · первым Семён"
+
+msgid "album.lock.lawyer"
+msgstr "Двери · первая Нина"
+
+msgid "album.lock.weekend"
+msgstr "Разгадать будильник"
+
+msgid "album.find.cord"
+msgstr "Кухня · тень шнурка"
+
+msgid "album.find.kitchen"
+msgstr "Кухня · стакан"
+
+msgid "album.find.workshop"
+msgstr "Мастерская · салфетка"
+
+msgid "album.find.slippers"
+msgstr "Лестница · следы"
+
+msgid "album.find.lawyer"
+msgstr "Радио · кот"
+
+msgid "album.find.weekend"
+msgstr "Часы · надпись"
+
+msgid "album.short.cord"
+msgstr "Лампа"
+
+msgid "album.short.tea"
+msgstr "Чай"
+
+msgid "album.short.slippers"
+msgstr "Тапки"
+
+msgid "album.short.lawyer"
+msgstr "Кот"
+
+msgid "album.short.weekend"
+msgstr "Часы"
+
+msgid "album.got.cord"
+msgstr "Свет погас. Тень шнурка качнулась на шаг позже. Щёлк!"
+
+msgid "album.got.tea"
+msgstr "За чаем двое. А звякнуло три раза!"
+
+msgid "album.got.slippers"
+msgstr "Шлёп, шлёп. Тапки спускаются сами."
+
+msgid "album.got.lawyer"
+msgstr "Щёлк! Кот снял трубку. «Мяу! Адвоката!»"
+
+msgid "album.got.weekend"
+msgstr "«По будням, кроме вечности». Тик пошёл назад."
+
+msgid "album.pair"
+msgstr "Мой звонок"
+
+msgid "album.pair.title"
+msgstr "Личный звонок"
+
+msgid "album.pair.ask"
+msgstr "Выбери две разные записи"
+
+msgid "album.pair.edit"
+msgstr "Повторный тап снимет выбор"
+
+msgid "album.pair.play"
+msgstr "Послушать"
+
+msgid "album.pair.swap"
+msgstr "Поменять"
+
+msgid "album.pair.reset"
+msgstr "Сброс"
+
+msgid "album.pair.install"
+msgstr "Поставить"
+
+msgid "album.pair.cancel"
+msgstr "Отмена"
+
+msgid "album.montage"
+msgstr "Монтаж"
+
+msgid "album.six"
+msgstr "Дорожка 6 · 03:17"
+
+msgid "album.voice"
+msgstr "Детский голос\n«А вы всё ещё на работе?»"
+
+msgid "album.inspect"
+msgstr "Рассмотреть"
+
+msgid "album.replay"
+msgstr "Повторить"
+
+msgid "album.back"
+msgstr "К записям"
+
+msgid "album.close"
+msgstr "В журнал"
+
+msgid "album.needed"
+msgstr "Звонок от 2 · Монтаж от 5"
+
+msgid "album.default"
+msgstr "Обычный звонок"
+
+msgid "album.ring"
+msgstr "Звонок"
+
+msgid "album.lock.cord"
+msgstr "Ответить Семёну"
+
+msgid "album.find.tea"
+msgstr "Встреча за чаем"

@@ -8,6 +8,7 @@ signal read_letter(room: String)
 const INK := Palette.PLUM
 const STAMP := Color("#913c54")
 
+var player := AlbumAudio.new()
 var _state: GameState
 var _room := ""
 var _scroll := ScrollContainer.new()
@@ -27,13 +28,22 @@ var _back: ActionButton
 var _replay: ActionButton
 var _bells: ActionButton
 var _alarm: ActionButton
+var _reduced := false
+var _album: ActionButton
 var _board: ActionButton
 var _activity: VBoxContainer
 var _update_activity: Callable
 var _heading := HBoxContainer.new()
 
 
+func _init() -> void:
+	name = "JournalView"
+	hide()
+
+
 func _ready() -> void:
+	add_child(player)
+	visibility_changed.connect(_silence)
 	size_flags_vertical = SIZE_EXPAND_FILL
 	var heading := _heading
 	add_child(heading)
@@ -59,6 +69,10 @@ func _ready() -> void:
 	_bells = Palette.action(_index, "Bells", "bells.title", _open_bells, Palette.GOLD)
 	_alarm = Palette.action(_index, "Alarm", "alarm.title", _open_alarm, Palette.GOLD)
 	_board = Palette.action(_index, "Switchboard", "journal.switch", _open_board, Palette.MINT)
+	_album = Palette.action(_index, "Album", "album.title", _open_album, Palette.MINT)
+	_album.exclude_simultaneous_presses_with(_board)
+	_album.exclude_simultaneous_presses_with(_alarm)
+	_album.exclude_simultaneous_presses_with(_bells)
 	_bells.exclude_simultaneous_presses_with(_alarm)
 	_board.exclude_simultaneous_presses_with(_alarm)
 	_board.exclude_simultaneous_presses_with(_bells)
@@ -124,7 +138,21 @@ func _envelope(item: Button) -> void:
 		item.draw_rect(Rect2(pos + Vector2(14, 11), Vector2(6, 4)), Palette.CORAL)
 
 
-func present(state: GameState) -> void:
+func open_book(state: GameState, target: String, reduced: bool) -> void:
+	index_page()
+	present(state, reduced)
+	if not target.is_empty():
+		open_letter(target)
+
+
+func _silence() -> void:
+	if not is_visible_in_tree():
+		player.stop()
+
+
+func present(state: GameState, reduced := false) -> void:
+	_reduced = reduced
+	_album.visible = state.radio_solved
 	_state = state
 	_replay.visible = not state.tea.destination.is_empty()
 	if _replay.visible:
@@ -135,6 +163,8 @@ func present(state: GameState) -> void:
 	_bells.text = tr("bells.title" if state.doors.first.is_empty() else "bells.switch")
 	_alarm.text = ("✓  " if state.alarm.solved else "") + tr("alarm.title")
 	if _activity:
+		if _activity is AlbumPanel:
+			_activity.reduced = reduced
 		_update_activity.call()
 	_present_post(_nina, "journal.nina", state.letter, state.letter_read, state.letter_at_ms)
 	_present_post(
@@ -203,7 +233,7 @@ func open_letter(room: String) -> void:
 	_scroll.scroll_vertical = 0
 	if not (_state.letter_read if nina else _state.radio_letter_read):
 		read_letter.emit(room)
-	present(_state)
+	present(_state, _reduced)
 
 
 func index_page() -> void:
@@ -223,6 +253,20 @@ func _try_route() -> void:
 	trial.closed.connect(_end_activity)
 	trial.changed.connect(trial.present.bind(false))
 	_show_activity(trial, trial.present.bind(false))
+
+
+func _open_album() -> void:
+	if _activity or not _index.is_visible_in_tree() or not _state.radio_solved:
+		return
+	var panel := AlbumPanel.new()
+	panel.album = _state.album
+	panel.destination = _state.tea.destination
+	panel.available = _state.recording_scenes
+	panel.reduced = _reduced
+	panel.closed.connect(_end_activity)
+	panel.changed.connect(case_changed.emit)
+	panel.listen.connect(player.listen)
+	_show_activity(panel, panel.present)
 
 
 func _open_board() -> void:
@@ -271,6 +315,7 @@ func _show_activity(panel: VBoxContainer, update: Callable) -> void:
 
 func _end_activity() -> void:
 	if _activity:
+		player.stop()
 		_activity.hide()
 		_activity.queue_free()
 		_activity = null

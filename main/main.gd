@@ -11,6 +11,7 @@ var _bench := HandBench.new()
 var _from_bench := false
 var _flour := FlourPanel.new()
 var _mail := MailButton.new()
+var _badge := PipeBadge.new()
 var _journal := Journal.new()
 var _notice := ReturnNotice.new()
 var _return_house := false
@@ -105,6 +106,7 @@ func _ready() -> void:
 	_bind_hold(_rail)
 	_marks.name = "PipeMarks"
 	_marks.self_modulate.a = 0
+	kitchen.add_child(_badge)
 	kitchen.add_child(_marks)
 	_marks.confirmed.connect(_contact.bind("knock"))
 	_setup_house()
@@ -333,6 +335,8 @@ func answer(open: bool, from_pipe := false) -> void:
 	_inspecting = false
 	state.answering = open
 	_knock.set_open(open)
+	if open:
+		_journal.player.listen(state.album.installed())
 	panel.visible = not open
 	refresh()
 
@@ -602,6 +606,7 @@ func _render() -> void:
 		_earnings.present(state, options.reduced, Vector2.ZERO, 0)
 		return
 	_night.render(state, options.reduced)
+	_badge.present(state.album.installed(), _pipe if state.room == "workshop" else _rail)
 	var automatic := state.stage == GameState.AUTOMATED
 	var lit := state.elapsed_ms < _light_until or (automatic and state.elapsed_ms % 1000 < 350)
 	var origin := _lamp if state.room == "kitchen" else _receiver
@@ -713,7 +718,7 @@ func refresh() -> void:
 	_mail.present(state, options.large)
 	_notice.present()
 	if _journal.visible:
-		_journal.present(state)
+		_journal.present(state, options.reduced)
 		return
 	_bench.present(state, options, house.visible)
 	if _bench.visible:
@@ -952,8 +957,6 @@ func debug_command(action: String, value: String) -> void:
 func _setup_mail() -> void:
 	$Game/Header.add_child(_mail)
 	_mail.confirmed.connect(_open_journal)
-	_journal.name = "JournalView"
-	_journal.hide()
 	game.add_child(_journal)
 	_journal.closed.connect(_close_journal)
 	_journal.read_letter.connect(_read_letter)
@@ -974,11 +977,7 @@ func _open_journal() -> void:
 	_return_house = house.visible
 	_return_shift = _shift.visible
 	_show_page(_journal)
-	_journal.present(state)
-	if _mail.target.is_empty():
-		_journal.index_page()
-	else:
-		_journal.open_letter(_mail.target)
+	_journal.open_book(state, _mail.target, options.reduced)
 	refresh()
 
 

@@ -1033,3 +1033,144 @@ msgstr "The night light grew whiskers. Now it purrs."
 
 msgid "switch.end.3"
 msgstr "Three voices on the air. Your shift is complete!"
+
+msgid "album.title"
+msgstr "Uninvited sounds"
+
+msgid "album.cord"
+msgstr "Who turned off the light?"
+
+msgid "album.tea"
+msgstr "Tea for three"
+
+msgid "album.slippers"
+msgstr "Walking slippers"
+
+msgid "album.lawyer"
+msgstr "One phone call"
+
+msgid "album.weekend"
+msgstr "Eternal weekend"
+
+msgid "album.lock.tea"
+msgstr "Invite Nina to tea"
+
+msgid "album.lock.slippers"
+msgstr "Doors · Semyon first"
+
+msgid "album.lock.lawyer"
+msgstr "Doors · Nina first"
+
+msgid "album.lock.weekend"
+msgstr "Solve the alarm"
+
+msgid "album.find.cord"
+msgstr "Kitchen · cord shadow"
+
+msgid "album.find.kitchen"
+msgstr "Kitchen · tea glass"
+
+msgid "album.find.workshop"
+msgstr "Workshop · napkin"
+
+msgid "album.find.slippers"
+msgstr "Stairs · footprints"
+
+msgid "album.find.lawyer"
+msgstr "Radio · cat"
+
+msgid "album.find.weekend"
+msgstr "Clock · engraving"
+
+msgid "album.short.cord"
+msgstr "Lamp"
+
+msgid "album.short.tea"
+msgstr "Tea"
+
+msgid "album.short.slippers"
+msgstr "Slippers"
+
+msgid "album.short.lawyer"
+msgstr "Cat"
+
+msgid "album.short.weekend"
+msgstr "Clock"
+
+msgid "album.got.cord"
+msgstr "The light went out. One beat later the cord’s shadow swung. Click!"
+
+msgid "album.got.tea"
+msgstr "Two people at the table. Three clinks!"
+
+msgid "album.got.slippers"
+msgstr "Slap, slap. The slippers walk downstairs on their own."
+
+msgid "album.got.lawyer"
+msgstr "Click! The cat picks up. “Meow! I want a lawyer!”"
+
+msgid "album.got.weekend"
+msgstr "“Weekdays, except eternity.” The clock ticks backwards."
+
+msgid "album.pair"
+msgstr "My ring"
+
+msgid "album.pair.title"
+msgstr "Personal ring"
+
+msgid "album.pair.ask"
+msgstr "Pick two different sounds"
+
+msgid "album.pair.edit"
+msgstr "Tap again to remove"
+
+msgid "album.pair.play"
+msgstr "Listen"
+
+msgid "album.pair.swap"
+msgstr "Swap"
+
+msgid "album.pair.reset"
+msgstr "Default"
+
+msgid "album.pair.install"
+msgstr "Set ring"
+
+msgid "album.pair.cancel"
+msgstr "Cancel"
+
+msgid "album.montage"
+msgstr "Montage"
+
+msgid "album.six"
+msgstr "Track 6 · 03:17"
+
+msgid "album.voice"
+msgstr "A child’s voice\n“Are you still on duty?”"
+
+msgid "album.inspect"
+msgstr "Inspect"
+
+msgid "album.replay"
+msgstr "Replay"
+
+msgid "album.back"
+msgstr "Sounds"
+
+msgid "album.close"
+msgstr "Journal"
+
+msgid "album.needed"
+msgstr "2 for a ring · 5 for a montage"
+
+msgid "album.default"
+msgstr "Default ring"
+
+msgid "album.ring"
+msgstr "Ring"
+
+msgid "album.lock.cord"
+msgstr "Reply to Semyon"
+
+msgid "album.find.tea"
+msgstr "Meet for tea"

@@ -37,6 +37,10 @@ const AUTOMATED := 3
 @export var elapsed_ms: int = 0
 @export var echo_ms: int = 0
 
+var recording_scenes: PackedStringArray:
+	get:
+		return _recording_scenes(_known_fields())
+var album := SoundAlbum.new()
 var board := Switchboard.new()
 var doors := DoorPair.new()
 var alarm := AlarmCase.new()
@@ -256,6 +260,7 @@ func _known_fields() -> Dictionary:
 		"radio_letter_read": radio_letter_read,
 		"sugar_used": sugar_used,
 		"answering": answering,
+		"album": album.snapshot(),
 		"board": board.snapshot(),
 		"doors": doors.snapshot(),
 		"alarm": alarm.snapshot(),
@@ -297,6 +302,7 @@ func restore(data: Dictionary) -> bool:
 	radio_letter_read = data.get("radio_letter_read", false)
 	sugar_used = data.get("sugar_used", false)
 	answering = data.get("answering", false)
+	album.apply_snapshot(data.get("album", {}))
 	board.apply_snapshot(data.get("board", {}))
 	doors.apply_snapshot(data.get("doors", {}))
 	alarm.apply_snapshot(data.get("alarm", {}))
@@ -400,7 +406,21 @@ func _valid_cases(data: Dictionary) -> bool:
 		doors.valid_snapshot(data.get("doors", {}), available)
 		and alarm.valid_snapshot(data.get("alarm", {}), available)
 		and board.valid_snapshot(data.get("board", {}), available)
+		and album.valid_snapshot(data.get("album", {}), _recording_scenes(data))
 	)
+
+
+func _recording_scenes(data: Dictionary) -> PackedStringArray:
+	var ids := PackedStringArray()
+	if data.get("radio_solved", false):
+		ids.append("cord")
+	if data.get("tea", {}).get("destination", "") != "":
+		ids.append("tea")
+	for id: String in data.get("doors", {}).get("seen", []):
+		ids.append(id)
+	if data.get("alarm", {}).get("solved", false):
+		ids.append("weekend")
+	return ids
 
 
 func _valid_delivery(data: Dictionary, key: String, progress: int) -> bool:
