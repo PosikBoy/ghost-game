@@ -1488,3 +1488,12 @@ msgstr "В комнату"
 
 msgid "both.leave"
 msgstr "Закончить"
+
+msgid "beat.end"
+msgstr "Прослушивание закончено"
+
+msgid "beat.kitchen"
+msgstr "Нина · Оркестр"
+
+msgid "beat.workshop"
+msgstr "Семён · Дирижёр"

@@ -1486,3 +1486,12 @@ msgstr "Room"
 
 msgid "both.leave"
 msgstr "Finish"
+
+msgid "beat.end"
+msgstr "Listening session finished"
+
+msgid "beat.kitchen"
+msgstr "Nina · Orchestra"
+
+msgid "beat.workshop"
+msgstr "Semyon · Conductor"
