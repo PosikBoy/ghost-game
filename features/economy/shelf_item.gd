@@ -1,8 +1,14 @@
 class_name ShelfItem
 extends ActionButton
 
+const Art := preload("res://ui/header_art.gd")
+
 var _title := ""
-var _detail := ""
+var _price := ""
+var _rate := ""
+var _inset := Palette.box(ShopTheme.INK, 6)
+var _gold := Palette.box(Art.GOLD, 4)
+var _saving := Palette.box(Color("#264a72"), 4)
 var _fraction := 0.0
 var _large := false
 var _goal := false
@@ -32,65 +38,79 @@ func present(
 	var affordable := not owned and fear >= price
 	if affordable != _affordable:
 		_affordable = affordable
-		var fill := ShopTheme.SUN if affordable else ShopTheme.STEEL
+		var fill := ShopTheme.SEA if affordable else ShopTheme.STEEL
 		ShopTheme.button(self, fill)
-	_detail = GameText.rate(gain)
+	_rate = GameText.rate(gain)
+	_price = str(price) if affordable else "%d/%d" % [floori(fear), price]
+	var detail := "✓ " + _rate
 	if affordable:
-		_detail = "%s %d %s" % [tr("game.ready"), price, _detail]
+		detail = "%s %s %s" % [tr("game.ready"), _price, _rate]
 	elif not owned:
-		_detail = "%d/%d · %s" % [floori(fear), price, _detail]
-	accessibility_name = "%s %s%s" % [title, "✓ " if owned else "", _detail]
+		detail = "%s · %s" % [_price, _rate]
+	accessibility_name = "%s %s" % [title, detail]
 	if _goal:
 		accessibility_name = tr("shelf.goal") + " · " + accessibility_name
 	queue_redraw()
 
 
 func _draw() -> void:
-	var ink := Color.WHITE
-	var start := 23 if _goal else 7
-	_line(_title, start, 21, size.x - start - 7, ink)
+	var title_width := size.x - 31 - (22 if _goal else 7)
+	Art.caption(self, _title, Vector2(31, 21), title_width, 19 if _large else 16)
 	if _goal:
 		_bookmark()
+	var strip := Rect2(6, 28, size.x - 12, 29)
+	draw_style_box(_inset, strip)
+	var split := floorf(size.x * 0.56)
 	if disabled:
-		_line(_detail, 0, 46, size.x, Palette.MINT)
 		_check()
 	else:
-		_line(_detail, 28, 43, size.x - 32, ink)
-		var bar := Rect2(12, 50, size.x - 24, 6)
-		draw_rect(bar, Palette.NIGHT)
-		bar.size.x = floorf(bar.size.x * _fraction)
-		draw_rect(bar, Palette.PLUM if _affordable else Palette.GOLD)
-	draw_set_transform(Vector2(6, 28 if disabled else 25), 0, Vector2(2, 2))
+		_draw_price(Rect2(8, 30, split - 8, 25))
+	Art.caption(
+		self, _rate, Vector2(split, 49), size.x - split - 6, 20 if _large else 18, ShopTheme.GREEN
+	)
+	draw_set_transform(Vector2(7, 5), 0, Vector2(2, 2))
 	if name == &"QuickSpoon":
 		_spoon()
 	else:
 		_bulb()
 
 
-func _line(label: String, x: int, baseline: int, width: float, ink: Color) -> void:
-	var font := get_theme_font("font")
-	var pt := 19 if _large else 16
-	while pt > 13 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > width:
-		pt -= 1
-	draw_string_outline(
-		font, Vector2(x, baseline), label, HORIZONTAL_ALIGNMENT_CENTER, width, pt, 3, ShopTheme.INK
-	)
-	draw_string(font, Vector2(x, baseline), label, HORIZONTAL_ALIGNMENT_CENTER, width, pt, ink)
+func _draw_price(tag: Rect2) -> void:
+	draw_style_box(_gold if _affordable else _saving, tag)
+	if _affordable:
+		Art.sprite(self, Art.TOKEN, tag.get_center() - Vector2(15, 0), 1)
+		draw_string(
+			get_theme_font("font", "Title"),
+			tag.get_center().floor() + Vector2(-4, 7),
+			_price,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			32,
+			21 if _large else 19,
+			ShopTheme.INK
+		)
+	else:
+		Art.sprite(self, Art.TOKEN, Vector2(18, 41), 1)
+		Art.caption(self, _price, Vector2(28, 47), tag.size.x - 22, 17 if _large else 15)
+		var bar := Rect2(12, 51, tag.size.x - 8, 3)
+		draw_rect(bar, ShopTheme.INK)
+		bar.size.x = floorf(bar.size.x * _fraction)
+		draw_rect(bar, Art.GOLD)
 
 
 func _bookmark() -> void:
-	draw_rect(Rect2(9, 0, 12, 14), Palette.CORAL)
+	var left := size.x - 18
+	draw_rect(Rect2(left, 0, 12, 14), Palette.CORAL)
 	for i in 3:
-		draw_rect(Rect2(9, 14 + i * 2, 6 - i * 2, 2), Palette.CORAL)
-		draw_rect(Rect2(15 + i * 2, 14 + i * 2, 6 - i * 2, 2), Palette.CORAL)
-	draw_rect(Rect2(12, 5, 6, 2), Palette.NIGHT)
-	draw_rect(Rect2(14, 3, 2, 6), Palette.NIGHT)
+		draw_rect(Rect2(left, 14 + i * 2, 6 - i * 2, 2), Palette.CORAL)
+		draw_rect(Rect2(left + 6 + i * 2, 14 + i * 2, 6 - i * 2, 2), Palette.CORAL)
+	draw_rect(Rect2(left + 3, 5, 6, 2), Palette.NIGHT)
+	draw_rect(Rect2(left + 5, 3, 2, 6), Palette.NIGHT)
 
 
 func _check() -> void:
-	for i in 7:
-		var y := 42 - 2 * absi(i - 2)
-		draw_rect(Rect2(size.x - 30 + 2 * i, y, 4, 4), Palette.MINT)
+	for i in 9:
+		var y := 46 - 2 * absi(i - 3)
+		draw_rect(Rect2(floorf(size.x * 0.28) - 8 + 2 * i, y, 4, 4), ShopTheme.GREEN)
 
 
 func _spoon() -> void:
