@@ -1396,6 +1396,9 @@ msgstr "Сохранено у Нины"
 msgid "tea.saved.workshop"
 msgstr "Сохранено у Семёна"
 
+msgid "second.next"
+msgstr "Дальше — отвёртки за 1 440"
+
 msgid "break.payback"
 msgstr "Вернёт 360 за 3 мин при этом эхе"
 

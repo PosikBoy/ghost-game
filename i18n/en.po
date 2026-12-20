@@ -1394,6 +1394,9 @@ msgstr "Saved at Nina’s"
 msgid "tea.saved.workshop"
 msgstr "Saved at Semyon’s"
 
+msgid "second.next"
+msgstr "Next up — screwdrivers for 1,440"
+
 msgid "break.payback"
 msgstr "Earns back 360 in 3 min with this echo"
 
