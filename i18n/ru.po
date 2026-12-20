@@ -266,7 +266,7 @@ msgid "radio.reverse"
 msgstr "В трубе прогноз погоды. За позавчера! Смотри на стрелку."
 
 msgid "radio.clue"
-msgstr "03:17. Этаж 6. Вера, это же твой голос! Ты кого там ищешь?"
+msgstr "03:17. Этаж 6. На ленте мой голос просит чаю. А я ещё и рта не открыл!"
 
 msgid "radio.stamp"
 msgstr "03:17  ·  Этаж 6"
@@ -289,8 +289,26 @@ msgstr "Перенести  ·  %s"
 msgid "shift.total"
 msgstr "Дом с эхом здесь  ·  %s"
 
+msgid "bridge.window"
+msgstr "Шестой огонёк"
+
+msgid "bridge.visit"
+msgstr "К Семёну на II этаж"
+
+msgid "bridge.short"
+msgstr "Не хватает %d"
+
+msgid "shift.compare"
+msgstr "Доход дома с эхом по адресу"
+
+msgid "shift.transfer"
+msgstr "Перенести"
+
+msgid "shift.place"
+msgstr "Назначить"
+
 msgid "radio.found"
-msgstr "Вера, узнал твой голос! На ленте отметка «03:17. Этаж 6»."
+msgstr "03:17. Этаж 6. «Чаю бы…» Это я завтра. Опять без завтрака."
 
 msgid "debug.title"
 msgstr "Отладка"

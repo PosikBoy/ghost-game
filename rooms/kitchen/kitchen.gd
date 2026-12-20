@@ -4,6 +4,7 @@ extends Control
 # Everything is measured in source pixels from a fixed point above the table.
 const CENTER := Vector2(80, 68)
 const SHADE := Vector2(80, 39)
+const REFLECTION := Vector2(24, 22)
 const RADIATOR := Vector2(134, 82)
 const MARKS := Vector2i(149, 32)
 const OUTGOING_MS := [0, 400]
@@ -29,6 +30,12 @@ const LILAC := Color("#bc98ff")
 const ICE := Color("#beeaff")
 const MINT := Color("#99e5d2")
 const TEAL := Color("#389493")
+
+var inspecting := false:
+	set(value):
+		if inspecting != value:
+			inspecting = value
+			queue_redraw()
 
 var knock: bool = false:
 	set(value):
@@ -106,7 +113,7 @@ func animate_at(ms: int) -> void:
 	if _sugar_start_ms >= 0 and (ms < _sugar_start_ms or ms >= _sugar_start_ms + SUGAR_MS):
 		_sugar_start_ms = -1
 		queue_redraw()
-	if moved and not _reduced and (_bulb or _spoon or _sugar_start_ms >= 0):
+	if moved and not _reduced and (_bulb or _spoon or _sugar_start_ms >= 0 or _guiding()):
 		queue_redraw()
 
 
@@ -129,6 +136,13 @@ func upgrades(bulb: bool, spoon: bool, echo: bool) -> void:
 
 func lamp_center() -> Vector2:
 	return _origin() + SHADE * _zoom()
+
+
+func reflection_center() -> Vector2:
+	# Leave room for half of the touch target and the gap beside the shade.
+	var light := _origin() + REFLECTION * _zoom()
+	var right := lamp_center().x - lamp_size().x * 0.5 - 32
+	return Vector2(clampf(light.x, 24, right), clampf(light.y, 24, size.y - 24))
 
 
 func lamp_size() -> Vector2:
@@ -172,6 +186,10 @@ func preview_product(id: String) -> void:
 		queue_redraw()
 
 
+func _guiding() -> bool:
+	return _stage == GameState.AUTOMATED and not _spoon and not _solved
+
+
 func _draw() -> void:
 	draw_set_transform(_origin(), 0.0, Vector2.ONE * _zoom())
 	# Cover both margins, including the odd pixel left by a floored origin.
@@ -183,7 +201,13 @@ func _draw() -> void:
 	_clock()
 	_radiator()
 	_lamp(int(margin.y))
+	if _guiding():
+		_shadow()
+		_pipe_cue()
+		draw_set_transform(_origin() + Vector2(10, 0) * _zoom(), 0.0, Vector2.ONE * _zoom())
 	_ghost()
+	if _guiding():
+		draw_set_transform(_origin(), 0.0, Vector2.ONE * _zoom())
 	_nina()
 	_table()
 	_tea()
@@ -292,6 +316,8 @@ func _window() -> void:
 	_block(6, 64, 51, 2, GOLD)
 	_windows_at_night()
 	_curtains()
+	if _solved:
+		_reflection()
 
 
 func _windows_at_night() -> void:
@@ -300,11 +326,34 @@ func _windows_at_night() -> void:
 	for i in range(5):
 		_block(22, 32 + 6 * i, 5, 3, GOLD)
 		_block(22, 32 + 6 * i, 5, 1, BUTTER)
-	if _solved:
-		_rounded(19, 20, 11, 10, MINT)
-		_rounded(20, 21, 9, 8, INK)
-		_rounded(21, 22, 7, 6, MINT)
-		_block(22, 23, 5, 4, LIGHT)
+
+
+func _reflection() -> void:
+	# A double frame above the roof sets the sixth light apart from the five panes.
+	var x := int(REFLECTION.x)
+	var y := int(REFLECTION.y)
+	_rounded(x - 8, y - 8, 17, 17, INK)
+	_rounded(x - 7, y - 7, 15, 15, MINT)
+	_rounded(x - 5, y - 5, 11, 11, INK)
+	_rounded(x - 4, y - 4, 9, 9, TEAL)
+	_block(x - 3, y - 3, 7, 7, LIGHT)
+	_spark(x - 9, y - 2, LIGHT)
+	_spark(x + 7, y - 6, LIGHT)
+	if not inspecting:
+		return
+	# On the other side of the glass, a copper riser runs past the second floor.
+	_block(34, 13, 17, 23, INK)
+	_block(35, 14, 9, 21, BLUE)
+	for post in [36, 40]:
+		_block(post, 19, 2, 10, LIGHT)
+	_block(45, 13, 5, 23, WINE)
+	_block(46, 13, 3, 23, CORAL)
+	for band in [17, 26]:
+		_rounded(43, band, 9, 6, INK)
+		_block(44, band + 1, 7, 4, MINT)
+		_block(45, band + 2, 5, 1, LIGHT)
+	_block(20, 49, 9, 5, MINT)
+	_block(22, 50, 5, 3, LIGHT)
 
 
 func _curtains() -> void:
@@ -506,6 +555,41 @@ func _shade(bright: bool) -> void:
 	_block(60, 37, 10, 2, LIGHT)
 
 
+func _shadow() -> void:
+	# The switch springs back at 350 ms. Its shadow keeps swinging towards the pipe.
+	var phase := _animation_ms % 1000
+	var swing := 1.0 if _reduced else sin((phase - 350) * TAU / 1000.0)
+	var reach := 10 + roundi(swing * 3)
+	for step in 8:
+		_block(99 + roundi(step * reach / 8.0), 42 + step * 2, 3, 3, VIOLET)
+	var x := 100 + reach
+	_rounded(x - 5, 55, 11, 11, VIOLET)
+	_rounded(x - 4, 56, 9, 9, INK)
+	for i in 3:
+		_block(x - 3 + i, 59 + i, 2, 1, LILAC)
+		_block(x + 2 - i, 59 + i, 2, 1, LILAC)
+
+
+func _pipe_cue() -> void:
+	_block(65, 72, 57, 5, WINE)
+	_block(66, 73, 55, 3, CORAL)
+	_block(67, 73, 54, 1, BUTTER)
+	for x in [65, 84]:
+		_block(x, 71, 5, 7, WINE)
+		_block(x + 1, 72, 3, 5, PEACH)
+		_block(x + 1, 72, 3, 1, LIGHT)
+	if knock:
+		return
+	var echo := _reduced or _animation_ms % 1000 >= 600
+	for y in [MARKS.y - 8, MARKS.y + 2]:
+		_rounded(MARKS.x - 6, y, 12, 7, INK)
+		_block(MARKS.x - 5, y + 1, 10, 5, GOLD if echo else PEACH)
+		_block(MARKS.x - 4, y + 2, 8, 2, LIGHT)
+	if echo:
+		_spark(MARKS.x - 9, MARKS.y - 2, RED)
+		_spark(MARKS.x - 6, MARKS.y + 12, RED)
+
+
 func _pull_switch() -> void:
 	var y := 51 if not _lit or _reduced or _manual else 53
 	_block(94, 40, 3, y - 38, INK)
@@ -562,9 +646,13 @@ func _nina() -> void:
 	_rounded(33, 74, 15, 8, LILAC)
 	_block(35, 75, 7, 2, Color("#e8cbff"))
 	_block(44, 75, 3, 7, PAPER)
-	var hand_y := 70 if surprise else 76
+	var hand_y := 70 if surprise or _guiding() else 76
 	_rounded(47, hand_y, 9, 7, WINE)
 	_rounded(48, hand_y + 1, 7, 5, Color("#ffbb8d"))
+	if _guiding():
+		_block(54, 71, 12, 4, WINE)
+		_block(53, 72, 12, 2, Color("#ffbb8d"))
+		_spark(66, 67, RED)
 	if surprise:
 		_block(63, 46, 2, 5, RED)
 		_block(63, 53, 2, 2, RED)

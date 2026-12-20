@@ -35,6 +35,7 @@ var _upgrades := UpgradeShelf.new()
 var _buy := Shelf.new()
 var _reply: ActionButton
 var _inspect: ActionButton
+var _link := WorkshopLink.new()
 var _marks := ActionButton.new()
 var _pipe_invite := false
 var _rail := ActionButton.new()
@@ -128,6 +129,7 @@ func _ready() -> void:
 	_shift.changed.connect(refresh)
 	_shift.selected.connect(_buy_upgrade)
 	panel.add_child(_upgrades)
+	_link.setup(panel, kitchen, _inspect_clue, _unlock)
 	_upgrades.selected.connect(_buy_upgrade)
 	_upgrades.preview_changed.connect(refresh)
 	_shift.closed.connect(shift.bind(false))
@@ -143,7 +145,8 @@ func _ready() -> void:
 	_shift_button.size_flags_stretch_ratio = 1.3
 	_buy.name = "BuyLamp"
 	panel.add_child(_buy)
-	_buy.started.connect(_begin_lamp_purchase)
+	for item: ActionButton in [_buy, _link]:
+		item.started.connect(_begin_purchase.bind(item))
 	_buy.confirmed.connect(_purchase)
 	_radio_buy = Palette.action(panel, "BuyRadio", "", _buy_radio, Palette.MINT)
 	var row := HBoxContainer.new()
@@ -252,7 +255,9 @@ func overview() -> void:
 
 
 func _unlock() -> void:
-	if state.buy("workshop"):
+	if _owner != null or not (house.visible or _link.is_visible_in_tree()):
+		return
+	if state.workshop_unlocked or state.buy("workshop"):
 		enter("workshop")
 		session.save(state, _now())
 
@@ -313,7 +318,7 @@ func _press(button: ActionButton) -> void:
 	if _knock.visible:
 		_choose("knock" if radiator else "radio" if state.room == "workshop" else "light")
 		return
-	if _owner != null or _buy.is_held() or _upgrades.busy() or not _shift.preview.is_empty():
+	if _owner or _buy.is_held() or _link.is_held() or _upgrades.busy() or _shift.preview != "":
 		return
 	_upgrades.blocked = true
 	_shift.blocked = true
@@ -350,6 +355,7 @@ func shift(open: bool, goods := false) -> void:
 		_shift.open(goods)
 	else:
 		_shift.hide()
+	_inspecting = false
 	panel.visible = not open
 	refresh()
 
@@ -381,6 +387,9 @@ func send_answer() -> void:
 
 
 func _inspect_clue() -> void:
+	if _owner or _upgrades.busy() or _flour.visible or _shift.visible:
+		return
+	_cancel()
 	_inspecting = not _inspecting
 	refresh()
 
@@ -398,9 +407,9 @@ func _buy_upgrade(id: String) -> void:
 	refresh()
 
 
-func _begin_lamp_purchase() -> void:
+func _begin_purchase(item: ActionButton) -> void:
 	if _owner != null:
-		_buy.cancel()
+		item.cancel()
 
 
 func _purchase() -> void:
@@ -531,6 +540,7 @@ func _exit_tree() -> void:
 
 func set_language(language: String) -> void:
 	_buy.cancel()
+	_link.cancel()
 	_shift.cancel_offer()
 	options.language = language
 	_change_options()
@@ -644,7 +654,7 @@ func _render() -> void:
 		options.reduced
 	)
 	kitchen.sugar(state.sugar_used)
-	_marks.visible = kitchen.has_marks()
+	_marks.visible = kitchen.has_marks() or (automatic and not state.spoon and not state.solved)
 	var rate := _earnings.passive
 	if _marks.visible and rate.get_global_rect().intersects(_marks.get_global_rect()):
 		rate.global_position.x = _marks.global_position.x - rate.size.x - 8
@@ -735,7 +745,8 @@ func refresh() -> void:
 	speech.get_node("Text/Name").text = tr("game.semyon" if upstairs else "game.nina")
 	_rail.visible = automatic
 	_buy.visible = not automatic
-	_upgrades.visible = automatic and not upstairs
+	_link.present(state, _inspecting, _shift.visible)
+	_upgrades.visible = automatic and not upstairs and not _inspecting
 	if _upgrades.visible and panel.visible:
 		_upgrades.present(state, options.large)
 		if not solved:
@@ -772,7 +783,7 @@ func _present_first(automatic: bool) -> void:
 	_read.visible = not automatic
 	_flash.custom_minimum_size.y = 48 if automatic else 64
 	if automatic:
-		if _upgrades.is_visible_in_tree() and state.solved:
+		if panel.visible and state.room == "kitchen" and state.solved:
 			speech.get_node("Text/Name").text = tr("game.nina") + "   ·   " + tr("knock.stamp")
 			hint.hide()
 			line.custom_minimum_size.y = 0
@@ -827,7 +838,7 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 			line.text = tr("pipe.invite") + " " + line.text
 		hint.text = _knock.describe()
 	elif _shift.visible:
-		_present_shift(upstairs)
+		_shift.present(state)
 	elif not preview.is_empty():
 		line.text = preview
 	elif solved:
@@ -847,20 +858,6 @@ func _present_dialogue(upstairs: bool, solved: bool) -> void:
 			_intro.nudge if not _intro.nudge.is_empty() else _intro.dialogue(state.stage)
 		)
 		hint.text = tr("game.auto_hint" if state.stage == 3 else "game.hold_hint")
-
-
-func _present_shift(upstairs: bool) -> void:
-	line.custom_minimum_size.y = 0
-	speech.get_node("Text/Name").text = (
-		tr("shift.none") if state.echo == "" else tr("house.on") % tr("game." + state.echo)
-	)
-	var progress := state.radio_ms if upstairs else state.echo_ms
-	var minutes := ceili((state.balance.letter_delay_ms - progress) / 60000.0)
-	var status := GameText.minutes(minutes) if minutes > 0 else tr("shift.ready")
-	if state.echo != state.room and minutes > 0:
-		status = tr("shift.paused")
-	line.text = tr("shift.semyon" if upstairs else "shift.nina") + "\n" + status
-	_shift.present(state, line.text)
 
 
 func _show_debug() -> void:
@@ -940,6 +937,7 @@ func debug_command(action: String, value: String) -> void:
 	_flour.hide()
 	_light_until = 0
 	_intro = FirstShift.new()
+	_inspecting = false
 	_greeting_ms = 0
 	_spoken_key = ""
 	_journal.hide()

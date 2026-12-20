@@ -265,7 +265,7 @@ msgid "radio.reverse"
 msgstr "A weather report in the pipe. Two days late! Follow the arrow."
 
 msgid "radio.clue"
-msgstr "03:17. Floor 6. Vera, that’s your voice! Who are you looking for?"
+msgstr "03:17. Floor 6. That’s my voice asking for tea. I haven’t said a word yet!"
 
 msgid "radio.stamp"
 msgstr "03:17  ·  Floor 6"
@@ -288,8 +288,26 @@ msgstr "Move echo  ·  %s"
 msgid "shift.total"
 msgstr "With echo here  ·  %s"
 
+msgid "bridge.window"
+msgstr "Sixth light"
+
+msgid "bridge.visit"
+msgstr "Visit Semyon on floor II"
+
+msgid "bridge.short"
+msgstr "Need %d more"
+
+msgid "shift.compare"
+msgstr "House income by echo location"
+
+msgid "shift.transfer"
+msgstr "Move echo"
+
+msgid "shift.place"
+msgstr "Assign echo"
+
 msgid "radio.found"
-msgstr "Vera, I know that voice! The strip says “03:17. Floor 6.”"
+msgstr "03:17. Floor 6. “Tea, please…” That’s me tomorrow. Skipped breakfast again."
 
 msgid "debug.title"
 msgstr "Debug"

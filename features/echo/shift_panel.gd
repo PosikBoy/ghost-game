@@ -18,7 +18,11 @@ var _info := VBoxContainer.new()
 var _breakdown := ShopIncome.new()
 var _goal := Label.new()
 var _detail := Label.new()
+var _stamp := Control.new()
+var _compare := Label.new()
+var _addresses := HBoxContainer.new()
 var _echo: ActionButton
+var _other: ActionButton
 var _heading := Label.new()
 var _close: ActionButton
 var _count := 0
@@ -70,21 +74,30 @@ func _ready() -> void:
 		_goods.add_child(item)
 		_rows[id] = item
 	body.add_child(_breakdown)
+	_info.hide()
 	body.add_child(_info)
+	_detail.name = "EchoProgress"
 	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.custom_minimum_size.y = 104
-	_detail.add_theme_stylebox_override("normal", Palette.box(ShopTheme.STEEL, 9, 8))
+	_detail.add_theme_stylebox_override("normal", Palette.box(ShopTheme.STEEL, 9, 5))
 	_detail.add_theme_constant_override("line_spacing", 6)
-	var stamp := Control.new()
-	stamp.custom_minimum_size.y = 36
-	stamp.draw.connect(func(): ShopIcons.draw(stamp, "echo", stamp.size / 2))
+	_stamp.custom_minimum_size.y = 36
+	_stamp.draw.connect(func(): ShopIcons.draw(_stamp, "echo", _stamp.size / 2))
 	_info.add_theme_constant_override("separation", 8)
-	_info.add_child(stamp)
+	_info.add_child(_stamp)
 	_info.add_child(_detail)
-	_echo = Palette.action(_info, "Assign", "", _assign)
-	_echo.custom_minimum_size.y = 54
+	_compare.name = "EchoComparison"
+	_compare.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_compare.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.add_child(_compare)
+	_info.add_child(_addresses)
+	_echo = Palette.action(_addresses, "Assign", "", _assign.bind(false))
+	_other = Palette.action(_addresses, "AssignOther", "", _assign.bind(true))
+	for item: ActionButton in [_echo, _other]:
+		item.custom_minimum_size.y = 54
+		item.started.connect(_begin_transfer.bind(item))
 
 
 func _draw() -> void:
@@ -105,11 +118,14 @@ func open(goods: bool) -> void:
 func _switch(page: Page) -> void:
 	if not preview.is_empty():
 		return
+	cancel_offer()
 	_page = page
 	changed.emit()
 
 
 func cancel_offer() -> void:
+	_echo.cancel()
+	_other.cancel()
 	if not preview.is_empty():
 		_rows[preview].cancel()
 
@@ -128,12 +144,23 @@ func _end(id: String) -> void:
 		changed.emit()
 
 
-func _assign() -> void:
-	_state.assign_echo("" if _state.echo == _state.room else _state.room)
-	changed.emit()
+func _begin_transfer(item: ActionButton) -> void:
+	var other := _other if item == _echo else _echo
+	if blocked or other.is_held():
+		item.cancel()
 
 
-func present(state: GameState, letter: String) -> void:
+func _other_room() -> String:
+	return "workshop" if _state.room == "kitchen" else "kitchen"
+
+
+func _assign(other: bool) -> void:
+	var room := _other_room() if other else _state.room
+	if _state.assign_echo("" if _state.echo == room else room):
+		changed.emit()
+
+
+func present(state: GameState) -> void:
 	_state = state
 	_count = ShopForecast.available(state)
 	_heading.text = tr("shop.title")
@@ -153,10 +180,8 @@ func present(state: GameState, letter: String) -> void:
 	_goal.text = ShopForecast.goal(state, preview)
 	if _page == Page.INCOME:
 		_goal.text = tr("shop.sources")
-	if _page == Page.ECHO and state.workshop_unlocked:
-		var radio := state.balance.radio_per_second if state.radio else 0
-		var boost := radio if state.room == "workshop" else state.kitchen_base()
-		_goal.text = tr("shift.total") % GameText.rate(state.kitchen_base() + radio + boost * 0.5)
+	if _page == Page.ECHO and state.workshop_unlocked and not state.radio_solved:
+		_goal.text = tr("shift.total") % GameText.rate(_total(state.room))
 	_goal.add_theme_font_size_override("font_size", 18 if large else 16)
 	_goods.visible = _page == Page.GOODS
 	_info.visible = _page == Page.ECHO
@@ -166,7 +191,7 @@ func present(state: GameState, letter: String) -> void:
 	elif _breakdown.visible:
 		_breakdown.present(state)
 	else:
-		_present_info(letter)
+		_present_info()
 
 
 func _present_goods(large: bool) -> void:
@@ -222,20 +247,32 @@ func _present_goods(large: bool) -> void:
 	)
 
 
-func _present_info(letter: String) -> void:
+func _present_info() -> void:
 	var upstairs := _state.room == "workshop"
 	var solved := _state.radio_solved if upstairs else _state.solved
 	var active := _state.echo == _state.room
 	var kitchen := _state.kitchen_base()
 	var radio := _state.balance.radio_per_second if _state.radio else 0
-	_echo.visible = _page == Page.ECHO and solved
+	_addresses.visible = solved
+	_other.visible = _state.radio_solved
+	_stamp.visible = not _state.radio_solved
+	_compare.visible = _state.radio_solved
 	if not solved:
 		_detail.text = tr("shop.locked" if _state.stage == GameState.AUTOMATED else "shop.start")
 		return
 	var status := (
 		tr("shift.none") if _state.echo.is_empty() else tr("house.on") % tr("game." + _state.echo)
 	)
-	_detail.text = status + "\n" + letter
+	if _state.radio_solved:
+		_detail.text = status + "\n" + _letter_progress()
+		_compare.text = tr("shift.compare")
+		var kitchen_button := _other if upstairs else _echo
+		if kitchen_button.get_index() != 0:
+			_addresses.move_child(kitchen_button, 0)
+		_address(_echo, _state.room)
+		_address(_other, _other_room())
+		return
+	_detail.text = status + "\n" + _letter(upstairs)
 	var bonus := (radio if upstairs else kitchen) * 0.5
 	_echo.text = (
 		tr("shift.free")
@@ -243,3 +280,54 @@ func _present_info(letter: String) -> void:
 		else tr("shift.assign" if _state.echo == "" else "shift.move") % GameText.rate(bonus)
 	)
 	ShopTheme.button(_echo, ShopTheme.STEEL if active else ShopTheme.SEA)
+
+
+func _address(item: ActionButton, room: String) -> void:
+	var active := _state.echo == room
+	var action := tr("shift.place" if _state.echo.is_empty() else "shift.transfer")
+	var total := GameText.rate(_total(room))
+	if active:
+		total = "✓  " + total
+		action = tr("shift.free")
+	item.text = "%s\n%s\n%s" % [tr("game." + room), total, action]
+	ShopTheme.button(
+		item, ShopTheme.STEEL if active else ShopTheme.SEA, get_theme_default_font_size()
+	)
+
+
+func _total(room: String) -> float:
+	var radio := _state.balance.radio_per_second if _state.radio else 0
+	var kitchen := Economy.income_units_per_ms(_state.kitchen_base(), room == "kitchen")
+	var workshop := Economy.income_units_per_ms(radio, room == "workshop")
+	return (kitchen + workshop) * 1000.0 / Economy.UNITS_PER_POINT
+
+
+func _letter_progress() -> String:
+	return (
+		"%s %s\n%s %s"
+		% [
+			tr("shift.nina"),
+			_progress(_state.echo_ms, _state.letter),
+			tr("shift.semyon"),
+			_progress(_state.radio_ms, _state.radio_letter)
+		]
+	)
+
+
+func _progress(ms: int, delivered: bool) -> String:
+	if delivered:
+		return "✓"
+	return _clock(ms) + "/" + _clock(_state.balance.letter_delay_ms)
+
+
+func _clock(ms: int) -> String:
+	return "%d:%02d" % [floori(ms / 60000.0), floori(ms / 1000.0) % 60]
+
+
+func _letter(upstairs: bool) -> String:
+	var progress := _state.radio_ms if upstairs else _state.echo_ms
+	var minutes := ceili((_state.balance.letter_delay_ms - progress) / 60000.0)
+	var status := GameText.minutes(minutes) if minutes > 0 else tr("shift.ready")
+	if _state.echo != _state.room and minutes > 0:
+		status = tr("shift.paused")
+	return tr("shift.semyon" if upstairs else "shift.nina") + "\n" + status

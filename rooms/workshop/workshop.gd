@@ -127,16 +127,19 @@ func _free_reception() -> void:
 	_rounded(68, 72, 81, 16, PAPER)
 	for x in [80, 135]:
 		_block(x, 69, 8, 5, GOLD)
+	_print_tag(tr("radio.free"), 69, 80, 79)
+
+
+func _print_tag(message: String, x: int, y: int, span: int) -> void:
 	var font := get_theme_font("font", "Title")
-	var message := tr("radio.free")
-	var width := 79 * _zoom()
+	var width := span * _zoom()
 	var font_size := get_theme_default_font_size()
 	while (
 		font_size > 10
 		and font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width
 	):
 		font_size -= 1
-	var baseline := _origin() + Vector2(69, 80) * _zoom()
+	var baseline := _origin() + Vector2(x, y) * _zoom()
 	baseline.y += (font.get_ascent(font_size) - font.get_descent(font_size)) / 2
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	draw_string(font, baseline.round(), message, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, INK)
@@ -371,17 +374,34 @@ func _scale() -> void:
 
 
 func _receipt() -> void:
-	_block(89, 65, 25, 3, INK)
-	_block(91, 66, 21, 16, ROSE)
-	_block(90, 66, 21, 16, PAPER)
-	_block(90, 66, 21, 2, STEEL)
+	# Leave the printed clue in view when the letter arrives.
+	_block(87, 65, 30, 4, INK)
+	_block(90, 66, 24, 6, STEEL)
+	_block(91, 67, 22, 4, PAPER)
+	_rounded(64, 71, 70, 17, ROSE)
+	_rounded(63, 70, 70, 17, INK)
+	_rounded(64, 71, 68, 15, PAPER)
+	for x in range(67, 130, 6):
+		_block(x, 85, 3, 1, STEEL)
 	if _letter:
-		_rounded(98, 69, 8, 9, CORAL)
-		_rounded(95, 72, 6, 5, CORAL)
-		_block(98, 77, 8, 3, ROSE)
-		_block(99, 78, 6, 1, GOLD)
-		_block(100, 72, 4, 1, WHITE)
-		_block(101, 71, 2, 3, WHITE)
-	else:
-		for i in 3:
-			_block(93, 70 + i * 3, 14 - 3 * i, 1, SEA)
+		_rounded(53, 71, 9, 10, CORAL)
+		_rounded(50, 74, 6, 5, CORAL)
+		_block(53, 80, 9, 3, ROSE)
+		_block(54, 81, 7, 1, GOLD)
+		_block(55, 74, 5, 1, WHITE)
+		_block(57, 72, 1, 5, WHITE)
+	_tape_tail()
+	_print_tag(tr("radio.stamp"), 65, 78, 66)
+
+
+func _tape_tail() -> void:
+	_block(136, 66, 4, 12, INK)
+	_block(137, 67, 1, 10, ROSE)
+	_block(137, 76, 11, 3, INK)
+	_block(140, 77, 6, 1, ROSE)
+	_block(146, 77, 4, 8, INK)
+	_block(147, 79, 1, 5, ROSE)
+	_block(136, 83, 12, 3, INK)
+	_block(137, 84, 9, 1, ROSE)
+	_block(135, 85, 4, 4, INK)
+	_block(136, 88, 6, 2, INK)
