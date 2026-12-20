@@ -21,6 +21,7 @@ const SIGNALS := ["light", "knock", "radio"]
 const STARTS := [
 	["knock", "light", "light"], ["light", "light", "knock"], ["radio", "radio", "knock"]
 ]
+const REWIRE_GOALS := ["light", "light", "radio"]
 const GOALS := [
 	["light", "radio", "radio"], ["knock", "knock", "radio"], ["knock", "knock", "light"]
 ]

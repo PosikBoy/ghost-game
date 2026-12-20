@@ -27,6 +27,7 @@ func _settings_frames() -> bool:
 			if next == "Large":
 				await _tap("FlourMode")
 				await _tap("HandMode")
+				await _tap("RewireMode")
 			await _game.get_tree().process_frame
 			var label := (
 				"settings_%s_%s_%s"
@@ -67,7 +68,8 @@ func _check_contrast(image: Image) -> bool:
 		"Large": _game.options.large,
 		"Reduced": _game.options.reduced,
 		"HandMode": _game.options.hand,
-		"FlourMode": _game.options.flour
+		"FlourMode": _game.options.flour,
+		"RewireMode": _game.options.rewire
 	}
 	for id in enabled:
 		var button := menu.find_child(id, true, false) as Button

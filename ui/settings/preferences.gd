@@ -6,6 +6,7 @@ var reduced := false
 var large := false
 var flour := false
 var hand := false
+var rewire := false
 var _path: String
 
 
@@ -15,6 +16,7 @@ func _init(path: String = "") -> void:
 	if path != "" and config.load(path) == OK:
 		language = str(config.get_value("display", "language", "system"))
 		reduced = config.get_value("display", "reduced", false) == true
+		rewire = config.get_value("variants", "rewire", false) == true
 		hand = config.get_value("variants", "hand", false) == true
 		flour = config.get_value("variants", "flour", false) == true
 		large = config.get_value("display", "large", false) == true
@@ -43,4 +45,5 @@ func store() -> bool:
 	config.set_value("display", "large", large)
 	config.set_value("variants", "flour", flour)
 	config.set_value("variants", "hand", hand)
+	config.set_value("variants", "rewire", rewire)
 	return config.save(_path) == OK

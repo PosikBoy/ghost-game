@@ -1201,3 +1201,33 @@ msgstr "Reply to Semyon"
 
 msgid "album.find.tea"
 msgstr "Meet for tea"
+
+msgid "rewire.mode"
+msgstr "Semyon’s request"
+
+msgid "rewire.join"
+msgstr "Give Semyon light"
+
+msgid "switch.home"
+msgstr "Home"
+
+msgid "switch.accept"
+msgstr "Give Semyon light"
+
+msgid "switch.original"
+msgstr "First win"
+
+msgid "switch.title.5"
+msgstr "Semyon changed his mind"
+
+msgid "rewire.ask"
+msgstr "Semyon: “Could I have the light back? I was reading the instructions.”"
+
+msgid "rewire.need"
+msgstr "Semyon needs light. Tap a part to remove it."
+
+msgid "switch.end.5"
+msgstr "Semyon found the instructions. Right on his forehead!"
+
+msgid "switch.resume"
+msgstr "Back to shift"

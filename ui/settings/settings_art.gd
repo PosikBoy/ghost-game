@@ -36,7 +36,7 @@ static func mascot(canvas: Control) -> void:
 		for x in range(GHOST[y].length()):
 			var pixel: String = GHOST[y][x]
 			if pixel != " ":
-				canvas.draw_rect(Rect2(3 * x, 3 * y, 3, 3), PIXELS[pixel])
+				canvas.draw_rect(Rect2(2 * x, 2 * y, 2, 2), PIXELS[pixel])
 
 
 static func rule(canvas: Control) -> void:

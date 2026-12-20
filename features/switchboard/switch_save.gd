@@ -9,7 +9,7 @@ static func valid(data: Dictionary) -> bool:
 		return false
 	if not _array(data.get("drafts"), 5) or not _array(data.get("best"), 4):
 		return false
-	if not _valid_shifts(data) or not _valid_edit(data):
+	if not _valid_shifts(data) or not _valid_edit(data) or not _valid_rewire(data):
 		return false
 	if data.won:
 		var task := int(data.current)
@@ -24,6 +24,26 @@ static func valid(data: Dictionary) -> bool:
 			and SwitchRoutes.count(data.best[task]) <= SwitchRoutes.count(data.drafts[task])
 		)
 	return true
+
+
+static func _valid_rewire(data: Dictionary) -> bool:
+	if not data.has("rewire"):
+		return true
+	var variant: Variant = data.rewire
+	if data.best[0].is_empty() or not variant is Dictionary:
+		return false
+	if typeof(variant.get("open")) != TYPE_BOOL or typeof(variant.get("won")) != TYPE_BOOL:
+		return false
+	var starts: Array = SwitchRoutes.STARTS[0]
+	if not _index(variant.get("active"), 2) or not SwitchRoutes.valid(variant.get("rows"), starts):
+		return false
+	var best: Variant = variant.get("best")
+	if _array(best, 0):
+		return not variant.won
+	return (
+		SwitchRoutes.solved(best, starts, SwitchRoutes.REWIRE_GOALS, true)
+		and (not variant.won or variant.rows == best)
+	)
 
 
 static func _valid_shifts(data: Dictionary) -> bool:

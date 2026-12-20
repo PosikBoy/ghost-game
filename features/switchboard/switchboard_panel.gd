@@ -3,6 +3,7 @@ extends VBoxContainer
 
 signal changed
 signal closed
+signal home
 
 const SIGNS := {"light": "☀", "knock": "◎", "radio": "ϟ", "": "?"}
 const NAMES := {
@@ -15,6 +16,10 @@ const NAMES := {
 }
 
 var board: Switchboard
+var allow_rewire := false
+var _accept: ActionButton
+var _original: ActionButton
+var _home: ActionButton
 var _title := Label.new()
 var _art := SwitchArt.new()
 var _feedback := Label.new()
@@ -44,6 +49,7 @@ func _ready() -> void:
 	var menu := HBoxContainer.new()
 	add_child(menu)
 	_next = _button(menu, "Next", "next", _move.bind("next"))
+	_original = _button(menu, "Original", "original", _move.bind("original"))
 	_create = _button(menu, "Create", "create", _move.bind("create"))
 	_cancel = _button(menu, "Cancel", "cancel", _move.bind("cancel"))
 	add_child(_art)
@@ -66,12 +72,15 @@ func _ready() -> void:
 		var button := _button(grid, id.capitalize(), "", _choose.bind(id))
 		_tools[id] = button
 		button.draw.connect(SwitchArt.item.bind(button, id))
+	_accept = _button(self, "Accept", "accept", _move.bind("accept"))
+	ShopTheme.button(_accept, ShopTheme.SEA, 17)
 	var nav := HBoxContainer.new()
 	nav.add_theme_constant_override("separation", 8)
 	add_child(nav)
 	_button(nav, "Close", "close", closed.emit)
 	_hint = _button(nav, "Hint", "hint", _move.bind("hint"))
 	_send = _button(nav, "Send", "send", _move.bind("send"))
+	_home = _button(nav, "Home", "home", home.emit)
 	_retry = _button(nav, "Retry", "retry", _move.bind("retry"))
 	_replace = _button(nav, "Replace", "replace", _move.bind("replace"))
 	ActionButton.limit_panel_to_one_press(self)
@@ -118,6 +127,11 @@ func _choose(id: String) -> void:
 func _move(action: String) -> void:
 	_error = ""
 	match action:
+		"accept":
+			if allow_rewire and board.current == 0 and board.won:
+				board.rewire()
+		"original":
+			board.original()
 		"next":
 			board.change()
 		"create":
@@ -147,6 +161,7 @@ func present() -> void:
 		TranslationServer.get_locale(),
 		get_theme_default_font_size(),
 		board.snapshot(),
+		allow_rewire,
 		_error,
 		_confirm
 	]
@@ -159,8 +174,13 @@ func present() -> void:
 		btn.cancel()
 	_send.cancel()
 	_replace.cancel()
-	_next.visible = not editor
-	_create.visible = not editor and board.unlocked()
+	var variant := board.current == Switchboard.REWIRE
+	_next.visible = not editor and not (variant and board.returns_to_editor)
+	_original.visible = variant
+	_original.text = tr("switch.original" if board.returns_to_win else "switch.resume")
+	_create.visible = not editor and not variant and board.unlocked()
+	_accept.visible = allow_rewire and board.current == 0 and board.won
+	_home.visible = _accept.visible or (variant and board.won)
 	_cancel.visible = editor
 	_layout.size_flags_vertical = SIZE_EXPAND_FILL if playing else SIZE_FILL
 	_art.visible = not playing
@@ -169,7 +189,7 @@ func present() -> void:
 	_send.visible = playing
 	_replace.visible = _confirm
 	_title.text = tr("switch.title.%d" % board.current)
-	if board.record() > 0:
+	if board.record() > 0 and not variant:
 		_title.text += "  ·  " + tr("switch.record") % board.record()
 	for item: Control in _layout.get_children():
 		item.visible = playing or item == _feedback
@@ -177,7 +197,9 @@ func present() -> void:
 	if not playing:
 		_art.present(board.current)
 		_feedback.text = tr("switch.confirm" if _confirm else "switch.end.%d" % board.current)
-		if board.won and board.record() == board.minimum():
+		if _accept.visible:
+			_feedback.text += "\n" + tr("rewire.ask")
+		elif not variant and board.won and board.record() == board.minimum():
 			_feedback.text += "\n" + tr("switch.minimum")
 		return
 	_send.disabled = not board.ready()
@@ -197,7 +219,7 @@ func _present_rows(editor: bool) -> void:
 		for id in board.row(i):
 			route.append(tr(NAMES[id]))
 		var title := tr("switch.call.%d" % i)
-		if i == 2 and board.current == 0:
+		if i == 2 and board.current in [0, Switchboard.REWIRE]:
 			title = tr("switch.quiet")
 		var suffix := "→ ".join(route) if not route.is_empty() else "—"
 		var signals := "%s → %s" % [SIGNS[starts[i]], SIGNS[goals[i]]]
@@ -238,6 +260,8 @@ func _present_tools() -> void:
 
 func _message(editor: bool) -> void:
 	var error := _error if not _error.is_empty() else board.conflict()
+	if error == "switch.conflict" and board.current == Switchboard.REWIRE:
+		error = "rewire.need"
 	if not error.is_empty():
 		_feedback.text = tr(error)
 		_feedback.add_theme_color_override("font_color", Palette.CORAL)

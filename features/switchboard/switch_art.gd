@@ -1,6 +1,7 @@
 class_name SwitchArt
 extends Control
 
+const RewireArt := preload("res://features/switchboard/rewire_art.gd")
 const Art := preload("res://features/tea/tea_art.gd")
 const INDICATOR := ["   mm   ", "  moom  ", "  moom  ", "   mm   ", " gggggg ", " g####g "]
 const NIGHT := ["   gg   ", "  goog  ", " goooog ", "gggggggg", "   rr   ", "  rrrr  "]
@@ -58,6 +59,9 @@ func present(scene: int) -> void:
 
 
 func _draw() -> void:
+	if _scene == Switchboard.REWIRE:
+		RewireArt.draw(self, LAMP)
+		return
 	var zoom := maxf(1, floorf(minf(size.x / 148, size.y / 120) * 4) / 4)
 	var origin := (size * 0.5 - Vector2(74, 60) * zoom).floor()
 	draw_set_transform(origin, 0, Vector2.ONE * zoom)

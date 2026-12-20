@@ -422,6 +422,7 @@ func _settings(open: bool) -> void:
 
 
 func _change_options() -> void:
+	_journal.set_rewire(state, options.rewire)
 	if options.store():
 		_stored_language = options.language
 		_settings_error = ""
@@ -956,6 +957,7 @@ func debug_command(action: String, value: String) -> void:
 func _setup_mail() -> void:
 	$Game/Header.add_child(_mail)
 	_mail.confirmed.connect(_open_journal)
+	_journal.set_rewire(state, options.rewire)
 	game.add_child(_journal)
 	_journal.closed.connect(_close_journal)
 	_journal.read_letter.connect(_read_letter)

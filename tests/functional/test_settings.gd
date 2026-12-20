@@ -60,8 +60,10 @@ func _reflects_preferences(id: String) -> bool:
 		return false
 	if not _button(id).accessibility_name.contains(_game.tr("game.selected")):
 		return false
-	for target in ["Large", "Reduced"]:
+	for target in ["Large", "Reduced", "RewireMode"]:
 		var enabled := settings.large if target == "Large" else settings.reduced
+		if target == "RewireMode":
+			enabled = settings.rewire
 		if not _button(target).accessibility_name.contains(
 			_game.tr("game.on" if enabled else "game.off")
 		):

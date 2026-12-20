@@ -30,6 +30,8 @@ var _bells: ActionButton
 var _alarm: ActionButton
 var _reduced := false
 var _album: ActionButton
+var _rewire := false
+var _request: ActionButton
 var _board: ActionButton
 var _activity: VBoxContainer
 var _update_activity: Callable
@@ -68,8 +70,11 @@ func _ready() -> void:
 	_replay = Palette.action(_index, "TeaReplay", "tea.replay", _try_route, Palette.MINT)
 	_bells = Palette.action(_index, "Bells", "bells.title", _open_bells, Palette.GOLD)
 	_alarm = Palette.action(_index, "Alarm", "alarm.title", _open_alarm, Palette.GOLD)
+	_request = Palette.action(_index, "Rewire", "rewire.join", _open_rewire, Palette.GOLD)
 	_board = Palette.action(_index, "Switchboard", "journal.switch", _open_board, Palette.MINT)
 	_album = Palette.action(_index, "Album", "album.title", _open_album, Palette.MINT)
+	for other: ActionButton in [_bells, _alarm, _board, _album]:
+		_request.exclude_simultaneous_presses_with(other)
 	_album.exclude_simultaneous_presses_with(_board)
 	_album.exclude_simultaneous_presses_with(_alarm)
 	_album.exclude_simultaneous_presses_with(_bells)
@@ -160,6 +165,7 @@ func present(state: GameState, reduced := false) -> void:
 	_bells.visible = _replay.visible
 	_alarm.visible = _replay.visible
 	_board.visible = _replay.visible
+	_request.visible = _rewire and _replay.visible and state.board.can_rewire()
 	_bells.text = tr("bells.title" if state.doors.first.is_empty() else "bells.switch")
 	_alarm.text = ("✓  " if state.alarm.solved else "") + tr("alarm.title")
 	if _activity:
@@ -269,11 +275,30 @@ func _open_album() -> void:
 	_show_activity(panel, panel.present)
 
 
+func set_rewire(state: GameState, enabled: bool) -> void:
+	_rewire = enabled
+	if _activity is SwitchboardPanel:
+		_activity.allow_rewire = enabled
+	if not enabled and state.board.current == Switchboard.REWIRE:
+		state.board.original()
+		case_changed.emit()
+
+
+func _open_rewire() -> void:
+	if not _available() or not _rewire or not _state.board.can_rewire():
+		return
+	_state.board.rewire()
+	case_changed.emit()
+	_open_board()
+
+
 func _open_board() -> void:
 	if not _available():
 		return
 	var panel := SwitchboardPanel.new()
 	panel.board = _state.board
+	panel.allow_rewire = _rewire
+	panel.home.connect(closed.emit)
 	panel.closed.connect(_end_activity)
 	panel.changed.connect(case_changed.emit)
 	_show_activity(panel, panel.present)

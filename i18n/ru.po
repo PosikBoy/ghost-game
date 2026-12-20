@@ -1203,3 +1203,33 @@ msgstr "Ответить Семёну"
 
 msgid "album.find.tea"
 msgstr "Встреча за чаем"
+
+msgid "rewire.mode"
+msgstr "Просьба Семёна"
+
+msgid "rewire.join"
+msgstr "Вернуть свет Семёну"
+
+msgid "switch.home"
+msgstr "В дом"
+
+msgid "switch.accept"
+msgstr "Вернуть свет Семёну"
+
+msgid "switch.original"
+msgstr "К победе"
+
+msgid "switch.title.5"
+msgstr "Семён передумал"
+
+msgid "rewire.ask"
+msgstr "Семён: «А можно свет обратно? Я в нём инструкцию читаю»."
+
+msgid "rewire.need"
+msgstr "Семёну нужен свет. Сними лишнее касанием."
+
+msgid "switch.end.5"
+msgstr "Семён нашёл инструкцию. Прямо у себя на лбу!"
+
+msgid "switch.resume"
+msgstr "К смене"

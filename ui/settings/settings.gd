@@ -29,7 +29,6 @@ func setup(options: Preferences) -> void:
 	var column := VBoxContainer.new()
 	add_child(column)
 	_header(column)
-	_divider(column)
 	_language = _label(column, "game.language")
 	_system = _choice(column, "System", "system")
 	var row := HBoxContainer.new()
@@ -41,7 +40,7 @@ func setup(options: Preferences) -> void:
 	_switch(column, "Reduced", "game.reduced", _change_motion)
 	_switch(column, "HandMode", "hand.mode", _change_hand)
 	_switch(column, "FlourMode", "flour.mode", _change_flour)
-	_divider(column)
+	_switch(column, "RewireMode", "rewire.mode", _change_rewire)
 	var footer := HBoxContainer.new()
 	column.add_child(footer)
 	if OS.is_debug_build():
@@ -60,7 +59,7 @@ func _header(column: Container) -> void:
 	_title.size_flags_horizontal = SIZE_EXPAND_FILL
 	_title.size_flags_vertical = SIZE_SHRINK_CENTER
 	var ghost := Control.new()
-	ghost.custom_minimum_size = Vector2(78, 60)
+	ghost.custom_minimum_size = Vector2(52, 40)
 	ghost.mouse_filter = MOUSE_FILTER_IGNORE
 	header.add_child(ghost)
 	ghost.draw.connect(Art.mascot.bind(ghost))
@@ -116,6 +115,8 @@ func _enabled(item: Button) -> bool:
 			return _options.large
 		&"HandMode":
 			return _options.hand
+		&"RewireMode":
+			return _options.rewire
 		&"FlourMode":
 			return _options.flour
 	return _options.reduced
@@ -167,6 +168,12 @@ func _change_hand() -> void:
 	_refresh()
 
 
+func _change_rewire() -> void:
+	_options.rewire = not _options.rewire
+	changed.emit()
+	_refresh()
+
+
 func _change_flour() -> void:
 	_options.flour = not _options.flour
 	changed.emit()
@@ -184,7 +191,7 @@ func _refresh() -> void:
 	for item in _buttons:
 		item.cancel()
 		item.add_theme_font_size_override("font_size", 19 if _options.large else 16)
-		if item.name in [&"Large", &"Reduced", &"HandMode", &"FlourMode"]:
+		if item.name in [&"Large", &"Reduced", &"HandMode", &"FlourMode", &"RewireMode"]:
 			var enabled := _enabled(item)
 			item.accessibility_name = (
 				tr(item.text) + " · " + tr("game.on" if enabled else "game.off")
