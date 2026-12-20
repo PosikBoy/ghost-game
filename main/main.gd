@@ -12,6 +12,8 @@ var _clock := session.clock
 var _intro := FirstShift.new()
 var _greeting_ms := 0
 var _collapsed := false
+var _reading_ms := 0
+var _spoken_key := ""
 var _settings_panel := SettingsPanel.new()
 var _debug: DebugPanel
 var _read: ActionButton
@@ -220,7 +222,6 @@ func _press(button: ActionButton) -> void:
 		if radiator:
 			_play(PackedStringArray(["knock"]))
 		_intro.on_flash(state)
-		_collapsed = false
 	refresh()
 
 
@@ -402,6 +403,7 @@ func _exit_tree() -> void:
 
 
 func set_language(language: String) -> void:
+	_cancel()
 	options.language = language
 	_change_options()
 
@@ -421,7 +423,12 @@ func advance(ms: int, active := true) -> void:
 	var prior := _intro.dialogue(state.stage)
 	var nudge := _intro.nudge
 	var greeting := _greeting_ms >= 900
+	var was_collapsed := _collapsed
 	if active and _focused and game.visible and not house.visible and state.room == "kitchen":
+		if _reading_ms > 0:
+			_reading_ms = maxi(0, _reading_ms - ms)
+			if _reading_ms == 0:
+				_collapsed = true
 		_greeting_ms += ms
 		_intro.advance(ms, state, _owner != null)
 	state.advance(ms)
@@ -431,6 +438,7 @@ func advance(ms: int, active := true) -> void:
 		prior != _intro.dialogue(state.stage)
 		or nudge != _intro.nudge
 		or greeting != (_greeting_ms >= 900)
+		or was_collapsed != _collapsed
 		or floori(previous) != floori(state.fear)
 		or (_shift.visible and state.elapsed_ms % 1000 < ms)
 	):
@@ -578,11 +586,18 @@ func _present_first(automatic: bool) -> void:
 	hint.hide()
 	_flash.text = tr("game.flash") + "   +1"
 	_flash.add_theme_font_size_override("font_size", 22)
-	_read.text = "…" if _collapsed or (state.stage == 0 and _greeting_ms < 900) else "×"
+	var key := _intro.nudge if not _intro.nudge.is_empty() else _intro.dialogue(state.stage)
+	if key != _spoken_key:
+		_spoken_key = key
+		_collapsed = false
+		_reading_ms = 6500
+	var folded := _collapsed or (state.stage == 0 and _greeting_ms < 900)
+	_read.text = "…" if folded else "×"
+	_read.accessibility_name = tr("game.read" if folded else "game.fold")
 	_buy.present(state)
 	if speech.get_parent() == game:
 		speech.reparent($Game/Scene, false)
-	speech.visible = (state.stage != 0 or _greeting_ms >= 900) and not _collapsed
+	speech.visible = not folded
 	line.custom_minimum_size.y = 0
 	speech.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
 	speech.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -598,6 +613,7 @@ func _draw_switch() -> void:
 
 
 func _toggle_speech() -> void:
+	_reading_ms = 0
 	_collapsed = speech.visible
 	_greeting_ms = maxi(900, _greeting_ms)
 	refresh()
@@ -727,6 +743,7 @@ func debug_command(action: String, value: String) -> void:
 	_light_until = 0
 	_intro = FirstShift.new()
 	_greeting_ms = 0
+	_spoken_key = ""
 	_knock.hide()
 	_shift.hide()
 	house.hide()

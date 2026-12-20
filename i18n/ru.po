@@ -316,6 +316,12 @@ msgstr "Вернуться в обычный профиль"
 msgid "game.ready"
 msgstr "Купить"
 
+msgid "game.fold"
+msgstr "Свернуть реплику"
+
+msgid "game.buy_preview"
+msgstr "Останется %d · Доход +%d/с"
+
 msgid "game.read"
 msgstr "Реплика Нины"
 

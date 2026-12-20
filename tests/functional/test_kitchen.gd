@@ -93,3 +93,41 @@ func _purchase_in_english() -> bool:
 	_touch(buy, true)
 	_touch(buy, false)
 	return _game.state.fear == 12 and _game.state.income() == 1
+
+
+func test_read_and_preview_without_losing_progress(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _read_and_preview)
+
+
+func _read_and_preview() -> bool:
+	var target := _lamp()
+	await _tap("Lamp")
+	_game.advance(6500)
+	if _game.speech.visible:
+		return false
+	await _tap("Read")
+	_game.advance(7000)
+	if not _game.speech.visible or _label("Line") != _game.tr("game.first_line"):
+		return false
+	await _tap("Read")
+	await _tap("Flash")
+	if _game.state.fear != 2 or not _game.speech.visible or _lamp() != target:
+		return false
+	_touch(target, true)
+	_game.advance(7500)
+	_touch(target, false)
+	await _game.get_tree().process_frame
+	for language in ["ru", "en"]:
+		_game.set_language(language)
+		var point := _button("BuyLamp").get_global_rect().get_center()
+		_touch(point, true)
+		_game.advance(1000)
+		var preview := _game.tr("game.buy_preview") % [5, 1]
+		if not _button("BuyLamp").text.contains(preview) or _game.state.fear != 17:
+			return false
+		_drag(point + Vector2(18, 0), Vector2(18, 0))
+		_touch(point, false)
+		if _button("BuyLamp").text.contains(preview) or _game.state.income() != 0:
+			return false
+	await _tap("BuyLamp")
+	return _game.state.fear == 5 and _game.state.income() == 1

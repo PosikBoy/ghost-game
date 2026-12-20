@@ -11,6 +11,10 @@ var _pointer := NONE
 var _start := Vector2.ZERO
 
 
+func is_held() -> bool:
+	return _pointer != NONE
+
+
 func cancel() -> void:
 	if _pointer != NONE:
 		_pointer = NONE

@@ -49,6 +49,7 @@ func _frames(tree: SceneTree, size: Vector2i, locale: String) -> bool:
 	_touch(viewport, large_center, false)
 	var buy := (game.find_child("BuyLamp", true, false) as Button).get_global_rect().get_center()
 	_touch(viewport, buy, true)
+	passed = await _frame(game, viewport, "lamp_preview_" + locale, center) and passed
 	_touch(viewport, buy, false)
 	passed = await _frame(game, viewport, "automated_" + locale) and passed
 	if not await _auto_blink(game, viewport):

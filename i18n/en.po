@@ -315,6 +315,12 @@ msgstr "Return to player profile"
 msgid "game.ready"
 msgstr "Buy"
 
+msgid "game.fold"
+msgstr "Hide dialogue"
+
+msgid "game.buy_preview"
+msgstr "%d left · Income +%d/s"
+
 msgid "game.read"
 msgstr "Nina’s line"
 
