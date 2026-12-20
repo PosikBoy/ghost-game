@@ -39,19 +39,23 @@ func _ready() -> void:
 		_listen[room] = listen
 	var done := Palette.action(self, "CloseReels", "game.close", closed.emit)
 	ShopTheme.button(done, ShopTheme.STEEL)
+	for offer: ActionButton in _offers.values():
+		offer.exclude_simultaneous_presses_with(done)
+		for listen: ActionButton in _listen.values():
+			offer.exclude_simultaneous_presses_with(listen)
 
 
 static func affordable(state: GameState) -> bool:
 	if not state.radio_solved:
 		return false
 	for room: String in ROOMS:
-		var cost := _price(state, room)
+		var cost := price(state, room)
 		if cost > 0 and state.fear >= cost:
 			return true
 	return false
 
 
-static func _price(state: GameState, room: String) -> int:
+static func price(state: GameState, room: String) -> int:
 	if room == "workshop" and not state.radio:
 		return state.balance.radio_cost
 	return state.reels.price(room)
@@ -79,7 +83,7 @@ func _present_room(room: String) -> void:
 	var item := _offers[room]
 	var listen := _listen[room]
 	var level := _state.reels.level(room)
-	var cost := _price(_state, room)
+	var cost := price(_state, room)
 	var title := tr("game." + room) + "   %d/5" % level
 	listen.visible = level > 0 and cost > 0
 	listen.accessibility_name = tr("reel.listen") + " " + tr("game." + room)

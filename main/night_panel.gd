@@ -92,9 +92,7 @@ func present(state: GameState, inspecting: bool) -> bool:
 
 
 func _present_entry(state: GameState) -> void:
-	var price := state.reels.price(state.room)
-	if state.room == "workshop" and not state.radio:
-		price = state.reels.price("kitchen")
+	var price := ReelDeck.price(state, state.room)
 	_open.text = tr("reel.title") + (" · %d" % price if price > 0 else "")
 	_glass.text = tr(state.tea.status_key())
 	var pt := 17 if get_theme_default_font_size() >= 19 else 16

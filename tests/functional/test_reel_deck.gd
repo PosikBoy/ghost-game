@@ -5,6 +5,101 @@ func test_two_channels_on_the_same_shelf(tree: SceneTree) -> bool:
 	return await _at_all_sizes(tree, _buy)
 
 
+func test_language_change_cancels_reel_purchase(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _change_language)
+
+
+func test_listening_blocks_second_finger_purchase(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _listen_first)
+
+
+func test_workshop_entry_matches_radio_price(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _entry_price)
+
+
+func _entry_price() -> bool:
+	for locale in ["ru", "en"]:
+		var state := GameState.new()
+		state.stage = GameState.AUTOMATED
+		state.solved = true
+		state.workshop_unlocked = true
+		state.radio_solved = true
+		state.add_fear(160)
+		_game.state = state
+		_game.enter("workshop")
+		_game.set_language(locale)
+		await _viewport.get_tree().process_frame
+		var entry := _button("Reels")
+		if not entry.is_visible_in_tree() or not entry.text.contains("160"):
+			printerr("Unexpected workshop entry price: ", entry.text)
+			return false
+		await _tap("Reels")
+		await _tap("ReelWorkshop")
+		await _tap("CloseReels")
+		if not state.radio or state.fear != 0 or not entry.text.contains("360"):
+			return false
+	return true
+
+
+func _open_deck(locale: String, has_recording := false) -> void:
+	var state := GameState.new()
+	state.stage = GameState.AUTOMATED
+	state.solved = true
+	state.workshop_unlocked = true
+	state.radio_solved = true
+	state.radio = true
+	state.add_fear(360)
+	if has_recording:
+		state.reels.install("kitchen")
+	_game.state = state
+	_game.set_language(locale)
+	await _viewport.get_tree().process_frame
+	await _tap("Reels")
+
+
+func _change_language() -> bool:
+	for locale in ["ru", "en"]:
+		await _open_deck(locale)
+		var offer := _button("ReelKitchen") as ActionButton
+		var point := offer.get_global_rect().get_center()
+		_touch(point, true)
+		if not offer.is_held():
+			return false
+		var next := "en" if locale == "ru" else "ru"
+		_game.set_language(next)
+		_touch(point, false)
+		await _viewport.get_tree().process_frame
+		if _game.options.language != next or not await _buy_separately("kitchen"):
+			return false
+	return true
+
+
+func _listen_first() -> bool:
+	for locale in ["ru", "en"]:
+		await _open_deck(locale, true)
+		var listen := _button("HearKitchen") as ActionButton
+		var first := listen.get_global_rect().get_center()
+		var second := _button("ReelWorkshop").get_global_rect().get_center()
+		_touch(first, true)
+		if not listen.is_held():
+			return false
+		_touch(second, true, false, 1)
+		_touch(second, false, false, 1)
+		_touch(first, false)
+		await _viewport.get_tree().process_frame
+		if _game.state.reels.selected != "kitchen" or not await _buy_separately("workshop"):
+			return false
+	return true
+
+
+func _buy_separately(room: String) -> bool:
+	var state := _game.state
+	if state.fear != 360 or state.reels.level(room) != 0:
+		return false
+	await _tap("Reel" + room.capitalize())
+	return state.fear == 0 and state.reels.level(room) == 1 and state.room == room
+
+
 func _buy() -> bool:
 	var state := _game.state
 	_game.options.large = true

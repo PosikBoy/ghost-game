@@ -104,6 +104,9 @@ func _ready() -> void:
 	for item: ActionButton in [_echo, _other]:
 		item.custom_minimum_size.y = 54
 		item.started.connect(_begin_transfer.bind(item))
+	for tab in _tabs:
+		guard_contact(tab)
+	guard_contact(_close)
 
 
 func _draw() -> void:

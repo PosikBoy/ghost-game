@@ -483,6 +483,10 @@ func _cancel() -> void:
 	_shift.blocked = false
 	_upgrades.dismiss()
 	_owner = null
+	_cancel_buttons()
+
+
+func _cancel_buttons() -> void:
 	for button: Node in find_children("*", "", true, false):
 		if button is ActionButton:
 			button.cancel()
@@ -526,9 +530,7 @@ func _exit_tree() -> void:
 
 
 func set_language(language: String) -> void:
-	_buy.cancel()
-	_link.cancel()
-	_shift.cancel_offer()
+	_cancel_buttons()
 	options.language = language
 	_change_options()
 

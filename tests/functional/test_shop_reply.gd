@@ -242,3 +242,39 @@ func _echo_and_pipe() -> bool:
 	_second_tap("Assign")
 	_touch(sign_pos, false)
 	return state.answering and state.echo == "kitchen"
+
+
+func test_echo_tab_hold_blocks_spoon_purchase(tree: SceneTree) -> bool:
+	return await _at_all_sizes(tree, _echo_tab_hold)
+
+
+func _echo_tab_hold() -> bool:
+	for language in ["ru", "en"]:
+		await _start(language, 48)
+		await _tap("StoreLamp")
+		var state := _game.state
+		var spoon := _button("Spoon")
+		var progress := _game.find_child("EchoProgress", true, false) as Label
+		if state.fear != 36 or spoon.disabled or not spoon.is_visible_in_tree():
+			return false
+		var tab := _button("EchoTab").get_global_rect().get_center()
+		_touch(tab, true)
+		_second_tap("Spoon")
+		var unchanged := state.fear == 36 and not state.spoon and not progress.is_visible_in_tree()
+		_touch(tab, false)
+		await _game.get_tree().process_frame
+		if not unchanged or state.fear != 36 or state.spoon or not progress.is_visible_in_tree():
+			printerr("EchoTab interrupted by Spoon in ", language, ": ", state.snapshot())
+			return false
+		await _tap("GoodsTab")
+		if not spoon.is_visible_in_tree() or spoon.disabled:
+			return false
+		await _tap("Spoon")
+		if not state.spoon or state.fear != 0 or state.income() != 3:
+			return false
+		_game.advance(12000)
+		await _tap("Spoon")
+		if not spoon.disabled or state.fear != 36 or state.income() != 3:
+			return false
+		await _tap("Done")
+	return true
